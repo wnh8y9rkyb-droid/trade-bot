@@ -17,6 +17,46 @@
    "opened": "2026-12-09T09:00:29+00:00",
    "why": "price burst out of a tight, quiet range (Bollinger squeeze breakout)",
    "order": "bedd3a7b-0ed1-428e-a8d3-21383a3d6af8"
+  },
+  "Donchian 20-bar breakout on 1h|ETH/USD": {
+   "qty": 5.44136649,
+   "entry": 1476.425440128,
+   "stop": 1443.6915115565714,
+   "initial_stop": 1443.6915115565714,
+   "opened": "2026-12-09T13:03:10+00:00",
+   "entry_bar": "2026-12-09T12:00:00Z",
+   "why": "closed 1472.36 above the 20-bar high 1461.51: short breakout",
+   "order": "815323b7-5306-434e-b64d-1d9af9d677df"
+  },
+  "Bollinger squeeze breakout on 1h|ETH/USD": {
+   "qty": 5.44136649,
+   "entry": 1476.862410503,
+   "stop": 1444.1284819315715,
+   "initial_stop": 1444.1284819315715,
+   "opened": "2026-12-09T13:03:10+00:00",
+   "entry_bar": "2026-12-09T12:00:00Z",
+   "why": "price burst out of a tight, quiet range (Bollinger squeeze breakout)",
+   "order": "61436eb1-e078-4fa4-a4b6-be778aedd1da"
+  },
+  "Donchian 20-bar breakout on 1h|SOL/USD": {
+   "qty": 129.65976618,
+   "entry": 61.909962891,
+   "stop": 60.46692003385714,
+   "initial_stop": 60.46692003385714,
+   "opened": "2026-12-09T13:03:10+00:00",
+   "entry_bar": "2026-12-09T12:00:00Z",
+   "why": "closed 61.79 above the 20-bar high 61.20: short breakout",
+   "order": "a7c3727f-bd5d-4fd7-9cf3-02cdd9942978"
+  },
+  "Bollinger squeeze breakout on 1h|SOL/USD": {
+   "qty": 129.65976618,
+   "entry": 61.933424783,
+   "stop": 60.49038192585714,
+   "initial_stop": 60.49038192585714,
+   "opened": "2026-12-09T13:03:10+00:00",
+   "entry_bar": "2026-12-09T12:00:00Z",
+   "why": "price burst out of a tight, quiet range (Bollinger squeeze breakout)",
+   "order": "196d307e-dc36-4025-be78-7cee620adb13"
   }
  },
  "day": "2026-12-09",
@@ -25,12 +65,12 @@
   "BTC/USD": "2026-12-09T04:00:00Z",
   "ETH/USD": "2026-12-09T04:00:00Z",
   "SOL/USD": "2026-12-09T04:00:00Z",
-  "BTC/USD|4Hour": "2026-12-09T04:00:00Z",
-  "BTC/USD|1Hour": "2026-12-09T10:00:00Z",
-  "ETH/USD|4Hour": "2026-12-09T04:00:00Z",
-  "ETH/USD|1Hour": "2026-12-09T10:00:00Z",
-  "SOL/USD|4Hour": "2026-12-09T04:00:00Z",
-  "SOL/USD|1Hour": "2026-12-09T10:00:00Z"
+  "BTC/USD|4Hour": "2026-12-09T08:00:00Z",
+  "BTC/USD|1Hour": "2026-12-09T12:00:00Z",
+  "ETH/USD|4Hour": "2026-12-09T08:00:00Z",
+  "ETH/USD|1Hour": "2026-12-09T12:00:00Z",
+  "SOL/USD|4Hour": "2026-12-09T08:00:00Z",
+  "SOL/USD|1Hour": "2026-12-09T12:00:00Z"
  },
- "peak": 99987.45
+ "peak": 100396.63
 }
