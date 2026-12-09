@@ -10,7 +10,7 @@ Keys are never in this file: the cloud environment adds the Alpaca headers itsel
 Guard rules (Notion Mistakes Register) built in:
   - signals use completed bars only
   - PAPER endpoint is hard-coded; the script refuses any other base URL
-  - 1% account risk per trade, 15% max notional per position
+  - sized as a $1,000 account (BANKROLL): 0.5% risk per trade, 8% max per position, no borrowing
   - kill switch: no new entries if equity is down 3%+ on the day
 Usage: python3 -I bot.py STATE_DIR [--dry-run]
 """
@@ -24,6 +24,10 @@ assert TRADE_URL.startswith("https://paper-api."), "paper trading only"
 SYMBOLS = ["BTC/USD", "ETH/USD", "SOL/USD"]
 RISK_PER_TRADE = 0.005   # 0.5% per trade: many strategies share one account
 MAX_NOTIONAL = 0.08      # 8% of equity max per strategy position
+# 2026-12-09: the user's real budget is $1,000, so the bot sizes every trade as if the account were $1,000.
+# Bot equity = BANKROLL + (Alpaca equity - Alpaca equity at the switch). Only this bot trades the account,
+# so every dollar the paper account gains or loses after the switch is the bot's P&L.
+BANKROLL = 1000.0
 DAILY_LOSS_LIMIT = 0.02   # prompt v2: stop new entries for the day at -2%
 PEAK_PAUSE = 0.10         # prompt v2: pause all new entries at -10% from the equity peak
 MAX_STOCK_OPEN = 3        # prompt v2: max 3 open core stock positions
@@ -256,7 +260,7 @@ def held(symbol):
 def market(symbol, side, qty, dry):
     if dry:
         return {"filled_avg_price": None, "id": "dry-run", "status": "dry"}
-    o = req("POST", f"{TRADE_URL}/v2/orders", {"symbol": symbol, "qty": f"{qty:.8f}".rstrip("0").rstrip("."),
+    o = req("POST", f"{TRADE_URL}/v2/orders", {"symbol": symbol, "qty": f"{math.floor(qty * 1e8) / 1e8:.8f}".rstrip("0").rstrip("."),
                                               "side": side, "type": "market",
                                               "time_in_force": "gtc" if "/" in symbol else "day"})
     for _ in range(10):
@@ -274,8 +278,34 @@ def main():
     os.makedirs(state_dir, exist_ok=True)
     sp = os.path.join(state_dir, "state.json")
     st = json.load(open(sp)) if os.path.exists(sp) else {"positions": {}, "day": None, "day_equity": None, "last_bar": {}}
+    trades_path = os.path.join(state_dir, "trades.jsonl")
+    if "switch_equity" not in st:
+        # one-time switch to the $1,000 bankroll: close the positions that were sized for $100k
+        for key, pos in list(st["positions"].items()):
+            sym = key.split("|")[1]
+            q = pos["qty"] if dry else min(pos["qty"], held(sym))
+            o = market(sym, "sell", q, dry) if q > 0 else {}
+            px = float(o.get("filled_avg_price") or pos["entry"])
+            pnl = (px - pos["entry"]) * pos["qty"]
+            risk = (pos["entry"] - pos["initial_stop"]) * pos["qty"]
+            t = dict(strategy=key.split("|")[0], symbol=sym, side="Long", entry=pos["entry"], exit=px, qty=pos["qty"],
+                     opened=pos["opened"], closed=datetime.now(timezone.utc).isoformat(timespec="seconds"),
+                     pnl=round(pnl, 2), r=round(pnl / risk, 2) if risk > 0 else None,
+                     exit_reason="Account resized", why_in=pos["why"],
+                     why_out="closed to restart the bot on a $1,000 bankroll", order=o.get("id"), logged=False)
+            if not dry:
+                with open(trades_path, "a") as f:
+                    f.write(json.dumps(t) + "\n")
+            del st["positions"][key]
+            if not dry:
+                json.dump(st, open(sp, "w"), indent=1)  # save after each close so a crash can't sell twice
+            print("closed for resize:", key, round(pnl, 2))
+        time.sleep(0 if dry else 3)
+        st["switch_equity"] = float(account()["equity"])
+        st["switched_at"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
+        st["day"] = st["peak"] = None
     acct = account()
-    equity = float(acct["equity"])
+    equity = BANKROLL + float(acct["equity"]) - st["switch_equity"]  # the bot's $1,000 account
     today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
     if st["day"] != today:
         st["day"], st["day_equity"] = today, equity
@@ -290,7 +320,6 @@ def main():
            "kill_switch": killed, "paused_from_peak": paused, "news_day": news_day, "dry_run": dry, "events": []}
     if paused:
         log["events"].append(f"PAUSED: equity {equity:.0f} is 10%+ below peak {st['peak']:.0f}. Needs review.")
-    trades_path = os.path.join(state_dir, "trades.jsonl")
 
     clock = req("GET", f"{TRADE_URL}/v2/clock")
     jobs = [(s_, t_, STRATEGIES) for s_ in SYMBOLS for t_ in ("4Hour", "1Hour")]
@@ -344,8 +373,11 @@ def main():
                     continue
             if enter and not killed:
                 qty = min(RISK_PER_TRADE * equity / stop_dist, MAX_NOTIONAL * equity / bar["c"])
+                in_use = sum(p["qty"] * p["entry"] for p in st["positions"].values())
+                qty = min(qty, max(0.0, equity - in_use) / bar["c"])  # no borrowing: only cash the $1,000 has free
                 qty = math.floor(qty * 1e6) / 1e6
                 if qty * bar["c"] < 10:  # Alpaca minimum order is $10
+                    log["events"].append(f"SKIPPED entry {key}: under the $10 minimum order (not enough free cash)")
                     continue
                 before = 0.0 if dry else held(sym)
                 o = market(sym, "buy", qty, dry)
