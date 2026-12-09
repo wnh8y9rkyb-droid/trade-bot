@@ -1,0 +1,35 @@
+name: ORB day-trading simulation (nightly)
+
+on:
+  schedule:
+    - cron: "30 21 * * 1-5"   # weekdays after the close (2:30 PM MT in winter)
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: paper-bot            # never runs at the same time as the hourly bot
+  cancel-in-progress: false
+
+jobs:
+  sim:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Simulate today's ORB trades (no orders sent)
+        env:
+          APCA_API_KEY_ID: ${{ secrets.APCA_API_KEY_ID }}
+          APCA_API_SECRET_KEY: ${{ secrets.APCA_API_SECRET_KEY }}
+        run: python3 -I orb_sim.py state
+      - name: Save results
+        run: |
+          git config user.name "paper-bot"
+          git config user.email "paper-bot@users.noreply.github.com"
+          git add state
+          git diff --cached --quiet || git commit -m "orb sim $(date -u +%Y-%m-%d)"
+          git pull --rebase origin main && git push

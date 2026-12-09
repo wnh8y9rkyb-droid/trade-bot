@@ -24,7 +24,18 @@ assert TRADE_URL.startswith("https://paper-api."), "paper trading only"
 SYMBOLS = ["BTC/USD", "ETH/USD", "SOL/USD"]
 RISK_PER_TRADE = 0.005   # 0.5% per trade: many strategies share one account
 MAX_NOTIONAL = 0.08      # 8% of equity max per strategy position
-DAILY_LOSS_LIMIT = 0.03
+DAILY_LOSS_LIMIT = 0.02   # prompt v2: stop new entries for the day at -2%
+PEAK_PAUSE = 0.10         # prompt v2: pause all new entries at -10% from the equity peak
+MAX_STOCK_OPEN = 3        # prompt v2: max 3 open core stock positions
+
+# prompt v2: no new stock entries on FOMC decision days or CPI release days (New York date).
+# Sources: federalreserve.gov FOMC calendar and bls.gov CPI schedule (fetched 2026-12-09). Refresh yearly.
+NEWS_DAYS = {
+    "2026-12-09", "2026-12-10",
+    "2027-01-13", "2027-01-27", "2027-02-11", "2027-03-10", "2027-03-17", "2027-04-13", "2027-04-28",
+    "2027-05-12", "2027-06-09", "2027-06-10", "2027-07-14", "2027-07-28", "2027-08-11", "2027-09-14",
+    "2027-09-15", "2027-10-14", "2027-10-27", "2027-11-10", "2027-11-17", "2027-12-10",
+}
 BAR = timedelta(hours=4)
 
 
@@ -45,7 +56,7 @@ def req(method, url, body=None):
 TF = {"4Hour": timedelta(hours=4), "1Hour": timedelta(hours=1)}
 
 
-STOCKS = ["SPY", "QQQ", "AAPL", "NVDA", "TSLA"]
+STOCKS = ["SPY", "QQQ", "AAPL", "NVDA", "TSLA", "AMD", "META", "MSFT", "AMZN", "GOOGL"]
 
 
 def stock_bars(symbol, tf):
@@ -192,12 +203,27 @@ def donchian_100(b):
             f"closed {c:.2f} below the 50-bar low {lo:.2f}")
 
 
-# Stock strategies (lab test 2, 2026-12-09: best stock results, no commission)
+def setup_a(b):
+    """Prompt v2 Setup A: RSI(14) < 25 dip buy, exit RSI > 55 (or 40 bars), stop 2x ATR."""
+    c = [x["c"] for x in b]
+    r = rsi(c, 14)
+    return (r < 25, r > 55, 2 * atr(b), f"RSI(14) dropped to {r:.0f} (below 25): oversold dip",
+            f"RSI(14) recovered to {r:.0f} (above 55): bounce done")
+
+
+# Stock strategies. Prompt v2 core (2026-12-09): the two setups that scored 81/100 and made money
+# in the hidden year. Long only, can hold overnight.
 STOCK_STRATEGIES = {
+    "Stocks A: RSI(14)<25 dip on 1h": (setup_a, "1Hour"),
+    "Stocks B: Donchian 100-bar breakout on 1h": (donchian_100, "1Hour"),
+    # retired by prompt v2: still managed until any open position exits, no new entries
     "Stocks: RSI(14)<25 dip on 1h": (rsi_dip_any(14, 25), "1Hour"),
     "Stocks: Donchian 100-bar breakout on 1h": (donchian_100, "1Hour"),
     "Stocks: Bollinger squeeze breakout on 1h": (squeeze, "1Hour"),
 }
+RETIRED = {"Stocks: RSI(14)<25 dip on 1h", "Stocks: Donchian 100-bar breakout on 1h",
+           "Stocks: Bollinger squeeze breakout on 1h"}
+MAX_BARS = {"Stocks A: RSI(14)<25 dip on 1h": 40}
 
 # name: (function, bar timeframe)
 STRATEGIES = {
@@ -253,9 +279,17 @@ def main():
     today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
     if st["day"] != today:
         st["day"], st["day_equity"] = today, equity
-    killed = equity < st["day_equity"] * (1 - DAILY_LOSS_LIMIT)
+    st["peak"] = max(st.get("peak") or equity, equity)
+    day_stop = equity < st["day_equity"] * (1 - DAILY_LOSS_LIMIT)
+    paused = equity < st["peak"] * (1 - PEAK_PAUSE)
+    killed = day_stop or paused
+    from zoneinfo import ZoneInfo
+    ny_day = datetime.now(ZoneInfo("America/New_York")).strftime("%Y-%m-%d")
+    news_day = ny_day in NEWS_DAYS
     log = {"run": datetime.now(timezone.utc).isoformat(timespec="seconds"), "equity": equity,
-           "kill_switch": killed, "dry_run": dry, "events": []}
+           "kill_switch": killed, "paused_from_peak": paused, "news_day": news_day, "dry_run": dry, "events": []}
+    if paused:
+        log["events"].append(f"PAUSED: equity {equity:.0f} is 10%+ below peak {st['peak']:.0f}. Needs review.")
     trades_path = os.path.join(state_dir, "trades.jsonl")
 
     clock = req("GET", f"{TRADE_URL}/v2/clock")
@@ -284,6 +318,8 @@ def main():
                     reason, why = "Stop-loss", f"price touched the stop at {pos['stop']:.2f} (low {bar['l']:.2f})"
                 elif leave:
                     reason, why = "Signal exit", why_out
+                elif name in MAX_BARS and sum(1 for x in b if x["t"] > pos.get("entry_bar", last_t)) >= MAX_BARS[name]:
+                    reason, why = "Time exit", f"held {MAX_BARS[name]} bars without a bounce"
                 if reason:
                     sell_qty = pos["qty"] if dry else min(pos["qty"], held(sym))
                     o = market(sym, "sell", sell_qty, dry)
@@ -299,6 +335,13 @@ def main():
                     del st["positions"][key]
                     log["events"].append(f"CLOSED {key} at {px:.2f}: {reason}, P&L ${pnl:.2f}")
                 continue
+            if enter and name in RETIRED:
+                continue
+            if enter and book is STOCK_STRATEGIES:
+                n_open = sum(1 for k in st["positions"] if k.startswith("Stocks"))
+                if news_day or n_open >= MAX_STOCK_OPEN:
+                    log["events"].append(f"SKIPPED entry {key}: " + ("FOMC/CPI day" if news_day else "3 stock positions already open"))
+                    continue
             if enter and not killed:
                 qty = min(RISK_PER_TRADE * equity / stop_dist, MAX_NOTIONAL * equity / bar["c"])
                 qty = math.floor(qty * 1e6) / 1e6
@@ -315,10 +358,10 @@ def main():
                     qty = round(held(sym) - before, 9)  # what we actually received after fees
                 stop = px - stop_dist
                 st["positions"][key] = dict(qty=qty, entry=px, stop=stop, initial_stop=stop,
-                                            opened=log["run"], why=why_in, order=o.get("id"))
+                                            opened=log["run"], entry_bar=last_t, why=why_in, order=o.get("id"))
                 log["events"].append(f"OPENED {key}: {qty} at {px:.2f}, stop {stop:.2f}. {why_in}")
             elif enter and killed:
-                log["events"].append(f"SKIPPED entry {key}: daily loss kill switch is on")
+                log["events"].append(f"SKIPPED entry {key}: " + ("10% from peak pause" if paused else "daily -2% stop"))
 
     if not dry:
         json.dump(st, open(sp, "w"), indent=1)
