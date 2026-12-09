@@ -289,6 +289,44 @@ def market(symbol, side, qty, dry):
     return o
 
 
+# Shadow mode (2026-12-09, user approved): these keep running on paper-in-the-notebook only. No orders, none of
+# the $1,000. Each signal is tracked at the bar close with the real Alpaca crypto cost (0.3% a side) and written
+# to state/shadow_trades.jsonl, sized as a normal $1,000-account trade. A Sunday review can bring one back if it
+# wins on enough shadow trades (and still passes the unseen-data guard).
+SHADOW = {"Donchian 55-bar breakout on 4h", "EMA 20/50 cross on 4h"}
+SHADOW_FEE = 0.003
+
+
+def shadow_step(st, state_dir, log, name, sym, key, bar, enter, leave, stop_dist, why_in, why_out, last_t):
+    book = st.setdefault("shadow", {})
+    pos = book.get(key)
+    if pos:
+        reason = why = None
+        if bar["l"] <= pos["stop"]:
+            reason, why, px = "Stop-loss", f"price touched the stop at {pos['stop']:.2f}", min(bar["o"], pos["stop"])
+        elif leave:
+            reason, why, px = "Signal exit", why_out, bar["c"]
+        if reason:
+            ret = px / pos["entry"] * (1 - SHADOW_FEE) / (1 + SHADOW_FEE) - 1
+            pnl = ret * pos["entry"] * pos["qty"]
+            risk = (pos["entry"] - pos["initial_stop"]) * pos["qty"]
+            t = dict(strategy=name, symbol=sym, side="Long", mode="shadow", entry=pos["entry"], exit=px, qty=pos["qty"],
+                     opened=pos["opened"], closed=log["run"], pnl=round(pnl, 2), pct=round(ret * 100, 3),
+                     r=round(pnl / risk, 2) if risk > 0 else None, exit_reason=reason,
+                     why_in=pos["why"], why_out=why, logged=False)
+            with open(os.path.join(state_dir, "shadow_trades.jsonl"), "a") as f:
+                f.write(json.dumps(t) + "\n")
+            del book[key]
+            log["events"].append(f"SHADOW CLOSED {key} at {px:.2f}: {reason}, would-be P&L ${pnl:.2f}")
+        return
+    if enter:
+        qty = min(RISK_PER_TRADE * BANKROLL / stop_dist, MAX_NOTIONAL * BANKROLL / bar["c"])
+        px = bar["c"]
+        book[key] = dict(qty=qty, entry=px, stop=px - stop_dist, initial_stop=px - stop_dist,
+                         opened=log["run"], entry_bar=last_t, why=why_in)
+        log["events"].append(f"SHADOW OPENED {key} at {px:.2f} (no order). {why_in}")
+
+
 # ---------------------------------------------------------------- main loop
 def main():
     state_dir = sys.argv[1]
@@ -358,6 +396,9 @@ def main():
                 continue
             key = f"{name}|{sym}"
             enter, leave, stop_dist, why_in, why_out = fn(b)
+            if name in SHADOW:
+                shadow_step(st, state_dir, log, name, sym, key, bar, enter, leave, stop_dist, why_in, why_out, last_t)
+                continue
             pos = st["positions"].get(key)
             if pos:
                 reason, why = None, None
