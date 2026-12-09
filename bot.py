@@ -67,7 +67,7 @@ def stock_bars(symbol, tf):
     """Hourly stock bars, regular-hours hours only (9:00-15:00 New York bar starts), completed only."""
     from zoneinfo import ZoneInfo
     ny = ZoneInfo("America/New_York")
-    start = (datetime.now(timezone.utc) - timedelta(days=150)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    start = (datetime.now(timezone.utc) - timedelta(days=220)).strftime("%Y-%m-%dT%H:%M:%SZ")
     out, token = [], None
     while True:
         q = {"symbols": symbol, "timeframe": tf, "start": start, "limit": 10000, "feed": "iex", "adjustment": "all"}
@@ -87,9 +87,23 @@ def stock_bars(symbol, tf):
     return keep
 
 
+def stock_4h(symbol):
+    """4-hour stock bars built from regular-hours 1h bars, grouped in UTC 4-hour buckets (same as the lab)."""
+    out = {}
+    for b in stock_bars(symbol, "1Hour"):
+        t = datetime.fromisoformat(b["t"].replace("Z", "+00:00"))
+        k = t.replace(hour=t.hour - t.hour % 4, minute=0, second=0, microsecond=0)
+        if k not in out:
+            out[k] = dict(t=k.strftime("%Y-%m-%dT%H:%M:%SZ"), o=b["o"], h=b["h"], l=b["l"], c=b["c"], v=b["v"])
+        else:
+            x = out[k]; x["h"] = max(x["h"], b["h"]); x["l"] = min(x["l"], b["l"]); x["c"] = b["c"]; x["v"] += b["v"]
+    now = datetime.now(timezone.utc)
+    return [out[k] for k in sorted(out) if k + timedelta(hours=4) <= now]  # completed buckets only
+
+
 def bars(symbol, tf="4Hour", n=320):
     if "/" not in symbol:
-        return stock_bars(symbol, tf)
+        return stock_4h(symbol) if tf == "4Hour" else stock_bars(symbol, tf)
     BAR = TF[tf]
     start = (datetime.now(timezone.utc) - BAR * n).strftime("%Y-%m-%dT%H:%M:%SZ")
     out, token = [], None
@@ -217,28 +231,22 @@ def setup_a(b):
 
 # Stock strategies. Prompt v2 core (2026-12-09): the two setups that scored 81/100 and made money
 # in the hidden year. Long only, can hold overnight.
+# 2026-12-09 unseen-data test (tradelab/oos_2026-12-09/VERDICT.md): only trend setups held up.
+# Retired: Stocks A RSI dip (flat on unseen data). Added: Stocks C EMA 20/50 on 4h ($1,000 -> $1,809 on new stocks).
 STOCK_STRATEGIES = {
-    "Stocks A: RSI(14)<25 dip on 1h": (setup_a, "1Hour"),
     "Stocks B: Donchian 100-bar breakout on 1h": (donchian_100, "1Hour"),
-    # retired by prompt v2: still managed until any open position exits, no new entries
-    "Stocks: RSI(14)<25 dip on 1h": (rsi_dip_any(14, 25), "1Hour"),
-    "Stocks: Donchian 100-bar breakout on 1h": (donchian_100, "1Hour"),
-    "Stocks: Bollinger squeeze breakout on 1h": (squeeze, "1Hour"),
+    "Stocks C: EMA 20/50 cross on 4h": (ema_20_50, "4Hour"),
 }
-RETIRED = {"Stocks: RSI(14)<25 dip on 1h", "Stocks: Donchian 100-bar breakout on 1h",
-           "Stocks: Bollinger squeeze breakout on 1h"}
-MAX_BARS = {"Stocks A: RSI(14)<25 dip on 1h": 40}
+RETIRED = set()
+MAX_BARS = {}
 
 # name: (function, bar timeframe)
 STRATEGIES = {
     "EMA 50/200 cross on 4h": (ema_50_200, "4Hour"),
     "Donchian 55-bar breakout on 4h": (donchian_55, "4Hour"),
     "EMA 20/50 cross on 4h": (ema_20_50, "4Hour"),
-    "RSI(14)<30 dip on 1h, uptrend only": (rsi_dip(14, 30), "1Hour"),
-    "RSI(2)<10 dip on 1h, uptrend only": (rsi_dip(2, 10), "1Hour"),
-    "Donchian 20-bar breakout on 1h": (donchian_20, "1Hour"),
-    "Bollinger squeeze breakout on 1h": (squeeze, "1Hour"),
-    "EMA 50/200 cross on 1h": (ema_50_200, "1Hour"),
+    # retired 2026-12-09 (all five lost on unseen coins, mostly to fees): RSI(14)<30 1h, RSI(2)<10 1h,
+    # Donchian 20 1h, Bollinger squeeze 1h, EMA 50/200 1h
 }
 
 
@@ -322,9 +330,9 @@ def main():
         log["events"].append(f"PAUSED: equity {equity:.0f} is 10%+ below peak {st['peak']:.0f}. Needs review.")
 
     clock = req("GET", f"{TRADE_URL}/v2/clock")
-    jobs = [(s_, t_, STRATEGIES) for s_ in SYMBOLS for t_ in ("4Hour", "1Hour")]
+    jobs = [(s_, "4Hour", STRATEGIES) for s_ in SYMBOLS]
     if clock["is_open"]:
-        jobs += [(s_, "1Hour", STOCK_STRATEGIES) for s_ in STOCKS]
+        jobs += [(s_, t_, STOCK_STRATEGIES) for s_ in STOCKS for t_ in ("1Hour", "4Hour")]
     for sym, tf, book in jobs:
         b = bars(sym, tf)
         if len(b) < 210:
