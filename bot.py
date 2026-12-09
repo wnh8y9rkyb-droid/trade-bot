@@ -250,6 +250,16 @@ STRATEGIES = {
 }
 
 
+# Never-Twice guard (Notion Strategy Lab "RETIRED" list + Mistakes Register, 2026-12-09): these failed the
+# unseen-data test. The bot refuses to start if any of them is put back without a new unseen-data pass.
+RETIRED_FOREVER = {
+    "EMA 50/200 cross on 1h", "Donchian 20-bar breakout on 1h", "RSI(14)<30 dip on 1h, uptrend only",
+    "Bollinger squeeze breakout on 1h", "RSI(2)<10 dip on 1h, uptrend only",
+    "Stocks A: RSI(14)<25 dip on 1h", "Stocks: RSI(14)<25 dip on 1h", "Stocks: Bollinger squeeze breakout on 1h",
+}
+assert not (RETIRED_FOREVER & (set(STRATEGIES) | set(STOCK_STRATEGIES))), "a retired strategy was put back"
+
+
 # ---------------------------------------------------------------- broker
 def account():
     return req("GET", f"{TRADE_URL}/v2/account")
