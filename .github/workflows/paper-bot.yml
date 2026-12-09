@@ -3,6 +3,7 @@ name: Paper bot (hourly)
 on:
   schedule:
     - cron: "43 * * * *"   # every hour at :43 UTC
+    - cron: "13 * * * *"   # backup: GitHub sometimes drops scheduled runs; the bot skips bars it already handled
   workflow_dispatch: {}     # "Run workflow" button for a manual run
 
 permissions:
