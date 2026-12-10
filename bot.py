@@ -60,7 +60,12 @@ def req(method, url, body=None):
         return json.loads(txt) if txt else None
 
 
-TF = {"4Hour": timedelta(hours=4), "1Hour": timedelta(hours=1), "1Day": timedelta(days=1)}
+TF = {"4Hour": timedelta(hours=4), "1Hour": timedelta(hours=1), "1Day": timedelta(days=1),
+      "15Min": timedelta(minutes=15), "5Min": timedelta(minutes=5)}
+ACTIVITY_COINS = ["BTC/USD", "ETH/USD", "SOL/USD", "XRP/USD", "DOGE/USD", "LTC/USD", "LINK/USD", "AVAX/USD",
+                  "ADA/USD", "DOT/USD", "BCH/USD", "UNI/USD", "AAVE/USD", "SHIB/USD", "PEPE/USD"]
+ACTIVITY_STOCKS = ["SPY", "QQQ", "IWM", "DIA", "XLF", "XLE", "XLK", "XLV",
+                   "AAPL", "NVDA", "TSLA", "AMD", "META", "MSFT", "AMZN", "GOOGL"]
 MEMES = ["DOGE/USD", "SHIB/USD", "PEPE/USD", "BONK/USD", "WIF/USD", "TRUMP/USD"]  # Alpaca-tradable memes
 
 
@@ -71,7 +76,7 @@ def stock_bars(symbol, tf):
     """Hourly stock bars, regular-hours hours only (9:00-15:00 New York bar starts), completed only."""
     from zoneinfo import ZoneInfo
     ny = ZoneInfo("America/New_York")
-    start = (datetime.now(timezone.utc) - timedelta(days=220)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    start = (datetime.now(timezone.utc) - timedelta(days=6 if tf == "5Min" else 220)).strftime("%Y-%m-%dT%H:%M:%SZ")
     out, token = [], None
     while True:
         q = {"symbols": symbol, "timeframe": tf, "start": start, "limit": 10000, "feed": "iex", "adjustment": "all"}
@@ -86,7 +91,9 @@ def stock_bars(symbol, tf):
     keep = []
     for b in out:
         t = datetime.fromisoformat(b["t"].replace("Z", "+00:00"))
-        if 9 <= t.astimezone(ny).hour <= 15 and t + TF[tf] <= now:
+        lt = t.astimezone(ny)
+        regular = (9, 30) <= (lt.hour, lt.minute) < (16, 0) if tf == "5Min" else 9 <= lt.hour <= 15
+        if regular and t + TF[tf] <= now:
             keep.append(b)
     return keep
 
@@ -318,7 +325,8 @@ STOCK_STRATEGIES = {
 }
 MEME_STRATEGIES = {"Memes: crash bounce 1h (48h hold, 15% stop)": (meme_crash_bounce, "1Hour")}
 RETIRED = set()
-MAX_BARS = {"Stocks E: IBS dip-buy daily": 10, "Memes: crash bounce 1h (48h hold, 15% stop)": 48}
+MAX_BARS = {"Practice: 5m RSI(2) snapback (stocks/ETFs)": 12, "Practice: 15m RSI(2) snapback (crypto)": 8,
+            "Stocks E: IBS dip-buy daily": 10, "Memes: crash bounce 1h (48h hold, 15% stop)": 48}
 
 # name: (function, bar timeframe)
 STRATEGIES = {
@@ -341,7 +349,25 @@ STRATEGIES = {
 PRACTICE_BUDGET = 300.0
 PRACTICE_SIZE = 30.0
 PRACTICE_DAY_STOP = -15.0   # no new practice trades after the sleeve loses $15 in a day
+def activity_rsi2(trend_n, eod):
+    """Fast RSI(2) snapback for the activity target (1+ trade every 15 min). Unproven: the lab found no fast edge."""
+    def fn(b):
+        c = [x["c"] for x in b]
+        r, tr = rsi(c, 2), ema(c, trend_n)[-1]
+        late = False
+        if eod:
+            from zoneinfo import ZoneInfo
+            lt = datetime.fromisoformat(b[-1]["t"].replace("Z", "+00:00")).astimezone(ZoneInfo("America/New_York"))
+            late = (lt.hour, lt.minute) >= (15, 40)
+        return (r < 10 and c[-1] > tr and not late, r > 70 or late, max(2 * atr(b), 0.01 * c[-1]),
+                f"RSI(2) {r:.0f} on a fast chart while above its {trend_n}-bar average: quick snapback try",
+                "flat before the close" if late else f"RSI(2) bounced to {r:.0f}: snapback done")
+    return fn
+
+
 PRACTICE_STRATEGIES = {
+    "Practice: 5m RSI(2) snapback (stocks/ETFs)": (activity_rsi2(50, True), "5Min"),
+    "Practice: 15m RSI(2) snapback (crypto)": (activity_rsi2(100, False), "15Min"),
     "Practice: RSI(14)<30 dip 1h": (rsi_dip(14, 30), "1Hour"),
     "Practice: RSI(2)<10 dip 1h": (rsi_dip(2, 10), "1Hour"),
     "Practice: Donchian 20 breakout 1h": (donchian_20, "1Hour"),
@@ -486,8 +512,10 @@ def main():
     jobs = [(s_, t_, STRATEGIES) for s_ in SYMBOLS for t_ in ("4Hour", "1Day")]
     jobs += [(s_, "1Hour", MEME_STRATEGIES) for s_ in MEMES]
     jobs += [(s_, t_, PRACTICE_STRATEGIES) for s_ in SYMBOLS for t_ in ("1Hour", "4Hour")]
+    jobs += [(s_, "15Min", PRACTICE_STRATEGIES) for s_ in ACTIVITY_COINS]
     if clock["is_open"]:
         jobs += [(s_, t_, STOCK_STRATEGIES) for s_ in STOCKS for t_ in ("1Hour", "4Hour", "1Day")]
+        jobs += [(s_, "5Min", PRACTICE_STRATEGIES) for s_ in ACTIVITY_STOCKS]
     for sym, tf, book in jobs:
         b = bars(sym, tf)
         if len(b) < (60 if book is MEME_STRATEGIES else 210):
@@ -548,11 +576,13 @@ def main():
                     continue
             if enter and book is PRACTICE_STRATEGIES:
                 p_use = sum(p["qty"] * p["entry"] for k, p in st["positions"].items() if k.startswith("Practice"))
-                if p_use + PRACTICE_SIZE > PRACTICE_BUDGET or st.get("practice_pnl", {}).get(today, 0.0) <= PRACTICE_DAY_STOP:
+                if p_use + (PRACTICE_SIZE if "/" not in sym else 11.0) > PRACTICE_BUDGET or st.get("practice_pnl", {}).get(today, 0.0) <= PRACTICE_DAY_STOP:
                     log["events"].append(f"SKIPPED entry {key}: practice sleeve full or hit its daily stop")
                     continue
             if enter and not killed:
-                size = MEME_SIZE if book is MEME_STRATEGIES else PRACTICE_SIZE if book is PRACTICE_STRATEGIES else TRADE_SIZE
+                size = MEME_SIZE if book is MEME_STRATEGIES else TRADE_SIZE
+                if book is PRACTICE_STRATEGIES:
+                    size = 11.0 if "/" in sym else PRACTICE_SIZE  # crypto practice just above Alpaca's $10 minimum to limit fee bleed
                 qty = size / bar["c"]
                 in_use = sum(p["qty"] * p["entry"] for p in st["positions"].values())
                 qty = min(qty, max(0.0, equity - in_use) / bar["c"])  # no borrowing: only cash the $1,000 has free
