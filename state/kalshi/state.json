@@ -2,7 +2,7 @@
  "v": 5,
  "series": {
   "KXBTC15M": {
-   "last_close": 1796886000,
+   "last_close": 1796886900,
    "results": [
     {
      "close": 1796870700,
@@ -75,9 +75,13 @@
     {
      "close": 1796886000,
      "r": "yes"
+    },
+    {
+     "close": 1796886900,
+     "r": "no"
     }
    ],
-   "n": 10
+   "n": 11
   },
   "KXBTC5M": {
    "last_close": 0,
@@ -87,25 +91,25 @@
  },
  "stats": {
   "KXBTC15M:fade2": {
-   "bets": 5,
-   "wins": 1,
-   "pnl": -13.98,
-   "cost": 23.98,
-   "be_sum": 2.398
+   "bets": 6,
+   "wins": 2,
+   "pnl": -9.16,
+   "cost": 29.16,
+   "be_sum": 2.916
   },
   "KXBTC15M:fade3": {
-   "bets": 3,
-   "wins": 1,
-   "pnl": -4.13,
-   "cost": 14.13,
-   "be_sum": 1.413
+   "bets": 4,
+   "wins": 2,
+   "pnl": 0.69,
+   "cost": 19.31,
+   "be_sum": 1.931
   },
   "KXBTC15M:fade4": {
-   "bets": 2,
-   "wins": 1,
-   "pnl": 0.55,
-   "cost": 9.45,
-   "be_sum": 0.945
+   "bets": 3,
+   "wins": 2,
+   "pnl": 5.37,
+   "cost": 14.63,
+   "be_sum": 1.463
   },
   "KXBTC15M:my_method": {
    "bets": 1,

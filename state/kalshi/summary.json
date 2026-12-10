@@ -1,52 +1,52 @@
 {
- "updated": "2026-12-10T07:00:47+00:00",
+ "updated": "2026-12-10T07:15:41+00:00",
  "bankroll": 400.0,
- "balance": 376.39,
- "pnl": -23.61,
- "bets": 11,
- "win_pct": 27.3,
- "breakeven_pct": 48.8,
+ "balance": 390.85,
+ "pnl": -9.15,
+ "bets": 14,
+ "win_pct": 42.9,
+ "breakeven_pct": 49.5,
  "last_bet": {
   "strategy": "KXBTC15M:fade4",
-  "ticker": "KXBTC15M-26DEC100200-00",
-  "open": "2026-12-10T06:45:00Z",
+  "ticker": "KXBTC15M-26DEC100215-15",
+  "open": "2026-12-10T07:00:00Z",
   "side": "no",
-  "price": 0.41,
+  "price": 0.5,
   "contracts": 10,
-  "fee": 0.17,
-  "cost": 4.27,
-  "result": "yes",
-  "won": false,
-  "pnl": -4.27,
-  "streak": 4,
-  "why": "4 yes in a row, bet no at 0.41 (real Kalshi ask)"
+  "fee": 0.18,
+  "cost": 5.18,
+  "result": "no",
+  "won": true,
+  "pnl": 4.82,
+  "streak": 5,
+  "why": "5 yes in a row, bet no at 0.50 (real Kalshi ask)"
  },
- "bets_today_utc": 11,
- "pnl_today_utc": -23.61,
+ "bets_today_utc": 14,
+ "pnl_today_utc": -9.15,
  "strategies": {
   "KXBTC15M:fade2": {
-   "bets": 5,
-   "win_pct": 20.0,
-   "breakeven_pct": 48.0,
-   "pnl": -13.98,
+   "bets": 6,
+   "win_pct": 33.3,
+   "breakeven_pct": 48.6,
+   "pnl": -9.16,
    "bankroll": 100.0,
-   "balance": 86.02
+   "balance": 90.84
   },
   "KXBTC15M:fade3": {
-   "bets": 3,
-   "win_pct": 33.3,
-   "breakeven_pct": 47.1,
-   "pnl": -4.13,
+   "bets": 4,
+   "win_pct": 50.0,
+   "breakeven_pct": 48.3,
+   "pnl": 0.69,
    "bankroll": 100.0,
-   "balance": 95.87
+   "balance": 100.69
   },
   "KXBTC15M:fade4": {
-   "bets": 2,
-   "win_pct": 50.0,
-   "breakeven_pct": 47.2,
-   "pnl": 0.55,
+   "bets": 3,
+   "win_pct": 66.7,
+   "breakeven_pct": 48.8,
+   "pnl": 5.37,
    "bankroll": 100.0,
-   "balance": 100.55
+   "balance": 105.37
   },
   "KXBTC15M:my_method": {
    "bets": 1,
@@ -58,12 +58,12 @@
   }
  },
  "ticker": {
-  "KXBTC15M:fade2": "WLLLL",
-  "KXBTC15M:fade3": "WLL",
-  "KXBTC15M:fade4": "WL",
+  "KXBTC15M:fade2": "WLLLLW",
+  "KXBTC15M:fade3": "WLLW",
+  "KXBTC15M:fade4": "WLW",
   "KXBTC15M:my_method": "L"
  },
- "recent": "WWWLLLLLLLL",
+ "recent": "WLLLLLLLLWWW",
  "model": {
   "a": 0.0,
   "b": 1.7
