@@ -61,12 +61,17 @@ def num(x):
         return None
 
 
+STATUS_SEEN = {}
+
+
 def settled_markets(series, since, until):
     out, cursor = [], None
     while True:
-        d = get("/markets", {"series_ticker": series, "status": "settled", "min_close_ts": since,
+        # no status filter: Kalshi can take a while to mark windows "settled", but the result is set at close
+        d = get("/markets", {"series_ticker": series, "min_close_ts": since,
                              "max_close_ts": until, "limit": 1000, "cursor": cursor})
         for m in d.get("markets", []):
+            STATUS_SEEN[m.get("status")] = STATUS_SEEN.get(m.get("status"), 0) + 1
             if m.get("result") in ("yes", "no") and m.get("open_time") and m.get("close_time"):
                 out.append(m)
         cursor = d.get("cursor")
@@ -451,6 +456,7 @@ def main(state_dir):
             s["last_close"] = ts(m["close_time"])
             time.sleep(0.12)
         notes.append(f"{series}: {len(mkts)} windows")
+    notes.append(f"market statuses seen: {STATUS_SEEN}")
     try:
         msg = learn(st, feat_path)
         if msg:
