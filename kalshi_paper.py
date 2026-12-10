@@ -73,7 +73,7 @@ def settled_markets(series, since, until):
     return out
 
 
-def _markets(path, series, since, until):
+def _markets(path, series, since, until, any_result=False):
     out, cursor = [], None
     while True:
         # no status filter: Kalshi can take a while to mark windows "settled", but the result is set at close
@@ -90,7 +90,7 @@ def _markets(path, series, since, until):
                 continue
             k = f"{path}:{m.get('status')}"
             STATUS_SEEN[k] = STATUS_SEEN.get(k, 0) + 1
-            if m.get("result") in ("yes", "no") and m.get("open_time") and m.get("close_time"):
+            if (any_result or m.get("result") in ("yes", "no")) and m.get("open_time") and m.get("close_time"):
                 out.append(m)
         cursor = d.get("cursor")
         if not cursor or not d.get("markets"):
@@ -309,6 +309,43 @@ def chart_value(m, quotes, btc, cfg=None):
     return out
 
 
+# fav_safe (strategy-lab Round 6, 2026-12-10): minute 10 only, favourite priced 90-97c, chart agrees by >= fee
+FS = {"k": 10, "pmin": 0.90, "pmax": 0.97, "stake": 12.0}
+
+
+def fav_safe(m, quotes, btc):
+    o = ts(m["open_time"])
+    rets = [math.log(btc[t] / btc[t - 60]) for t in range(o - 3600, o, 60) if t in btc and t - 60 in btc]
+    t = o + 60 * FS["k"]
+    q = quotes.get(t)
+    if len(rets) <= 30 or o not in btc or t not in btc or not q or q[1] - q[0] > MAX_SPREAD:
+        return []
+    mu = sum(rets) / len(rets)
+    sig = math.sqrt(sum((r - mu) ** 2 for r in rets) / len(rets))
+    if sig <= 0:
+        return []
+    f = ncdf(math.log(btc[t] / btc[o]) / (sig * math.sqrt(15 - FS["k"])))
+    side = "yes" if q[0] + q[1] > 1 else "no"
+    ask = q[1] if side == "yes" else round(1 - q[0], 4)
+    pr = f if side == "yes" else 1 - f
+    if not (FS["pmin"] <= ask <= FS["pmax"]) or pr < ask + fee(1, ask):
+        return []
+    n = int(FS["stake"] // ask)
+    cost = round(n * ask + fee(n, ask), 2)
+    won = side == m.get("result")
+    return [dict(side=side, price=ask, contracts=n, cost=cost, pnl=round((n if won else 0) - cost, 2),
+                 why=f"min 10: favourite {side} at {ask:.2f}, chart says {pr:.2f}; bought min 10 at {ask:.2f}, held to end")]
+
+
+def plans_for(series):
+    p = [(f"{series}:chart_value_3coin", lambda m, q, b: chart_value(m, q, b, CV_3C)),
+         (f"{series}:fav_safe", fav_safe)]
+    if series == "KXBTC15M":
+        p += [(f"{series}:chart_value", lambda m, q, b: chart_value(m, q, b, CV)),
+              (f"{series}:chart_value_hf", lambda m, q, b: chart_value(m, q, b, CV_HF))]
+    return p
+
+
 # ---------------- learning ----------------
 def fit(rows):
     a, b = 0.0, 1.7
@@ -426,11 +463,8 @@ def main(state_dir):
                    "result": res, "streak": streak, "streak_side": last, "quote": q}
             jl(os.path.join(d, "markets.jsonl"), row)
             if quotes and btc:
-              plans = [(f"{series}:chart_value_3coin", CV_3C)]
-              if series == "KXBTC15M":
-                  plans += [(f"{series}:chart_value", CV), (f"{series}:chart_value_hf", CV_HF)]
-              for key, cfg in plans:
-               for b in chart_value(m, quotes, btc, cfg):
+              for key, fn in plans_for(series):
+               for b in fn(m, quotes, btc):
                 if can_afford(st, key, b["cost"]):
                     won = b["pnl"] > 0
                     jl(os.path.join(d, "bets.jsonl"), {
@@ -479,6 +513,33 @@ def main(state_dir):
             time.sleep(0.12)
         notes.append(f"{series}: {len(mkts)} windows")
     notes.append(f"market statuses seen: {STATUS_SEEN}")
+    # bets already triggered in windows that are still open (for the live page); overwritten every run
+    open_rows = []
+    for series in SERIES:
+        btc = feeds.get(series, {})
+        if not btc:
+            continue
+        try:
+            for m in _markets("/markets", series, now, now + 1800, any_result=True):
+                o = ts(m["open_time"])
+                if o > now or ts(m["close_time"]) <= now:
+                    continue
+                d0 = get(f"/series/{series}/markets/{m['ticker']}/candlesticks",
+                         {"start_ts": o, "end_ts": now, "period_interval": 1})
+                quotes = minute_quotes(sorted(d0.get("candlesticks", []), key=lambda c: c.get("end_period_ts", 0)))
+                quotes = {t: q for t, q in quotes.items() if t <= now}
+                mm = dict(m, result=None)
+                for key, fn in plans_for(series):
+                    for b in fn(mm, quotes, btc):
+                        open_rows.append({"strategy": key, "ticker": m["ticker"], "open": m["open_time"],
+                                          "side": b["side"], "price": b["price"], "contracts": b["contracts"],
+                                          "cost": b["cost"], "why": b["why"], "status": "open",
+                                          "placed_at": datetime.now(timezone.utc).isoformat(timespec="seconds")})
+        except Exception as e:
+            notes.append(f"{series} open-window check: {e}")
+    with open(os.path.join(d, "open.jsonl"), "w") as f:
+        for r in open_rows:
+            f.write(json.dumps(r) + "\n")
     try:
         msg = learn(st, feat_path)
         if msg:
@@ -499,17 +560,25 @@ def main(state_dir):
                     "retired": off(k)}
     today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
     bets_today = pnl_today = 0
-    last_bet, wins, be, recent = None, 0, 0.0, {}
+    last_bet, wins, be, recent, days, weeks = None, 0, 0.0, {}, {}, {}
     bp = os.path.join(d, "bets.jsonl")
     if os.path.exists(bp):
         for line in open(bp):
             b = json.loads(line)
+            day = b["open"][:10]
+            wk = datetime.fromisoformat(day).strftime("%G-W%V")
+            dd = days.setdefault(b["strategy"], {}); dd[day] = dd.get(day, 0) + b["pnl"]
+            ww = weeks.setdefault(b["strategy"], {}); ww[wk] = ww.get(wk, 0) + b["pnl"]
             if b["strategy"] not in act:
                 continue
             if b["open"][:10] == today:
                 bets_today += 1; pnl_today += b["pnl"]
             wins += b["won"]; be += b["cost"] / b["contracts"]; last_bet = b
             recent.setdefault(b["strategy"], []).append("W" if b["won"] else "L")
+    for k in strat:
+        dd, ww = days.get(k, {}), weeks.get(k, {})
+        strat[k]["days_green"] = f"{sum(v > 0 for v in dd.values())}/{len(dd)}"
+        strat[k]["weeks_green"] = f"{sum(v > 0 for v in ww.values())}/{len(ww)}"
     tot = round(sum(a["pnl"] for a in act.values()), 2)
     nb = sum(a["bets"] for a in act.values())
     summary = {"updated": datetime.now(timezone.utc).isoformat(timespec="seconds"), "bankroll": BANKROLL * max(1, len(act)),
