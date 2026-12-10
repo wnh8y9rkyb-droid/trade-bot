@@ -1,39 +1,39 @@
 {
- "updated": "2026-12-10T22:26:03+00:00",
+ "updated": "2026-12-10T22:31:13+00:00",
  "bankroll": 200.0,
- "balance": 278.25,
- "pnl": 78.25,
- "bets": 13,
- "win_pct": 46.2,
- "breakeven_pct": 30.4,
+ "balance": 265.8,
+ "pnl": 65.8,
+ "bets": 14,
+ "win_pct": 42.9,
+ "breakeven_pct": 30.9,
  "active": [
   "ALL:CVL",
   "ALL:CVLX3"
  ],
  "last_bet": {
   "strategy": "ALL:CVLX3",
-  "ticker": "KXSOL15M-26DEC101645-45",
-  "open": "2026-12-10T21:30:00Z",
+  "ticker": "KXSOL15M-26DEC101730-30",
+  "open": "2026-12-10T22:15:00Z",
   "side": "no",
-  "price": 0.23,
-  "contracts": 52,
+  "price": 0.35,
+  "contracts": 34,
   "fee": null,
-  "cost": 12.61,
-  "result": "no",
-  "won": true,
-  "pnl": 39.39,
-  "why": "min 3: chart says no worth 0.44, ask 0.31; bought min 4 at 0.23, held to end"
+  "cost": 12.45,
+  "result": "yes",
+  "won": false,
+  "pnl": -12.45,
+  "why": "min 3: chart says no worth 0.55, ask 0.40; bought min 4 at 0.35, held to end"
  },
- "bets_today_utc": 13,
- "pnl_today_utc": 78.25,
+ "bets_today_utc": 14,
+ "pnl_today_utc": 65.8,
  "strategies": {
   "ALL:CVLX3": {
-   "bets": 9,
-   "win_pct": 55.6,
-   "breakeven_pct": 30.6,
-   "pnl": 76.72,
+   "bets": 10,
+   "win_pct": 50.0,
+   "breakeven_pct": 31.0,
+   "pnl": 64.27,
    "bankroll": 100.0,
-   "balance": 176.72,
+   "balance": 164.27,
    "retired": false,
    "days_green": "1/1",
    "weeks_green": "1/1"
@@ -51,7 +51,7 @@
   }
  },
  "ticker": {
-  "ALL:CVLX3": "WLLWWLLWW",
+  "ALL:CVLX3": "WLLWWLLWWL",
   "ALL:CVL": "LLLW"
  },
  "recent": "",
@@ -60,10 +60,10 @@
   "b": 1.3806
  },
  "notes": [
-  "KXBTC15M: no new settled windows",
-  "KXETH15M: no new settled windows",
-  "KXSOL15M: no new settled windows",
-  "market statuses seen: {}",
+  "KXBTC15M: 1 windows",
+  "KXETH15M: 1 windows",
+  "KXSOL15M: 1 windows",
+  "market statuses seen: {'/markets:finalized': 3}",
   "learning: kept {'a': -0.0298, 'b': 1.3806} (new fit not better on unseen windows)"
  ]
 }
