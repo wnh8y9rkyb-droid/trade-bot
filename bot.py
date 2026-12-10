@@ -30,7 +30,10 @@ MAX_NOTIONAL = 0.08      # 8% of equity max per strategy position
 BANKROLL = 1000.0
 DAILY_LOSS_LIMIT = 0.02   # prompt v2: stop new entries for the day at -2%
 PEAK_PAUSE = 0.10         # prompt v2: pause all new entries at -10% from the equity peak
-MAX_STOCK_OPEN = 3        # prompt v2: max 3 open core stock positions
+MAX_STOCK_OPEN = 6        # max open stock positions ($100 each since 2026-12-09)
+TRADE_SIZE = 100.0        # user (2026-12-09): about $100 per trade
+MEME_SIZE = 30.0          # meme crash bounce: kept small, $30 per trade, max 3 open
+MEME_MAX_OPEN = 3
 
 # prompt v2: no new stock entries on FOMC decision days or CPI release days (New York date).
 # Sources: federalreserve.gov FOMC calendar and bls.gov CPI schedule (fetched 2026-12-09). Refresh yearly.
@@ -57,7 +60,8 @@ def req(method, url, body=None):
         return json.loads(txt) if txt else None
 
 
-TF = {"4Hour": timedelta(hours=4), "1Hour": timedelta(hours=1)}
+TF = {"4Hour": timedelta(hours=4), "1Hour": timedelta(hours=1), "1Day": timedelta(days=1)}
+MEMES = ["DOGE/USD", "SHIB/USD", "PEPE/USD", "BONK/USD", "WIF/USD", "TRUMP/USD"]  # Alpaca-tradable memes
 
 
 STOCKS = ["SPY", "QQQ", "AAPL", "NVDA", "TSLA", "AMD", "META", "MSFT", "AMZN", "GOOGL"]
@@ -101,7 +105,23 @@ def stock_4h(symbol):
     return [out[k] for k in sorted(out) if k + timedelta(hours=4) <= now]  # completed buckets only
 
 
+def stock_daily(symbol):
+    """Completed daily stock bars (SIP, ends 16+ minutes ago as the free data plan requires)."""
+    from zoneinfo import ZoneInfo
+    now = datetime.now(timezone.utc)
+    q = {"symbols": symbol, "timeframe": "1Day", "start": (now - timedelta(days=420)).strftime("%Y-%m-%dT%H:%M:%SZ"),
+         "end": (now - timedelta(minutes=16)).strftime("%Y-%m-%dT%H:%M:%SZ"), "limit": 10000, "feed": "sip",
+         "adjustment": "all"}
+    out = req("GET", f"{DATA_URL}/v2/stocks/bars?" + urllib.parse.urlencode(q))["bars"].get(symbol, [])
+    ny = now.astimezone(ZoneInfo("America/New_York"))
+    today = ny.strftime("%Y-%m-%d")
+    closed = (ny.hour, ny.minute) >= (16, 15)
+    return [b for b in out if b["t"][:10] < today or closed]  # today's bar counts only after the close
+
+
 def bars(symbol, tf="4Hour", n=320):
+    if "/" not in symbol and tf == "1Day":
+        return stock_daily(symbol)
     if "/" not in symbol:
         return stock_4h(symbol) if tf == "4Hour" else stock_bars(symbol, tf)
     BAR = TF[tf]
@@ -229,6 +249,63 @@ def setup_a(b):
             f"RSI(14) recovered to {r:.0f} (above 55): bounce done")
 
 
+# ---------------------------------------------------------------- lab 3 + meme lab winners (2026-12-09)
+# Sources: tradelab/lab3_2026-12-09/VERDICT.md and tradelab/meme_2026-12-09/VERDICT.md. Each made money on every
+# unseen set (new symbols and older years), with every neighbouring setting too.
+BTC_ABOVE = {}   # filled each run: {50: bool, 200: bool} = BTC daily close above its 50 / 200-day average
+
+
+def sma(xs, n):
+    return sum(xs[-n:]) / n
+
+
+def btc_trend_ema(f, s_, flt):
+    def fn(b):
+        c = [x["c"] for x in b]
+        fe, se = ema(c, f), ema(c, s_)
+        up, ok = fe[-1] > se[-1], BTC_ABOVE.get(flt, False)
+        return (up and ok, (not up) or (not ok), 3 * atr(b),
+                f"{f}-bar average above {s_}-bar average and BTC above its {flt}-day average: uptrend in a crypto bull phase",
+                f"{f}/{s_} trend ended" if not up else f"BTC fell below its {flt}-day average: crypto bull phase over")
+    return fn
+
+
+def keltner_daily(b):
+    c = [x["c"] for x in b]
+    m = ema(c, 20)[-1]; a = atr(b, 20)
+    return (c[-1] > m + 1.5 * a, c[-1] < m, 3 * a,
+            f"daily close {c[-1]:.2f} broke above the Keltner band {m + 1.5 * a:.2f}: strong breakout",
+            f"daily close fell below the 20-day average {m:.2f}")
+
+
+def ema_20_100_daily(b):
+    c = [x["c"] for x in b]
+    f, s_ = ema(c, 20), ema(c, 100)
+    return (f[-1] > s_[-1] and f[-2] <= s_[-2], f[-1] < s_[-1], 3 * atr(b),
+            "20-day average crossed above the 100-day average: new daily uptrend",
+            "20-day average fell below the 100-day average")
+
+
+def ibs_dip_daily(b):
+    x, prev = b[-1], b[-2]
+    rng = x["h"] - x["l"]
+    ibs = (x["c"] - x["l"]) / rng if rng else 0.5
+    c = [y["c"] for y in b]
+    trend = c[-1] > sma(c, 50)
+    return (ibs < 0.2 and trend, ibs > 0.8 or x["c"] > prev["h"], 3 * atr(b),
+            f"closed in the bottom {ibs * 100:.0f}% of the day's range while above the 50-day average: dip in an uptrend",
+            "closed strong (top of range or above yesterday's high): bounce done")
+
+
+def meme_crash_bounce(b):
+    c = [x["c"] for x in b]
+    drop = c[-1] / c[-25] - 1
+    r = rsi(c, 14)
+    return (drop < -0.20 and r < 30, False, 0.15 * c[-1],
+            f"fell {drop * 100:.0f}% in 24h with RSI(14) {r:.0f}: panic crash, buying the bounce",
+            "")
+
+
 # Stock strategies. Prompt v2 core (2026-12-09): the two setups that scored 81/100 and made money
 # in the hidden year. Long only, can hold overnight.
 # 2026-12-09 unseen-data test (tradelab/oos_2026-12-09/VERDICT.md): only trend setups held up.
@@ -236,13 +313,19 @@ def setup_a(b):
 STOCK_STRATEGIES = {
     "Stocks B: Donchian 100-bar breakout on 1h": (donchian_100, "1Hour"),
     "Stocks C: EMA 20/50 cross on 4h": (ema_20_50, "4Hour"),
+    "Stocks D: EMA 20/100 cross daily": (ema_20_100_daily, "1Day"),
+    "Stocks E: IBS dip-buy daily": (ibs_dip_daily, "1Day"),
 }
+MEME_STRATEGIES = {"Memes: crash bounce 1h (48h hold, 15% stop)": (meme_crash_bounce, "1Hour")}
 RETIRED = set()
-MAX_BARS = {}
+MAX_BARS = {"Stocks E: IBS dip-buy daily": 10, "Memes: crash bounce 1h (48h hold, 15% stop)": 48}
 
 # name: (function, bar timeframe)
 STRATEGIES = {
-    "EMA 50/200 cross on 4h": (ema_50_200, "4Hour"),
+    "EMA 50/200 cross on 4h": (ema_50_200, "4Hour"),  # shadow since 2026-12-09: replaced by the BTC-filtered version
+    "Crypto: EMA 50/200 on 4h, BTC>200d filter": (btc_trend_ema(50, 200, 200), "4Hour"),
+    "Crypto: EMA 20/50 on 4h, BTC>50d filter": (btc_trend_ema(20, 50, 50), "4Hour"),
+    "Crypto: Keltner breakout daily": (keltner_daily, "1Day"),
     "Donchian 55-bar breakout on 4h": (donchian_55, "4Hour"),
     "EMA 20/50 cross on 4h": (ema_20_50, "4Hour"),
     # retired 2026-12-09 (all five lost on unseen coins, mostly to fees): RSI(14)<30 1h, RSI(2)<10 1h,
@@ -257,7 +340,7 @@ RETIRED_FOREVER = {
     "Bollinger squeeze breakout on 1h", "RSI(2)<10 dip on 1h, uptrend only",
     "Stocks A: RSI(14)<25 dip on 1h", "Stocks: RSI(14)<25 dip on 1h", "Stocks: Bollinger squeeze breakout on 1h",
 }
-assert not (RETIRED_FOREVER & (set(STRATEGIES) | set(STOCK_STRATEGIES))), "a retired strategy was put back"
+assert not (RETIRED_FOREVER & (set(STRATEGIES) | set(STOCK_STRATEGIES) | set(MEME_STRATEGIES))), "a retired strategy was put back"
 
 
 # ---------------------------------------------------------------- broker
@@ -293,7 +376,7 @@ def market(symbol, side, qty, dry):
 # the $1,000. Each signal is tracked at the bar close with the real Alpaca crypto cost (0.3% a side) and written
 # to state/shadow_trades.jsonl, sized as a normal $1,000-account trade. A Sunday review can bring one back if it
 # wins on enough shadow trades (and still passes the unseen-data guard).
-SHADOW = {"Donchian 55-bar breakout on 4h", "EMA 20/50 cross on 4h"}
+SHADOW = {"Donchian 55-bar breakout on 4h", "EMA 20/50 cross on 4h", "EMA 50/200 cross on 4h"}
 SHADOW_FEE = 0.003
 
 
@@ -320,7 +403,7 @@ def shadow_step(st, state_dir, log, name, sym, key, bar, enter, leave, stop_dist
             log["events"].append(f"SHADOW CLOSED {key} at {px:.2f}: {reason}, would-be P&L ${pnl:.2f}")
         return
     if enter:
-        qty = min(RISK_PER_TRADE * BANKROLL / stop_dist, MAX_NOTIONAL * BANKROLL / bar["c"])
+        qty = TRADE_SIZE / bar["c"]
         px = bar["c"]
         book[key] = dict(qty=qty, entry=px, stop=px - stop_dist, initial_stop=px - stop_dist,
                          opened=log["run"], entry_bar=last_t, why=why_in)
@@ -378,12 +461,16 @@ def main():
         log["events"].append(f"PAUSED: equity {equity:.0f} is 10%+ below peak {st['peak']:.0f}. Needs review.")
 
     clock = req("GET", f"{TRADE_URL}/v2/clock")
-    jobs = [(s_, "4Hour", STRATEGIES) for s_ in SYMBOLS]
+    bd = [x["c"] for x in bars("BTC/USD", "1Day")]
+    BTC_ABOVE.update({50: bd[-1] > sma(bd, 50), 200: bd[-1] > sma(bd, 200)} if len(bd) >= 200 else {})
+    log["btc_above_50d"], log["btc_above_200d"] = BTC_ABOVE.get(50), BTC_ABOVE.get(200)
+    jobs = [(s_, t_, STRATEGIES) for s_ in SYMBOLS for t_ in ("4Hour", "1Day")]
+    jobs += [(s_, "1Hour", MEME_STRATEGIES) for s_ in MEMES]
     if clock["is_open"]:
-        jobs += [(s_, t_, STOCK_STRATEGIES) for s_ in STOCKS for t_ in ("1Hour", "4Hour")]
+        jobs += [(s_, t_, STOCK_STRATEGIES) for s_ in STOCKS for t_ in ("1Hour", "4Hour", "1Day")]
     for sym, tf, book in jobs:
         b = bars(sym, tf)
-        if len(b) < 210:
+        if len(b) < (60 if book is MEME_STRATEGIES else 210):
             log["events"].append(f"{sym} {tf}: only {len(b)} bars, skipped")
             continue
         last_t = b[-1]["t"]
@@ -428,10 +515,15 @@ def main():
             if enter and book is STOCK_STRATEGIES:
                 n_open = sum(1 for k in st["positions"] if k.startswith("Stocks"))
                 if news_day or n_open >= MAX_STOCK_OPEN:
-                    log["events"].append(f"SKIPPED entry {key}: " + ("FOMC/CPI day" if news_day else "3 stock positions already open"))
+                    log["events"].append(f"SKIPPED entry {key}: " + ("FOMC/CPI day" if news_day else "max stock positions open"))
+                    continue
+            if enter and book is MEME_STRATEGIES:
+                if sum(1 for k in st["positions"] if k.startswith("Memes")) >= MEME_MAX_OPEN:
+                    log["events"].append(f"SKIPPED entry {key}: 3 meme trades already open")
                     continue
             if enter and not killed:
-                qty = min(RISK_PER_TRADE * equity / stop_dist, MAX_NOTIONAL * equity / bar["c"])
+                size = MEME_SIZE if book is MEME_STRATEGIES else TRADE_SIZE  # fixed $ per trade (user, 2026-12-09)
+                qty = size / bar["c"]
                 in_use = sum(p["qty"] * p["entry"] for p in st["positions"].values())
                 qty = min(qty, max(0.0, equity - in_use) / bar["c"])  # no borrowing: only cash the $1,000 has free
                 qty = math.floor(qty * 1e6) / 1e6

@@ -15,3 +15,11 @@ Runs every hour on GitHub Actions against the **Alpaca paper account only** (the
 - Day-trading experiment: `orb_sim.py` replays each day's 5-min SPY/QQQ bars after the close (0.05% slippage
   per side) and logs to `state/orb_sim.jsonl`. No orders. Promotion gate: 60+ trades, positive after slippage.
 - Not automated yet: skipping stocks with earnings that day (no free earnings calendar in Alpaca).
+
+## 2026-12-09 evening: lab 3 + meme winners, $100 per trade
+- Every trade is a fixed ~$100 (memes $30, max 3 open), never more than the $1,000's free cash.
+- Crypto (BTC/ETH/SOL): EMA 50/200 4h and EMA 20/50 4h only while BTC is above its 200-/50-day average;
+  Keltner breakout daily (20, 1.5 ATR, exit below 20-day EMA). Unfiltered EMA 50/200 4h moved to shadow.
+- Stocks (10 names): D EMA 20/100 cross daily, E IBS dip-buy daily (bottom 20% of range, above 50-day avg,
+  exit on strong close or 10 days), plus B and C.
+- Memes (DOGE SHIB PEPE BONK WIF TRUMP): crash bounce: 24h drop > 20% and RSI(14) < 30, hold 48h, 15% stop.
