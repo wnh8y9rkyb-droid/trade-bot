@@ -14,7 +14,7 @@ import json, math, os, sys, time, urllib.request, urllib.error
 from datetime import datetime, timezone
 
 HOSTS = ["https://api.elections.kalshi.com/trade-api/v2", "https://external-api.kalshi.com/trade-api/v2"]
-SERIES = ["KXBTC15M", "KXETH15M", "KXSOL15M"]
+SERIES = ["KXBTC15M"]   # user 2026-12-10: BTC only (ETH/SOL stopped, history kept)
 FEED = {"KXBTC15M": ("BTCUSDT", "BTC-USD"), "KXETH15M": ("ETHUSDT", "ETH-USD"), "KXSOL15M": ("SOLUSDT", "SOL-USD")}
 STRATEGIES = {"fade2": 2, "fade3": 3, "fade4": 4}   # bet against a run of N+ same results
 CONTRACTS = 10                             # per pretend bet (about $5 at 50c)
@@ -347,6 +347,8 @@ def main(state_dir):
     notes = []
     feeds = {}
     for series, sym in FEED.items():
+        if series not in SERIES:
+            continue
         try:
             feeds[series] = btc_1m(now - LOOKBACK_H * 3600 - 7200, now, sym)
         except Exception as e:
@@ -460,12 +462,13 @@ def main(state_dir):
         json.dump(DEBUG, open(os.path.join(d, "debug_candles.json"), "w"), indent=1)
     # summary for the phone widget
     strat = {}
-    act = {k: a for k, a in st["stats"].items() if k.split(":")[1] not in RETIRED}
+    off = lambda k: k.split(":")[1] in RETIRED or k.split(":")[0] not in SERIES
+    act = {k: a for k, a in st["stats"].items() if not off(k)}
     for k, a in st["stats"].items():
         strat[k] = {"bets": a["bets"], "win_pct": round(100 * a["wins"] / a["bets"], 1) if a["bets"] else None,
                     "breakeven_pct": round(100 * a["be_sum"] / a["bets"], 1) if a["bets"] else None,
                     "pnl": a["pnl"], "bankroll": BANKROLL, "balance": round(BANKROLL + a["pnl"], 2),
-                    "retired": k.split(":")[1] in RETIRED}
+                    "retired": off(k)}
     today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
     bets_today = pnl_today = 0
     last_bet, wins, be, recent = None, 0, 0.0, {}
