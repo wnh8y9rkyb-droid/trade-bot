@@ -1,28 +1,17 @@
 {
- "updated": "2026-12-10T07:15:41+00:00",
- "bankroll": 400.0,
- "balance": 390.85,
- "pnl": -9.15,
- "bets": 14,
- "win_pct": 42.9,
- "breakeven_pct": 49.5,
- "last_bet": {
-  "strategy": "KXBTC15M:fade4",
-  "ticker": "KXBTC15M-26DEC100215-15",
-  "open": "2026-12-10T07:00:00Z",
-  "side": "no",
-  "price": 0.5,
-  "contracts": 10,
-  "fee": 0.18,
-  "cost": 5.18,
-  "result": "no",
-  "won": true,
-  "pnl": 4.82,
-  "streak": 5,
-  "why": "5 yes in a row, bet no at 0.50 (real Kalshi ask)"
- },
- "bets_today_utc": 14,
- "pnl_today_utc": -9.15,
+ "updated": "2026-12-10T07:25:34+00:00",
+ "bankroll": 100.0,
+ "balance": 100.0,
+ "pnl": 0,
+ "bets": 0,
+ "win_pct": 0.0,
+ "breakeven_pct": 0.0,
+ "active": [
+  "KXBTC15M:chart_value"
+ ],
+ "last_bet": null,
+ "bets_today_utc": 0,
+ "pnl_today_utc": 0,
  "strategies": {
   "KXBTC15M:fade2": {
    "bets": 6,
@@ -30,7 +19,8 @@
    "breakeven_pct": 48.6,
    "pnl": -9.16,
    "bankroll": 100.0,
-   "balance": 90.84
+   "balance": 90.84,
+   "retired": true
   },
   "KXBTC15M:fade3": {
    "bets": 4,
@@ -38,7 +28,8 @@
    "breakeven_pct": 48.3,
    "pnl": 0.69,
    "bankroll": 100.0,
-   "balance": 100.69
+   "balance": 100.69,
+   "retired": true
   },
   "KXBTC15M:fade4": {
    "bets": 3,
@@ -46,7 +37,8 @@
    "breakeven_pct": 48.8,
    "pnl": 5.37,
    "bankroll": 100.0,
-   "balance": 105.37
+   "balance": 105.37,
+   "retired": true
   },
   "KXBTC15M:my_method": {
    "bets": 1,
@@ -54,22 +46,18 @@
    "breakeven_pct": 60.0,
    "pnl": -6.05,
    "bankroll": 100.0,
-   "balance": 93.95
+   "balance": 93.95,
+   "retired": true
   }
  },
- "ticker": {
-  "KXBTC15M:fade2": "WLLLLW",
-  "KXBTC15M:fade3": "WLLW",
-  "KXBTC15M:fade4": "WLW",
-  "KXBTC15M:my_method": "L"
- },
- "recent": "WLLLLLLLLWWW",
+ "ticker": {},
+ "recent": "",
  "model": {
   "a": 0.0,
   "b": 1.7
  },
  "notes": [
-  "KXBTC15M: 1 windows",
+  "KXBTC15M: no new settled windows",
   "KXBTC5M: no new settled windows",
   "learning: kept {'a': 0.0, 'b': 1.7} (new fit not better on unseen windows)"
  ]
