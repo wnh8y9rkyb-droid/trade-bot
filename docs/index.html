@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kalshi bot live chart</title>
+<meta name="claude:search" content="A live candlestick chart of Bitcoin, Ethereum and Solana with a Kalshi paper trading bot's bets marked on it. Switch coins with tabs, tap a bet to jump to its window, and see profit and loss per strategy. Black and gold trading terminal style.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&family=Inter+Tight:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Live 1-minute candles for BTC, ETH, SOL with the Kalshi paper bot's bets drawn on them.
+   Black and gold. Chart first, then the bets for this coin, then P&L for every strategy. */
+:root{--bg:#0a0907;--panel:#14120e;--line:#2a261d;--ink:#f2ede2;--mute:#9c9483;--gold:#d6b25e;--gold2:#8a7236;--up:#d6b25e;--down:#b8574c;--win:#6fc39a;--loss:#e0705f;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Inter Tight",system-ui,sans-serif}
+.wrap{max-width:1240px;margin:0 auto;padding:16px max(16px,3vw) 40px}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 24px;margin-bottom:12px}
+h1{font:600 clamp(28px,4vw,40px)/1.05 "Cormorant Garamond",Georgia,serif;margin:0;color:var(--gold);letter-spacing:-.01em}
+.sub{color:var(--mute);font-size:13px;margin-top:4px}
+.px{text-align:right}
+.px b{display:block;font-size:clamp(24px,3.4vw,32px);font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.px span{font-size:13px;color:var(--mute);white-space:nowrap}
+.tabs{display:flex;gap:8px;margin:8px 0 12px;flex-wrap:wrap}
+.tabs button{font:600 15px "Inter Tight",sans-serif;min-height:44px;padding:0 20px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+.tabs button[aria-pressed=true]{background:var(--gold);color:#16120a;border-color:var(--gold)}
+.tabs button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.live{margin-left:auto;align-self:center;font-size:13px;color:var(--mute);display:flex;align-items:center;gap:6px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--mute)}
+.dot.on{background:var(--win);box-shadow:0 0 0 0 rgba(111,195,154,.6);animation:p 2s infinite}
+@keyframes p{70%{box-shadow:0 0 0 8px rgba(111,195,154,0)}100%{box-shadow:0 0 0 0 rgba(111,195,154,0)}}
+@media(prefers-reduced-motion:reduce){.dot.on{animation:none}}
+#chart{height:min(62vh,560px);min-height:340px;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--bg)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--mute);margin:8px 2px 0}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+h2{font:600 22px/1.2 "Cormorant Garamond",Georgia,serif;color:var(--gold);margin:28px 0 10px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:10px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.card .n{font-weight:600}
+.card .k{font-size:13px;color:var(--mute)}
+.card .v{font-size:24px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tag{font-size:12px;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--mute);margin-left:6px;white-space:nowrap}
+.tag.act{color:var(--gold);border-color:var(--gold2)}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+th{color:var(--mute);font-weight:500}
+td.r,th.r{text-align:right;font-variant-numeric:tabular-nums}
+tr.sel td{background:#1c1910}
+tbody tr{cursor:pointer}
+.w{color:var(--win)}.l{color:var(--loss)}
+.why{white-space:normal;color:var(--mute);font-size:13px;min-width:220px}
+.empty{color:var(--mute);padding:14px 0}
+.err{color:var(--loss);font-size:13px;margin-top:6px}
+footer{margin-top:28px;color:var(--mute);font-size:13px}
+@media(max-width:600px){.px{text-align:left}.live{margin-left:0;width:100%}table{font-size:13px}th,td{padding:6px 6px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div>
+    <h1>Kalshi bot live chart</h1>
+    <div class="sub">1-minute candles, with every paper bet the bot placed on the 15-minute up/down markets</div>
+  </div>
+  <div class="px"><b id="price">…</b><span id="chg">loading candles</span></div>
+</header>
+<div class="tabs" role="group" aria-label="Coin">
+  <button id="t-BTC" data-c="BTC" aria-pressed="true">Bitcoin</button>
+  <button id="t-ETH" data-c="ETH" aria-pressed="false">Ethereum</button>
+  <button id="t-SOL" data-c="SOL" aria-pressed="false">Solana</button>
+  <div class="live"><span class="dot" id="dot"></span><span id="status">connecting</span></div>
+</div>
+<div id="chart"></div>
+<div class="legend">
+  <span><i style="background:var(--gold)"></i>Bet on up (yes)</span>
+  <span><i style="background:#d8d2c4"></i>Bet on down (no)</span>
+  <span><i style="background:transparent;border-top:2px dashed var(--gold)"></i>Price to beat (window open)</span>
+  <span>W / L marker = how the window settled</span>
+</div>
+<div class="err" id="err"></div>
+
+<h2 id="coinhead">Bitcoin bets</h2>
+<div class="cards" id="coincards"></div>
+<div class="scroll" style="margin-top:10px">
+<table id="bets"><thead><tr><th>Window</th><th>Strategy</th><th>Side</th><th class="r">Price</th><th class="r">Stake</th><th>Result</th><th class="r">P&amp;L</th><th>Why</th></tr></thead><tbody></tbody></table>
+</div>
+
+<h2>P&amp;L by strategy</h2>
+<div class="scroll">
+<table id="strats"><thead><tr><th>Strategy</th><th>Coin</th><th>Status</th><th class="r">Bets</th><th class="r">Win %</th><th class="r">Break-even</th><th class="r">P&amp;L</th><th class="r">Balance</th></tr></thead><tbody></tbody></table>
+</div>
+<footer id="foot">Paper money only. Candles from Binance; Kalshi settles on its own price index, so the price-to-beat line is close but not exact.</footer>
+</div>
+
+<script src="lightweight-charts.js"></script>
+<script>
+{
+const REPO = "https://raw.githubusercontent.com/wnh8y9rkyb-droid/trade-bot/main/state/kalshi/";
+const COINS = {BTC:{sym:"BTCUSDT",name:"Bitcoin",series:"KXBTC15M",dp:0},ETH:{sym:"ETHUSDT",name:"Ethereum",series:"KXETH15M",dp:2},SOL:{sym:"SOLUSDT",name:"Solana",series:"KXSOL15M",dp:2}};
+const HOSTS = ["https://data-api.binance.vision","https://api.binance.us"];
+const WSS = ["wss://data-stream.binance.vision/ws/","wss://stream.binance.us:9443/ws/"];
+const TZ = -new Date().getTimezoneOffset() * 60;   // chart shows local time
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const money = v => (v < 0 ? "-$" : "+$") + Math.abs(v).toFixed(2);
+const css = getComputedStyle(document.documentElement);
+const C = k => css.getPropertyValue(k).trim();
+
+let coin = "BTC", bets = [], summary = null, candles = [], ws = null, wsHost = 0, poll = null, hostIx = 0, selTicker = null;
+try { const s = localStorage.getItem("kbc-coin"); if (COINS[s]) coin = s; } catch (e) {}
+
+const chart = LightweightCharts.createChart($("chart"), {
+  autoSize: true,
+  layout: {background: {color: C("--bg")}, textColor: C("--mute"), fontFamily: "Inter Tight, sans-serif"},
+  grid: {vertLines: {color: "#1a1813"}, horzLines: {color: "#1a1813"}},
+  rightPriceScale: {borderColor: C("--line")},
+  timeScale: {borderColor: C("--line"), timeVisible: true, secondsVisible: false, rightOffset: 4},
+  crosshair: {mode: 0}
+});
+const cs = chart.addCandlestickSeries({upColor: C("--up"), downColor: C("--down"), borderUpColor: C("--up"), borderDownColor: C("--down"), wickUpColor: C("--up"), wickDownColor: C("--down")});
+let strikeLines = [];
+
+// ---- bets ----
+const coinOf = b => (b.strategy || "").startsWith("KXETH") ? "ETH" : (b.strategy || "").startsWith("KXSOL") ? "SOL" : "BTC";
+const stratName = s => String(s || "").split(":")[1] || s;
+const entryMin = b => { const m = /bought min (\d+)|in min (\d+)/.exec(b.why || ""); return m ? +(m[1] || m[2]) : 1; };
+const openTs = b => Math.floor(Date.parse(b.open) / 1000);
+const localHM = ts => new Date(ts * 1000).toLocaleTimeString([], {hour: "numeric", minute: "2-digit"});
+
+async function loadBets() {
+  try {
+    const t = Date.now();
+    const [bj, sj] = await Promise.all([
+      fetch(REPO + "bets.jsonl?t=" + t).then(r => r.ok ? r.text() : Promise.reject(r.status)),
+      fetch(REPO + "summary.json?t=" + t).then(r => r.ok ? r.json() : null).catch(() => null)
+    ]);
+    bets = bj.split("\n").filter(Boolean).map(l => { try { return JSON.parse(l); } catch (e) { return null; } }).filter(Boolean);
+    summary = sj;
+    renderTables(); drawBets();
+  } catch (e) { $("err").textContent = "Couldn't load the bot's bets from GitHub (" + e + "). Will retry."; }
+}
+
+function drawBets() {
+  strikeLines.forEach(s => chart.removeSeries(s)); strikeLines = [];
+  if (!candles.length) return;
+  const byT = new Map(candles.map(c => [c.t, c]));
+  const first = candles[0].t, mine = bets.filter(b => coinOf(b) === coin);
+  const marks = [], groups = new Map(), drawn = new Set();
+  for (const b of mine) {   // several strategies can bet the same window: one marker per window and side
+    const o = openTs(b); if (o < first) continue;
+    const key = o + b.side + entryMin(b);
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(b);
+  }
+  for (const g of groups.values()) {
+    const b = g[0], o = openTs(b), up = b.side === "yes", col = up ? C("--gold") : "#d8d2c4";
+    const et = o + (entryMin(b) - 1) * 60, st = o + 14 * 60, pnl = g.reduce((s, x) => s + (x.pnl || 0), 0);
+    const sel = g.some(x => selTicker === x.ticker + x.strategy), n = g.length > 1 ? " x" + g.length : "";
+    marks.push({time: et + TZ, position: up ? "belowBar" : "aboveBar", color: col, shape: up ? "arrowUp" : "arrowDown",
+      text: (up ? "UP " : "DOWN ") + Math.round(b.price * 100) + "¢" + n, size: sel ? 2 : 1});
+    if (byT.has(st)) marks.push({time: st + TZ, position: up ? "aboveBar" : "belowBar", color: b.won ? C("--win") : C("--loss"), shape: "circle", text: (b.won ? "W " : "L ") + money(pnl)});
+    const oc = byT.get(o);
+    if (oc && !drawn.has(o)) {
+      drawn.add(o);
+      const ln = chart.addLineSeries({color: C("--gold"), lineWidth: 1, lineStyle: 2, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false});
+      const pts = []; for (let k = 0; k < 15; k++) if (byT.has(o + k * 60)) pts.push({time: o + k * 60 + TZ, value: oc.o});
+      ln.setData(pts); strikeLines.push(ln);
+    }
+  }
+  marks.sort((a, b) => a.time - b.time);
+  cs.setMarkers(marks);
+}
+
+function renderTables() {
+  const mine = bets.filter(b => coinOf(b) === coin).slice().reverse();
+  $("coinhead").textContent = COINS[coin].name + " bets";
+  const pnl = mine.reduce((s, b) => s + (b.pnl || 0), 0), wins = mine.filter(b => b.won).length;
+  const active = summary ? Object.entries(summary.strategies || {}).filter(([k, v]) => coinOf({strategy: k}) === coin && !v.retired).map(([k]) => stratName(k)) : [];
+  $("coincards").innerHTML = [
+    ["Bets placed", String(mine.length)],
+    ["Won", mine.length ? wins + " of " + mine.length + " (" + Math.round(wins / mine.length * 100) + "%)" : "none yet"],
+    ["P&L on " + COINS[coin].name, mine.length ? money(pnl) : "$0.00", pnl > 0 ? "w" : pnl < 0 ? "l" : ""],
+    ["Trading it now", active.length ? active.join(", ") : "no strategy"]
+  ].map(([k, v, c]) => `<div class="card"><div class="k">${esc(k)}</div><div class="v ${c || ""}">${esc(v)}</div></div>`).join("");
+  $("bets").tBodies[0].innerHTML = mine.length ? mine.map(b => {
+    const o = openTs(b), id = esc(b.ticker + b.strategy);
+    return `<tr data-id="${id}" data-t="${o}" class="${selTicker === b.ticker + b.strategy ? "sel" : ""}"><td>${esc(new Date(o * 1000).toLocaleDateString([], {month: "short", day: "numeric"}) + " " + localHM(o) + "–" + localHM(o + 900))}</td><td>${esc(stratName(b.strategy))}</td><td>${b.side === "yes" ? "Up" : "Down"}</td><td class="r">${esc(Math.round(b.price * 100))}¢</td><td class="r">$${esc((+b.cost).toFixed(2))}</td><td class="${b.won ? "w" : "l"}">${b.won ? "Won" : "Lost"}</td><td class="r ${b.pnl >= 0 ? "w" : "l"}">${esc(money(b.pnl))}</td><td class="why">${esc(b.why)}</td></tr>`;
+  }).join("") : `<tr><td colspan="8" class="empty">No bets on ${esc(COINS[coin].name)} yet.</td></tr>`;
+  const st = summary && summary.strategies ? Object.entries(summary.strategies) : [];
+  $("strats").tBodies[0].innerHTML = st.length ? st.map(([k, v]) => `<tr data-c="${coinOf({strategy: k})}"><td>${esc(stratName(k))}</td><td>${esc(coinOf({strategy: k}))}</td><td>${v.retired ? '<span class="tag">retired</span>' : '<span class="tag act">trading</span>'}</td><td class="r">${esc(v.bets)}</td><td class="r">${esc(v.win_pct)}%</td><td class="r">${esc(v.breakeven_pct)}%</td><td class="r ${v.pnl >= 0 ? "w" : "l"}">${esc(money(v.pnl))}</td><td class="r">$${esc((+v.balance).toFixed(2))}</td></tr>`).join("")
+    + (summary.pnl != null ? `<tr><td><b>All strategies</b></td><td></td><td></td><td class="r">${esc(summary.bets)}</td><td class="r">${esc(summary.win_pct)}%</td><td class="r">${esc(summary.breakeven_pct)}%</td><td class="r ${summary.pnl >= 0 ? "w" : "l"}"><b>${esc(money(summary.pnl))}</b></td><td class="r">$${esc((+summary.balance).toFixed(2))}</td></tr>` : "")
+    : `<tr><td colspan="8" class="empty">Summary not available yet.</td></tr>`;
+  if (summary && summary.updated) $("foot").textContent = "Paper money only. Bot last ran " + new Date(summary.updated).toLocaleString([], {month: "short", day: "numeric", hour: "numeric", minute: "2-digit"}) + "; bets show up once their window settles. Candles from Binance; Kalshi settles on its own price index, so the price-to-beat line is close but not exact.";
+}
+
+$("bets").addEventListener("click", e => {
+  const tr = e.target.closest("tr[data-id]"); if (!tr) return;
+  selTicker = tr.dataset.id; const t = +tr.dataset.t + TZ;
+  chart.timeScale().setVisibleRange({from: t - 45 * 60, to: t + 60 * 60});
+  renderTables(); drawBets(); $("chart").scrollIntoView({behavior: "smooth", block: "nearest"});
+});
+$("strats").addEventListener("click", e => { const tr = e.target.closest("tr[data-c]"); if (tr) setCoin(tr.dataset.c); });
+
+// ---- candles ----
+function setPrice() {
+  if (!candles.length) return;
+  const last = candles[candles.length - 1], dp = COINS[coin].dp;
+  const day = candles.length > 1440 ? candles[candles.length - 1441] : candles[0];
+  const ch = (last.c - day.o) / day.o * 100;
+  $("price").textContent = "$" + last.c.toLocaleString(undefined, {minimumFractionDigits: dp, maximumFractionDigits: dp});
+  const hrs = Math.round((last.t - day.t) / 3600);
+  $("chg").textContent = (ch >= 0 ? "+" : "") + ch.toFixed(2) + "% over " + hrs + "h";
+  $("chg").className = ch >= 0 ? "w" : "l";
+}
+const toBar = c => ({time: c.t + TZ, open: c.o, high: c.h, low: c.l, close: c.c});
+
+async function loadCandles(fit) {
+  const want = coin;
+  for (let i = 0; i < HOSTS.length; i++) {
+    const h = HOSTS[(hostIx + i) % HOSTS.length];
+    try {
+      const r = await fetch(h + "/api/v3/klines?symbol=" + COINS[want].sym + "&interval=1m&limit=1000");
+      if (!r.ok) throw r.status;
+      const k = await r.json(); if (want !== coin) return;
+      candles = k.map(x => ({t: x[0] / 1000, o: +x[1], h: +x[2], l: +x[3], c: +x[4]}));
+      hostIx = (hostIx + i) % HOSTS.length;
+      cs.setData(candles.map(toBar));
+      if (fit) chart.timeScale().setVisibleLogicalRange({from: candles.length - (innerWidth < 600 ? 90 : 240), to: candles.length + 4});
+      setPrice(); drawBets(); $("err").textContent = ""; return true;
+    } catch (e) {}
+  }
+  $("err").textContent = "Couldn't reach Binance for candles. Retrying every few seconds.";
+  return false;
+}
+
+function onTick(k) {
+  const c = {t: k.t / 1000, o: +k.o, h: +k.h, l: +k.l, c: +k.c};
+  const last = candles[candles.length - 1];
+  if (last && c.t < last.t) return;
+  if (last && c.t === last.t) candles[candles.length - 1] = c; else { candles.push(c); if (c.t % 900 === 0) drawBets(); }
+  cs.update(toBar(c)); setPrice();
+}
+
+function status(on, txt) { $("dot").className = "dot" + (on ? " on" : ""); $("status").textContent = txt; }
+
+function connect() {
+  if (ws) { ws.onclose = null; ws.close(); ws = null; }
+  clearInterval(poll); poll = null;
+  const want = coin;
+  try {
+    ws = new WebSocket(WSS[wsHost] + COINS[want].sym.toLowerCase() + "@kline_1m");
+    const t = setTimeout(() => { if (ws && ws.readyState !== 1) ws.close(); }, 6000);
+    ws.onopen = () => { clearTimeout(t); status(true, "live"); };
+    ws.onmessage = e => { if (want !== coin) return; try { const m = JSON.parse(e.data); if (m.k) onTick(m.k); } catch (x) {} };
+    ws.onclose = () => { clearTimeout(t); if (want !== coin) return; wsHost = (wsHost + 1) % WSS.length; startPoll(); setTimeout(() => { if (want === coin) connect(); }, 30000); };
+  } catch (e) { startPoll(); }
+}
+function startPoll() {
+  if (poll) return;
+  status(false, "updating every 5s");
+  poll = setInterval(() => loadCandles(false), 5000);
+}
+
+async function setCoin(c) {
+  coin = c; selTicker = null;
+  try { localStorage.setItem("kbc-coin", c); } catch (e) {}
+  document.querySelectorAll(".tabs button").forEach(b => b.setAttribute("aria-pressed", b.dataset.c === c));
+  candles = []; cs.setData([]); cs.setMarkers([]);
+  $("price").textContent = "…"; $("chg").textContent = "loading candles"; $("chg").className = "";
+  renderTables();
+  await loadCandles(true);
+  connect();
+}
+document.querySelectorAll(".tabs button").forEach(b => b.addEventListener("click", () => setCoin(b.dataset.c)));
+document.addEventListener("visibilitychange", () => { if (!document.hidden) { loadCandles(false); loadBets(); } });
+
+setCoin(coin);
+loadBets();
+setInterval(loadBets, 60000);
+}
+</script>
+</body>
+</html>
