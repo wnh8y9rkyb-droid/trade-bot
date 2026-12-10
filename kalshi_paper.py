@@ -603,7 +603,7 @@ def main(state_dir):
     summary = {"updated": datetime.now(timezone.utc).isoformat(timespec="seconds"), "bankroll": BANKROLL * max(1, len(act)),
                "balance": round(BANKROLL * max(1, len(act)) + tot, 2), "pnl": tot, "bets": nb,
                "win_pct": round(100 * wins / max(1, nb), 1), "breakeven_pct": round(100 * be / max(1, nb), 1),
-               "active": sorted(act) or ["KXBTC15M:chart_value"],
+               "active": sorted(act) or ["ALL:CVL", "ALL:CVLX3"],
                "last_bet": last_bet, "bets_today_utc": bets_today, "pnl_today_utc": round(pnl_today, 2), "strategies": strat, "ticker": {k: "".join(v[-10:]) for k, v in recent.items()},
                "recent": "".join(recent.get("KXBTC15M:chart_value", []))[-12:],
                "model": st["model"], "notes": notes}
