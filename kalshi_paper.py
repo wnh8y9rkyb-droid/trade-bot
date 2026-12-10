@@ -14,8 +14,10 @@ import json, math, os, sys, time, urllib.request, urllib.error
 from datetime import datetime, timezone
 
 HOSTS = ["https://api.elections.kalshi.com/trade-api/v2", "https://external-api.kalshi.com/trade-api/v2"]
-SERIES = ["KXBTC15M", "KXETH15M", "KXSOL15M"]
-FEED = {"KXBTC15M": ("BTCUSDT", "BTC-USD"), "KXETH15M": ("ETHUSDT", "ETH-USD"), "KXSOL15M": ("SOLUSDT", "SOL-USD")}
+SERIES = ["KXBTC15M", "KXETH15M", "KXSOL15M", "KXXRP15M", "KXDOGE15M"]
+CV_COINS = {"KXBTC15M", "KXETH15M", "KXSOL15M"}   # chart_value_3coin fails on XRP/DOGE: fav_safe only there
+FEED = {"KXBTC15M": ("BTCUSDT", "BTC-USD"), "KXETH15M": ("ETHUSDT", "ETH-USD"), "KXSOL15M": ("SOLUSDT", "SOL-USD"),
+        "KXXRP15M": ("XRPUSDT", "XRP-USD"), "KXDOGE15M": ("DOGEUSDT", "DOGE-USD")}
 STRATEGIES = {"fade2": 2, "fade3": 3, "fade4": 4}   # bet against a run of N+ same results
 CONTRACTS = 10                             # per pretend bet (about $5 at 50c)
 BANKROLL = 100.0                           # paper bankroll PER STRATEGY (each strategy has its own $100)
@@ -338,8 +340,9 @@ def fav_safe(m, quotes, btc):
 
 
 def plans_for(series):
-    p = [(f"{series}:chart_value_3coin", lambda m, q, b: chart_value(m, q, b, CV_3C)),
-         (f"{series}:fav_safe", fav_safe)]
+    p = [(f"{series}:fav_safe", fav_safe)]
+    if series in CV_COINS:
+        p.append((f"{series}:chart_value_3coin", lambda m, q, b: chart_value(m, q, b, CV_3C)))
     if series == "KXBTC15M":
         p += [(f"{series}:chart_value", lambda m, q, b: chart_value(m, q, b, CV)),
               (f"{series}:chart_value_hf", lambda m, q, b: chart_value(m, q, b, CV_HF))]
