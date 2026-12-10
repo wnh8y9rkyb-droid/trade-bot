@@ -1,14 +1,15 @@
 {
- "updated": "2026-12-10T11:41:16+00:00",
- "bankroll": 700.0,
- "balance": 687.62,
- "pnl": -12.38,
- "bets": 21,
- "win_pct": 47.6,
- "breakeven_pct": 42.4,
+ "updated": "2026-12-10T11:46:17+00:00",
+ "bankroll": 800.0,
+ "balance": 726.66,
+ "pnl": -73.34,
+ "bets": 26,
+ "win_pct": 38.5,
+ "breakeven_pct": 44.4,
  "active": [
   "ALL:CVL",
   "ALL:CVLX3",
+  "KXBTC15M:chart_value",
   "KXBTC15M:chart_value_3coin",
   "KXBTC15M:chart_value_hf",
   "KXETH15M:chart_value_3coin",
@@ -16,21 +17,21 @@
   "KXSOL15M:chart_value_3coin"
  ],
  "last_bet": {
-  "strategy": "KXETH15M:chart_value_3coin",
-  "ticker": "KXETH15M-26DEC100630-30",
-  "open": "2026-12-10T11:15:00Z",
-  "side": "yes",
-  "price": 0.48,
-  "contracts": 25,
+  "strategy": "KXBTC15M:chart_value_hf",
+  "ticker": "KXBTC15M-26DEC100645-45",
+  "open": "2026-12-10T11:30:00Z",
+  "side": "no",
+  "price": 0.65,
+  "contracts": 18,
   "fee": null,
-  "cost": 12.44,
-  "result": "no",
+  "cost": 11.99,
+  "result": "yes",
   "won": false,
-  "pnl": -12.44,
-  "why": "min 6: chart says yes worth 0.81, ask 0.70; bought min 7 at 0.48, held to end"
+  "pnl": -11.99,
+  "why": "min 5: chart says no worth 0.62, ask 0.52; bought min 6 at 0.65, held to end"
  },
- "bets_today_utc": 21,
- "pnl_today_utc": -12.38,
+ "bets_today_utc": 26,
+ "pnl_today_utc": -73.34,
  "strategies": {
   "KXBTC15M:fade2": {
    "bets": 6,
@@ -99,26 +100,26 @@
    "weeks_green": "1/1"
   },
   "KXBTC15M:chart_value_3coin": {
-   "bets": 2,
-   "win_pct": 50.0,
-   "breakeven_pct": 34.0,
-   "pnl": 1.23,
+   "bets": 3,
+   "win_pct": 33.3,
+   "breakeven_pct": 39.0,
+   "pnl": -10.95,
    "bankroll": 100.0,
-   "balance": 101.23,
+   "balance": 89.05,
    "retired": false,
-   "days_green": "1/1",
-   "weeks_green": "1/1"
+   "days_green": "0/1",
+   "weeks_green": "0/1"
   },
   "KXBTC15M:chart_value_hf": {
-   "bets": 4,
-   "win_pct": 75.0,
-   "breakeven_pct": 36.8,
-   "pnl": 35.94,
+   "bets": 7,
+   "win_pct": 42.9,
+   "breakeven_pct": 44.7,
+   "pnl": -0.6,
    "bankroll": 100.0,
-   "balance": 135.94,
+   "balance": 99.4,
    "retired": false,
-   "days_green": "1/1",
-   "weeks_green": "1/1"
+   "days_green": "0/1",
+   "weeks_green": "0/1"
   },
   "KXETH15M:fav_safe": {
    "bets": 1,
@@ -152,29 +153,41 @@
    "retired": false,
    "days_green": "0/1",
    "weeks_green": "0/1"
+  },
+  "KXBTC15M:chart_value": {
+   "bets": 1,
+   "win_pct": 0.0,
+   "breakeven_pct": 42.0,
+   "pnl": -12.24,
+   "bankroll": 100.0,
+   "balance": 87.76,
+   "retired": false,
+   "days_green": "0/1",
+   "weeks_green": "0/1"
   }
  },
  "ticker": {
   "KXETH15M:chart_value_3coin": "WLLLLWLL",
   "KXSOL15M:chart_value_3coin": "WLWW",
-  "KXBTC15M:chart_value_3coin": "WL",
-  "KXBTC15M:chart_value_hf": "WWWL",
+  "KXBTC15M:chart_value_3coin": "WLL",
+  "KXBTC15M:chart_value_hf": "WWWLLLL",
   "KXETH15M:fav_safe": "W",
   "ALL:CVL": "L",
-  "ALL:CVLX3": "L"
+  "ALL:CVLX3": "L",
+  "KXBTC15M:chart_value": "L"
  },
- "recent": "",
+ "recent": "L",
  "model": {
   "a": 0.0,
   "b": 1.7
  },
  "notes": [
-  "KXBTC15M: no new settled windows",
-  "KXETH15M: no new settled windows",
-  "KXSOL15M: no new settled windows",
-  "KXXRP15M: no new settled windows",
-  "KXDOGE15M: no new settled windows",
-  "market statuses seen: {}",
+  "KXBTC15M: 1 windows",
+  "KXETH15M: 1 windows",
+  "KXSOL15M: 1 windows",
+  "KXXRP15M: 1 windows",
+  "KXDOGE15M: 1 windows",
+  "market statuses seen: {'/markets:finalized': 5}",
   "learning: kept {'a': 0.0, 'b': 1.7} (new fit not better on unseen windows)"
  ]
 }
