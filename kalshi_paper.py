@@ -280,8 +280,8 @@ def main(state_dir):
     if st.get("v") != 4:   # v1/v2 read the empty opening book (99c asks); v4 adds your method: start fresh
         st = {"v": 4, "series": {}, "stats": {}, "model": {"a": 0.0, "b": 1.7}}
         for f in ("markets.jsonl", "bets.jsonl", "features.jsonl"):
-            if os.path.exists(os.path.join(d, f)):
-                os.remove(os.path.join(d, f))
+            if os.path.exists(os.path.join(d, f)):   # keep old logs, start the totals fresh
+                os.replace(os.path.join(d, f), os.path.join(d, f.replace(".jsonl", f"_old_v{st.get('v', 1)}.jsonl")))
     now = int(time.time())
     notes = []
     try:
@@ -381,7 +381,7 @@ def main(state_dir):
                     "pnl": a["pnl"], "bankroll": BANKROLL, "balance": round(BANKROLL + a["pnl"], 2)}
     today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
     bets_today = pnl_today = 0
-    last_bet, wins, be = None, 0, 0.0
+    last_bet, wins, be, recent = None, 0, 0.0, {}
     bp = os.path.join(d, "bets.jsonl")
     if os.path.exists(bp):
         for line in open(bp):
@@ -389,12 +389,15 @@ def main(state_dir):
             if b["open"][:10] == today:
                 bets_today += 1; pnl_today += b["pnl"]
             wins += b["won"]; be += b["cost"] / b["contracts"]; last_bet = b
+            recent.setdefault(b["strategy"], []).append("W" if b["won"] else "L")
     tot = round(sum(a["pnl"] for a in st["stats"].values()), 2)
     summary = {"updated": datetime.now(timezone.utc).isoformat(timespec="seconds"), "bankroll": BANKROLL * max(1, len(st["stats"])),
                "balance": round(BANKROLL * max(1, len(st["stats"])) + tot, 2), "pnl": tot, "bets": sum(a["bets"] for a in st["stats"].values()),
                "win_pct": round(100 * wins / max(1, sum(a["bets"] for a in st["stats"].values())), 1),
                "breakeven_pct": round(100 * be / max(1, sum(a["bets"] for a in st["stats"].values())), 1),
-               "last_bet": last_bet, "bets_today_utc": bets_today, "pnl_today_utc": round(pnl_today, 2), "strategies": strat, "model": st["model"], "notes": notes}
+               "last_bet": last_bet, "bets_today_utc": bets_today, "pnl_today_utc": round(pnl_today, 2), "strategies": strat, "ticker": {k: "".join(v[-10:]) for k, v in recent.items()},
+               "recent": "".join(("W" if json.loads(l)["won"] else "L") for l in open(bp))[-12:] if os.path.exists(bp) else "",
+               "model": st["model"], "notes": notes}
     json.dump(summary, open(os.path.join(d, "summary.json"), "w"), indent=1)
     print(json.dumps(summary, indent=1))
 
