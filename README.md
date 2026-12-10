@@ -23,3 +23,9 @@ Runs every hour on GitHub Actions against the **Alpaca paper account only** (the
 - Stocks (10 names): D EMA 20/100 cross daily, E IBS dip-buy daily (bottom 20% of range, above 50-day avg,
   exit on strong close or 10 days), plus B and C.
 - Memes (DOGE SHIB PEPE BONK WIF TRUMP): crash bounce: 24h drop > 20% and RSI(14) < 30, hold 48h, 15% stop.
+
+## 2026-12-10: LCA-coin paper ledger (`lca_paper.py`)
+Pretend $500 each, no orders: **Switch** (BTC > 100-day avg: coins at a new 60-day high, up to 3, sell below 7-day low;
+else crash bounce: >20% 24h drop, hold 72h) and **U1** (BTC 50-day avg, all-in on a lone signal). 16 Alpaca coins under ~$2,
+1h bars, 0.40% per side. Writes `state/lca/` (state, trades, equity, summary.json for the phone widget).
+Research: project files `tradelab/lca_research_2026-12-10/VERDICT.md`.
