@@ -255,7 +255,7 @@ def scalp(m, quotes, btc, model):
 # chart-value (from the real-Kalshi-price lab, 2026-12-10): in minutes 2-8, if the BTC chart says a side
 # priced 30-60c is worth 10c+ more than its ask (after fee), buy it one minute later and hold to the end.
 CV = {"k0": 2, "k1": 8, "edge": 0.10, "pmin": 0.30, "pmax": 0.60, "delay": 1, "stake": 12.0}
-RETIRED = {"my_method", "fade2", "fade3", "fade4"}   # stopped 2026-12-10 after the real-price lab; history kept
+RETIRED = {"my_method", "fade2", "fade3", "fade4", "chart_value_longshot"}   # longshot -> renamed CVL with a fresh $100   # stopped 2026-12-10 after the real-price lab; history kept
 
 
 def ncdf(x):
@@ -349,7 +349,7 @@ def plans_for(series):
     p = [(f"{series}:fav_safe", fav_safe)]
     if series in CV_COINS:
         p.append((f"{series}:chart_value_3coin", lambda m, q, b: chart_value(m, q, b, CV_3C)))
-        p.append((f"{series}:chart_value_longshot", lambda m, q, b: chart_value(m, q, b, CV_LS)))
+        p.append(("ALL:CVL", lambda m, q, b: chart_value(m, q, b, CV_LS)))   # CVL: one shared $100 across BTC/ETH/SOL
     if series == "KXBTC15M":
         p += [(f"{series}:chart_value", lambda m, q, b: chart_value(m, q, b, CV)),
               (f"{series}:chart_value_hf", lambda m, q, b: chart_value(m, q, b, CV_HF))]
@@ -561,7 +561,7 @@ def main(state_dir):
         json.dump(DEBUG, open(os.path.join(d, "debug_candles.json"), "w"), indent=1)
     # summary for the phone widget
     strat = {}
-    off = lambda k: k.split(":")[1] in RETIRED or k.split(":")[0] not in SERIES
+    off = lambda k: k.split(":")[1] in RETIRED or (k.split(":")[0] not in SERIES and k.split(":")[0] != "ALL")
     act = {k: a for k, a in st["stats"].items() if not off(k)}
     for k, a in st["stats"].items():
         strat[k] = {"bets": a["bets"], "win_pct": round(100 * a["wins"] / a["bets"], 1) if a["bets"] else None,
