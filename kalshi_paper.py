@@ -65,19 +65,36 @@ STATUS_SEEN = {}
 
 
 def settled_markets(series, since, until):
+    """Live endpoint, plus the historical one: Kalshi moves settled markets there after a cutoff."""
+    seen = {}
+    for m in _markets("/markets", series, since, until) + _markets("/historical/markets", series, since, until):
+        seen.setdefault(m["ticker"], m)
+    out = sorted(seen.values(), key=lambda m: ts(m["close_time"]))
+    return out
+
+
+def _markets(path, series, since, until):
     out, cursor = [], None
     while True:
         # no status filter: Kalshi can take a while to mark windows "settled", but the result is set at close
-        d = get("/markets", {"series_ticker": series, "min_close_ts": since,
-                             "max_close_ts": until, "limit": 1000, "cursor": cursor})
+        try:
+            d = get(path, {"series_ticker": series, "min_close_ts": since,
+                           "max_close_ts": until, "limit": 1000, "cursor": cursor})
+        except Exception as e:
+            STATUS_SEEN[f"{path} error"] = str(e)[:80]
+            break
         for m in d.get("markets", []):
-            STATUS_SEEN[m.get("status")] = STATUS_SEEN.get(m.get("status"), 0) + 1
+            if not str(m.get("ticker", "")).startswith(series + "-"):
+                continue
+            if not (since <= ts(m.get("close_time", "1970-01-01T00:00:00Z")) <= until):
+                continue
+            k = f"{path}:{m.get('status')}"
+            STATUS_SEEN[k] = STATUS_SEEN.get(k, 0) + 1
             if m.get("result") in ("yes", "no") and m.get("open_time") and m.get("close_time"):
                 out.append(m)
         cursor = d.get("cursor")
         if not cursor or not d.get("markets"):
             break
-    out.sort(key=lambda m: ts(m["close_time"]))
     return out
 
 
@@ -102,8 +119,13 @@ MAX_SPREAD = 0.05   # skip a window whose book is still wider than 5c
 def window_candles(series, m):
     """Kalshi 1-minute candles for the whole window, sorted by minute end."""
     o, c = ts(m["open_time"]), ts(m["close_time"])
-    d = get(f"/series/{series}/markets/{m['ticker']}/candlesticks",
-            {"start_ts": o, "end_ts": c, "period_interval": 1})
+    prm = {"start_ts": o, "end_ts": c, "period_interval": 1}
+    try:
+        d = get(f"/series/{series}/markets/{m['ticker']}/candlesticks", prm)
+    except Exception:
+        d = {}
+    if not d.get("candlesticks"):   # settled before Kalshi's historical cutoff
+        d = get(f"/historical/markets/{m['ticker']}/candlesticks", prm)
     if not DEBUG:
         DEBUG.update({"ticker": m["ticker"], "raw": d})
     return sorted(d.get("candlesticks", []), key=lambda c: c.get("end_period_ts", 0))
