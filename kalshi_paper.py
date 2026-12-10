@@ -222,6 +222,47 @@ def scalp(m, quotes, btc, model):
     return None
 
 
+# chart-value (from the real-Kalshi-price lab, 2026-12-10): in minutes 2-8, if the BTC chart says a side
+# priced 30-60c is worth 10c+ more than its ask (after fee), buy it one minute later and hold to the end.
+CV = {"k0": 2, "k1": 8, "edge": 0.10, "pmin": 0.30, "pmax": 0.60, "delay": 1, "stake": 12.0}
+RETIRED = {"my_method", "fade2", "fade3", "fade4"}   # stopped 2026-12-10 after the real-price lab; history kept
+
+
+def ncdf(x):
+    return 0.5 * (1 + math.erf(x / math.sqrt(2)))
+
+
+def chart_value(m, quotes, btc):
+    o = ts(m["open_time"])
+    rets = [math.log(btc[t] / btc[t - 60]) for t in range(o - 3600, o, 60) if t in btc and t - 60 in btc]
+    if len(rets) <= 30 or o not in btc:
+        return None
+    mu = sum(rets) / len(rets)
+    sig = math.sqrt(sum((r - mu) ** 2 for r in rets) / len(rets))
+    if sig <= 0:
+        return None
+    for k in range(CV["k0"], CV["k1"] + 1):
+        q, bk = quotes.get(o + 60 * k), btc.get(o + 60 * k)
+        if not q or q[1] - q[0] > MAX_SPREAD or not bk:
+            continue
+        f = ncdf(math.log(bk / btc[o]) / (sig * math.sqrt(max(1, 15 - k))))
+        for side, ask, pr in (("yes", q[1], f), ("no", round(1 - q[0], 4), 1 - f)):
+            if CV["pmin"] <= ask <= CV["pmax"] and pr - ask - fee(1, ask) >= CV["edge"]:
+                kk = k + CV["delay"]
+                qq = quotes.get(o + 60 * kk)
+                if kk > 14 or not qq or qq[1] - qq[0] > MAX_SPREAD:
+                    return None
+                buy = qq[1] if side == "yes" else round(1 - qq[0], 4)
+                n = int(CV["stake"] // buy)
+                if n < 1:
+                    return None
+                cost = round(n * buy + fee(n, buy), 2)
+                won = side == m["result"]
+                return dict(side=side, price=buy, contracts=n, cost=cost, pnl=round((n if won else 0) - cost, 2),
+                            why=f"min {k}: chart says {side} worth {pr:.2f}, ask {ask:.2f}; bought min {kk} at {buy:.2f}, held to end")
+    return None
+
+
 # ---------------- learning ----------------
 def fit(rows):
     a, b = 0.0, 1.7
@@ -333,7 +374,19 @@ def main(state_dir):
             row = {"series": series, "ticker": m["ticker"], "open": m["open_time"], "close": m["close_time"],
                    "result": res, "streak": streak, "streak_side": last, "quote": q}
             jl(os.path.join(d, "markets.jsonl"), row)
-            if mine and quotes and btc:
+            if quotes and btc:
+                b = chart_value(m, quotes, btc)
+                key = f"{series}:chart_value"
+                if b and can_afford(st, key, b["cost"]):
+                    won = b["pnl"] > 0
+                    jl(os.path.join(d, "bets.jsonl"), {
+                        "strategy": key, "ticker": m["ticker"], "open": m["open_time"], "side": b["side"],
+                        "price": b["price"], "contracts": b["contracts"], "fee": None, "cost": b["cost"],
+                        "result": res, "won": won, "pnl": b["pnl"], "why": b["why"]})
+                    a = st["stats"].setdefault(key, {"bets": 0, "wins": 0, "pnl": 0.0, "cost": 0.0, "be_sum": 0.0})
+                    a["bets"] += 1; a["wins"] += won; a["pnl"] = round(a["pnl"] + b["pnl"], 2)
+                    a["cost"] = round(a["cost"] + b["cost"], 2); a["be_sum"] = round(a["be_sum"] + b["price"], 4)
+            if "my_method" not in RETIRED and mine and quotes and btc:
                 b = scalp(m, quotes, btc, st["model"])
                 if b and can_afford(st, f"{series}:my_method", b["cost"]):
                     won = b["pnl"] > 0
@@ -348,7 +401,7 @@ def main(state_dir):
                     a["cost"] = round(a["cost"] + b["cost"], 2); a["be_sum"] = round(a["be_sum"] + b["price"], 4)
             if q and not mine:
                 for name, k in STRATEGIES.items():
-                    if streak < k:
+                    if name in RETIRED or streak < k:
                         continue
                     side = "no" if last == "yes" else "yes"       # bet the run breaks
                     price = q["yes_ask"] if side == "yes" else q["no_ask"]
@@ -382,10 +435,12 @@ def main(state_dir):
         json.dump(DEBUG, open(os.path.join(d, "debug_candles.json"), "w"), indent=1)
     # summary for the phone widget
     strat = {}
+    act = {k: a for k, a in st["stats"].items() if k.split(":")[1] not in RETIRED}
     for k, a in st["stats"].items():
         strat[k] = {"bets": a["bets"], "win_pct": round(100 * a["wins"] / a["bets"], 1) if a["bets"] else None,
                     "breakeven_pct": round(100 * a["be_sum"] / a["bets"], 1) if a["bets"] else None,
-                    "pnl": a["pnl"], "bankroll": BANKROLL, "balance": round(BANKROLL + a["pnl"], 2)}
+                    "pnl": a["pnl"], "bankroll": BANKROLL, "balance": round(BANKROLL + a["pnl"], 2),
+                    "retired": k.split(":")[1] in RETIRED}
     today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
     bets_today = pnl_today = 0
     last_bet, wins, be, recent = None, 0, 0.0, {}
@@ -393,17 +448,20 @@ def main(state_dir):
     if os.path.exists(bp):
         for line in open(bp):
             b = json.loads(line)
+            if b["strategy"] not in act:
+                continue
             if b["open"][:10] == today:
                 bets_today += 1; pnl_today += b["pnl"]
             wins += b["won"]; be += b["cost"] / b["contracts"]; last_bet = b
             recent.setdefault(b["strategy"], []).append("W" if b["won"] else "L")
-    tot = round(sum(a["pnl"] for a in st["stats"].values()), 2)
-    summary = {"updated": datetime.now(timezone.utc).isoformat(timespec="seconds"), "bankroll": BANKROLL * max(1, len(st["stats"])),
-               "balance": round(BANKROLL * max(1, len(st["stats"])) + tot, 2), "pnl": tot, "bets": sum(a["bets"] for a in st["stats"].values()),
-               "win_pct": round(100 * wins / max(1, sum(a["bets"] for a in st["stats"].values())), 1),
-               "breakeven_pct": round(100 * be / max(1, sum(a["bets"] for a in st["stats"].values())), 1),
+    tot = round(sum(a["pnl"] for a in act.values()), 2)
+    nb = sum(a["bets"] for a in act.values())
+    summary = {"updated": datetime.now(timezone.utc).isoformat(timespec="seconds"), "bankroll": BANKROLL * max(1, len(act)),
+               "balance": round(BANKROLL * max(1, len(act)) + tot, 2), "pnl": tot, "bets": nb,
+               "win_pct": round(100 * wins / max(1, nb), 1), "breakeven_pct": round(100 * be / max(1, nb), 1),
+               "active": sorted(act) or ["KXBTC15M:chart_value"],
                "last_bet": last_bet, "bets_today_utc": bets_today, "pnl_today_utc": round(pnl_today, 2), "strategies": strat, "ticker": {k: "".join(v[-10:]) for k, v in recent.items()},
-               "recent": "".join(("W" if json.loads(l)["won"] else "L") for l in open(bp))[-12:] if os.path.exists(bp) else "",
+               "recent": "".join(recent.get("KXBTC15M:chart_value", []))[-12:],
                "model": st["model"], "notes": notes}
     json.dump(summary, open(os.path.join(d, "summary.json"), "w"), indent=1)
     print(json.dumps(summary, indent=1))
