@@ -2,12 +2,8 @@
  "v": 5,
  "series": {
   "KXBTC15M": {
-   "last_close": 1796901300,
+   "last_close": 1796902200,
    "results": [
-    {
-     "close": 1796877000,
-     "r": "no"
-    },
     {
      "close": 1796877900,
      "r": "yes"
@@ -83,9 +79,13 @@
     {
      "close": 1796901300,
      "r": "yes"
+    },
+    {
+     "close": 1796902200,
+     "r": "no"
     }
    ],
-   "n": 19
+   "n": 20
   },
   "KXBTC5M": {
    "last_close": 0,
@@ -93,12 +93,8 @@
    "n": 0
   },
   "KXETH15M": {
-   "last_close": 1796901300,
+   "last_close": 1796902200,
    "results": [
-    {
-     "close": 1796877000,
-     "r": "yes"
-    },
     {
      "close": 1796877900,
      "r": "yes"
@@ -174,17 +170,17 @@
     {
      "close": 1796901300,
      "r": "yes"
+    },
+    {
+     "close": 1796902200,
+     "r": "no"
     }
    ],
-   "n": 19
+   "n": 20
   },
   "KXSOL15M": {
-   "last_close": 1796901300,
+   "last_close": 1796902200,
    "results": [
-    {
-     "close": 1796877000,
-     "r": "yes"
-    },
     {
      "close": 1796877900,
      "r": "yes"
@@ -260,17 +256,17 @@
     {
      "close": 1796901300,
      "r": "yes"
+    },
+    {
+     "close": 1796902200,
+     "r": "no"
     }
    ],
-   "n": 19
+   "n": 20
   },
   "KXXRP15M": {
-   "last_close": 1796901300,
+   "last_close": 1796902200,
    "results": [
-    {
-     "close": 1796877000,
-     "r": "yes"
-    },
     {
      "close": 1796877900,
      "r": "yes"
@@ -346,17 +342,17 @@
     {
      "close": 1796901300,
      "r": "yes"
+    },
+    {
+     "close": 1796902200,
+     "r": "no"
     }
    ],
-   "n": 19
+   "n": 20
   },
   "KXDOGE15M": {
-   "last_close": 1796901300,
+   "last_close": 1796902200,
    "results": [
-    {
-     "close": 1796877000,
-     "r": "yes"
-    },
     {
      "close": 1796877900,
      "r": "yes"
@@ -432,9 +428,13 @@
     {
      "close": 1796901300,
      "r": "yes"
+    },
+    {
+     "close": 1796902200,
+     "r": "no"
     }
    ],
-   "n": 19
+   "n": 20
   }
  },
  "stats": {
@@ -467,11 +467,11 @@
    "be_sum": 0.6
   },
   "KXETH15M:chart_value_3coin": {
-   "bets": 7,
+   "bets": 8,
    "wins": 2,
-   "pnl": -49.67,
-   "cost": 85.67,
-   "be_sum": 2.924
+   "pnl": -62.11,
+   "cost": 98.11,
+   "be_sum": 3.404
   },
   "KXSOL15M:chart_value_3coin": {
    "bets": 4,
@@ -481,18 +481,18 @@
    "be_sum": 1.66
   },
   "KXBTC15M:chart_value_3coin": {
-   "bets": 1,
+   "bets": 2,
    "wins": 1,
-   "pnl": 13.84,
-   "cost": 12.16,
-   "be_sum": 0.45
+   "pnl": 1.23,
+   "cost": 24.77,
+   "be_sum": 0.68
   },
   "KXBTC15M:chart_value_hf": {
-   "bets": 3,
+   "bets": 4,
    "wins": 3,
-   "pnl": 48.55,
-   "cost": 36.45,
-   "be_sum": 1.24
+   "pnl": 35.94,
+   "cost": 49.06,
+   "be_sum": 1.47
   },
   "KXETH15M:fav_safe": {
    "bets": 1,
@@ -500,6 +500,20 @@
    "pnl": 1.06,
    "cost": 11.94,
    "be_sum": 0.912
+  },
+  "ALL:CVL": {
+   "bets": 1,
+   "wins": 0,
+   "pnl": -12.61,
+   "cost": 12.61,
+   "be_sum": 0.23
+  },
+  "ALL:CVLX3": {
+   "bets": 1,
+   "wins": 0,
+   "pnl": -12.61,
+   "cost": 12.61,
+   "be_sum": 0.23
   }
  },
  "model": {
