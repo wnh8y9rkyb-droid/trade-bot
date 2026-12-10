@@ -26,6 +26,10 @@ jobs:
           APCA_API_KEY_ID: ${{ secrets.APCA_API_KEY_ID }}
           APCA_API_SECRET_KEY: ${{ secrets.APCA_API_SECRET_KEY }}
         run: python3 -I bot.py state
+      - name: Kalshi paper bets (no account, no money; separate from the Alpaca bot)
+        continue-on-error: true   # a Kalshi problem can never stop the Alpaca bot
+        timeout-minutes: 4
+        run: python3 -I kalshi_paper.py state
       - name: Save state and trade log
         run: |
           git config user.name "paper-bot"
