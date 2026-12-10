@@ -7,6 +7,7 @@ decides the bet using only results that were known before the window opened, the
 Kalshi's real fee and the real settlement. Missed runs are harmless: the next run catches up (24h max).
 
 Usage: python3 -I kalshi_paper.py state
+Entry price = Kalshi ask at the end of the window's first minute (book is empty at the very open).
 Writes state/kalshi/: state.json, markets.jsonl (every window), bets.jsonl (every pretend bet), summary.json
 """
 import json, math, os, sys, time, urllib.request, urllib.error
@@ -16,7 +17,7 @@ HOSTS = ["https://api.elections.kalshi.com/trade-api/v2", "https://external-api.
 SERIES = ["KXBTC15M", "KXBTC5M"]          # 5-minute series is skipped automatically if Kalshi has none
 STRATEGIES = {"fade2": 2, "fade3": 3, "fade4": 4}   # bet against a run of N+ same results
 CONTRACTS = 10                             # per pretend bet (about $5 at 50c)
-BANKROLL = 100.0                           # paper bankroll for the Kalshi bot
+BANKROLL = 100.0                           # paper bankroll PER STRATEGY (each strategy has its own $100)
 FEE_RATE = 0.07                            # Kalshi: fee = ceil(0.07 * C * P * (1-P)) to the cent
 LOOKBACK_H = 24
 UA = {"User-Agent": "paper-bot/1.0", "Accept": "application/json"}
@@ -89,26 +90,181 @@ def px(obj, key):
 
 
 DEBUG = {}
+MAX_SPREAD = 0.05   # skip a window whose book is still wider than 5c
 
 
-def open_quote(series, m):
-    """Worst Yes-ask and worst No-ask in the window's first minute with a quote (real Kalshi quotes)."""
-    o = ts(m["open_time"])
+def window_candles(series, m):
+    """Kalshi 1-minute candles for the whole window, sorted by minute end."""
+    o, c = ts(m["open_time"]), ts(m["close_time"])
     d = get(f"/series/{series}/markets/{m['ticker']}/candlesticks",
-            {"start_ts": o, "end_ts": o + 300, "period_interval": 1})
+            {"start_ts": o, "end_ts": c, "period_interval": 1})
     if not DEBUG:
         DEBUG.update({"ticker": m["ticker"], "raw": d})
-    for c in sorted(d.get("candlesticks", []), key=lambda c: c.get("end_period_ts", 0)):
+    return sorted(d.get("candlesticks", []), key=lambda c: c.get("end_period_ts", 0))
+
+
+def minute_quotes(cands):
+    """{minute_end_ts: (yes_bid, yes_ask)} using each minute's closing quote."""
+    out = {}
+    for c in cands:
+        ya, yb = px(c.get("yes_ask"), "close"), px(c.get("yes_bid"), "close")
+        if ya is not None and yb is not None and 0 < ya < 1 and 0 < yb < 1:
+            out[c.get("end_period_ts", 0)] = (yb, ya)
+    return out
+
+
+def open_quote(m, cands):
+    """Kalshi ask at the end of the window's first minute (real Kalshi quotes)."""
+    o = ts(m["open_time"])
+    for c in cands:
         if c.get("end_period_ts", 0) <= o or c.get("end_period_ts", 0) > o + 180:
             continue
-        ya = px(c.get("yes_ask"), "high")
-        yb = px(c.get("yes_bid"), "low")
-        if ya is None or yb is None or not (0 < ya < 1) or not (0 < yb < 1):
+        # quotes at the END of the window's first minute: the book is empty for the first seconds
+        # (ask 0.999 / bid 0), so a bot acting in minute one realistically fills at this price
+        ya = px(c.get("yes_ask"), "close")
+        yb = px(c.get("yes_bid"), "close")
+        if ya is None or yb is None or not (0 < ya < 1) or not (0 < yb < 1) or ya - yb > MAX_SPREAD:
             continue
-        if ya is None or yb is None or not (0 < ya < 1) or not (0 < yb < 1):
-            return None
         return {"yes_ask": ya, "no_ask": round(1 - yb, 4), "spread": round(ya - yb, 4)}
     return None
+
+
+# ---------------- live BTC chart (1-minute candles) ----------------
+def btc_1m(start, end):
+    """{minute_end_ts: close} for BTC. Binance first, Coinbase as backup."""
+    out = {}
+    try:
+        t = start
+        while t < end:
+            req = urllib.request.Request("https://data-api.binance.vision/api/v3/klines?symbol=BTCUSDT&interval=1m"
+                                         f"&startTime={t * 1000}&limit=1000", headers=UA)
+            k = json.load(urllib.request.urlopen(req, timeout=20))
+            if not k:
+                break
+            for r in k:
+                out[r[0] // 1000 + 60] = float(r[4])
+            t = k[-1][0] // 1000 + 60
+        if out:
+            return out
+    except Exception:
+        pass
+    t = start
+    while t < end:
+        e = min(end, t + 300 * 60)
+        iso = lambda x: datetime.fromtimestamp(x, timezone.utc).isoformat()
+        req = urllib.request.Request(f"https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=60"
+                                     f"&start={iso(t)}&end={iso(e)}", headers=UA)
+        for r in json.load(urllib.request.urlopen(req, timeout=20)):
+            out[int(r[0]) + 60] = float(r[4])
+        t = e
+    return out
+
+
+def chart_z(btc, o, t, close):
+    """How far BTC has moved since the window opened, in units of the move still possible before close."""
+    p0, pt = btc.get(o), btc.get(t)
+    if not p0 or not pt:
+        return None
+    rets = [math.log(btc[x] / btc[x - 60]) for x in range(t - 3600, t, 60) if x in btc and x - 60 in btc]
+    if len(rets) < 30:
+        return None
+    mu = sum(rets) / len(rets)
+    sig = math.sqrt(sum((r - mu) ** 2 for r in rets) / (len(rets) - 1)) or 1e-6
+    rem = max(1, (close - t) // 60)
+    return math.log(pt / p0) / (sig * math.sqrt(rem))
+
+
+def p_yes(model, z):
+    x = model["a"] + model["b"] * z
+    return 1 / (1 + math.exp(-max(-30, min(30, x))))
+
+
+# your method: buy the likely side when it pays under 1.76x and the chart backs it,
+# cash out at +$1 (up to $1.50 if it jumps), hold to the end only when 85%+ sure, stop if it turns
+SC = {"min_price": 0.57, "max_price": 0.80, "edge": 0.06, "stake": 12.0, "take": 1.00,
+      "hold_conf": 0.85, "stop_conf": 0.35, "first_min": 2, "last_min": 10}
+
+
+def scalp(m, quotes, btc, model):
+    o, c = ts(m["open_time"]), ts(m["close_time"])
+    for k in range(SC["first_min"], SC["last_min"] + 1):
+        t = o + 60 * k
+        q, z = quotes.get(t), chart_z(btc, o, t, c)
+        if not q or z is None or q[1] - q[0] > MAX_SPREAD:
+            continue
+        py = p_yes(model, z)
+        side = "yes" if py >= 0.5 else "no"
+        conf = py if side == "yes" else 1 - py
+        ask = q[1] if side == "yes" else round(1 - q[0], 4)
+        if not (SC["min_price"] <= ask <= SC["max_price"]) or conf - ask < SC["edge"]:
+            continue
+        n = int(SC["stake"] // ask)
+        cost = round(n * ask + fee(n, ask), 2)
+        hold = conf >= SC["hold_conf"]
+        for j in range(k + 1, (c - o) // 60):
+            tj = o + 60 * j
+            qj, zj = quotes.get(tj), chart_z(btc, o, tj, c)
+            if not qj:
+                continue
+            bid = qj[0] if side == "yes" else round(1 - qj[1], 4)
+            val = round(n * bid - fee(n, bid), 2)
+            cj = None if zj is None else (p_yes(model, zj) if side == "yes" else 1 - p_yes(model, zj))
+            if not hold and val - cost >= SC["take"]:
+                return dict(side=side, price=ask, contracts=n, cost=cost, pnl=round(val - cost, 2), entry_min=k,
+                            exit=f"cash out +${val - cost:.2f} at {bid:.2f} (min {j})", conf=round(conf, 3))
+            if cj is not None and cj < SC["stop_conf"]:
+                return dict(side=side, price=ask, contracts=n, cost=cost, pnl=round(val - cost, 2), entry_min=k,
+                            exit=f"stop: chart turned, sold at {bid:.2f} (min {j})", conf=round(conf, 3))
+        won = side == m["result"]
+        return dict(side=side, price=ask, contracts=n, cost=cost, pnl=round((n if won else 0) - cost, 2), entry_min=k,
+                    exit=("held to end (85%+ sure)" if hold else "no cash-out hit, held to end") + (" WON" if won else " LOST"),
+                    conf=round(conf, 3))
+    return None
+
+
+# ---------------- learning ----------------
+def fit(rows):
+    a, b = 0.0, 1.7
+    for _ in range(25):   # Newton steps for 2-parameter logistic regression
+        ga = gb = haa = hab = hbb = 0.0
+        for z, y in rows:
+            p = 1 / (1 + math.exp(-max(-30, min(30, a + b * z))))
+            w = p * (1 - p)
+            ga += y - p; gb += (y - p) * z
+            haa += w; hab += w * z; hbb += w * z * z
+        det = haa * hbb - hab * hab + 1e-9
+        a += (hbb * ga - hab * gb) / det
+        b += (haa * gb - hab * ga) / det
+    return {"a": round(a, 4), "b": round(b, 4)}
+
+
+def logloss(model, rows):
+    e = 1e-6
+    return sum(-(y * math.log(max(e, p_yes(model, z))) + (1 - y) * math.log(max(e, 1 - p_yes(model, z))))
+               for z, y in rows) / max(1, len(rows))
+
+
+def learn(st, feat_path):
+    """Re-fit on older windows, test on the newest 30% it never saw. Keep only if it predicts better."""
+    if not os.path.exists(feat_path):
+        return None
+    rows = [(r["z"], r["y"]) for r in map(json.loads, open(feat_path))][-6000:]
+    if len(rows) < 300:
+        return f"learning: {len(rows)}/300 chart samples before first re-fit"
+    cut = int(len(rows) * 0.7)
+    new = fit(rows[:cut])
+    old_ll, new_ll = logloss(st["model"], rows[cut:]), logloss(new, rows[cut:])
+    if new_ll < old_ll - 0.002:
+        st["model"] = new
+        st.setdefault("model_log", []).append({"t": int(time.time()), "model": new, "unseen_logloss": round(new_ll, 4),
+                                               "old": round(old_ll, 4)})
+        return f"learning: adopted {new} (unseen log-loss {old_ll:.4f} -> {new_ll:.4f})"
+    return f"learning: kept {st['model']} (new fit not better on unseen windows)"
+
+
+def can_afford(st, key, cost):
+    a = st["stats"].get(key)
+    return BANKROLL + (a["pnl"] if a else 0) >= cost
 
 
 def jl(path, row):
@@ -121,15 +277,20 @@ def main(state_dir):
     os.makedirs(d, exist_ok=True)
     sp = os.path.join(d, "state.json")
     st = json.load(open(sp)) if os.path.exists(sp) else {}
-    if st.get("v") != 2:   # v1 had a quote-parsing bug: start fresh
-        st = {"v": 2, "series": {}, "stats": {}}
-        for f in ("markets.jsonl", "bets.jsonl"):
-            if os.path.exists(os.path.join(d, f)):
-                os.remove(os.path.join(d, f))
+    if st.get("v") != 4:   # v1/v2 read the empty opening book (99c asks); v4 adds your method: start fresh
+        st = {"v": 4, "series": {}, "stats": {}, "model": {"a": 0.0, "b": 1.7}}
+        for f in ("markets.jsonl", "bets.jsonl", "features.jsonl"):
+            if os.path.exists(os.path.join(d, f)):   # keep old logs, start the totals fresh
+                os.replace(os.path.join(d, f), os.path.join(d, f.replace(".jsonl", f"_old_v{st.get('v', 1)}.jsonl")))
     now = int(time.time())
     notes = []
+    try:
+        btc = btc_1m(now - LOOKBACK_H * 3600 - 7200, now)
+    except Exception as e:
+        btc, notes = {}, [f"btc chart: {e}"]
+    feat_path = os.path.join(d, "features.jsonl")
     for series in SERIES:
-        s = st["series"].setdefault(series, {"last_close": 0, "results": []})
+        s = st["series"].setdefault(series, {"last_close": 0, "results": [], "n": 0})
         since = max(s["last_close"] + 1, now - LOOKBACK_H * 3600)
         try:
             mkts = settled_markets(series, since, now)
@@ -151,13 +312,34 @@ def main(state_dir):
                         break
             last = hist[-1]["r"] if streak else None
             try:
-                q = open_quote(series, m)
+                cands = window_candles(series, m)
             except Exception as e:
-                q, notes = None, notes + [f"{m['ticker']}: quote {e}"]
+                cands, notes = [], notes + [f"{m['ticker']}: quote {e}"]
+            q, quotes = open_quote(m, cands), minute_quotes(cands)
+            o, cl = ts(m["open_time"]), ts(m["close_time"])
+            for k in (2, 5, 8):   # chart samples for learning, every window
+                z = chart_z(btc, o, o + 60 * k, cl)
+                if z is not None:
+                    jl(feat_path, {"ticker": m["ticker"], "min": k, "z": round(z, 4), "y": int(res == "yes")})
+            s["n"] = s.get("n", 0) + 1
+            mine = s["n"] % 3 == 0          # every 3rd window: your method; the other 2: streak reversal
             row = {"series": series, "ticker": m["ticker"], "open": m["open_time"], "close": m["close_time"],
                    "result": res, "streak": streak, "streak_side": last, "quote": q}
             jl(os.path.join(d, "markets.jsonl"), row)
-            if q:
+            if mine and quotes and btc:
+                b = scalp(m, quotes, btc, st["model"])
+                if b and can_afford(st, f"{series}:my_method", b["cost"]):
+                    won = b["pnl"] > 0
+                    jl(os.path.join(d, "bets.jsonl"), {
+                        "strategy": f"{series}:my_method", "ticker": m["ticker"], "open": m["open_time"],
+                        "side": b["side"], "price": b["price"], "contracts": b["contracts"], "fee": None,
+                        "cost": b["cost"], "result": res, "won": won, "pnl": b["pnl"], "exit": b["exit"],
+                        "why": f"chart {int(b['conf'] * 100)}% {b['side']}, bought at {b['price']:.2f} "
+                               f"({1 / b['price']:.2f}x) in min {b['entry_min']}; {b['exit']}"})
+                    a = st["stats"].setdefault(f"{series}:my_method", {"bets": 0, "wins": 0, "pnl": 0.0, "cost": 0.0, "be_sum": 0.0})
+                    a["bets"] += 1; a["wins"] += won; a["pnl"] = round(a["pnl"] + b["pnl"], 2)
+                    a["cost"] = round(a["cost"] + b["cost"], 2); a["be_sum"] = round(a["be_sum"] + b["price"], 4)
+            if q and not mine:
                 for name, k in STRATEGIES.items():
                     if streak < k:
                         continue
@@ -165,6 +347,8 @@ def main(state_dir):
                     price = q["yes_ask"] if side == "yes" else q["no_ask"]
                     f = fee(CONTRACTS, price)
                     cost = round(CONTRACTS * price + f, 2)
+                    if not can_afford(st, f"{series}:{name}", cost):
+                        continue
                     won = side == res
                     pnl = round((CONTRACTS if won else 0) - cost, 2)
                     jl(os.path.join(d, "bets.jsonl"), {
@@ -180,6 +364,12 @@ def main(state_dir):
             s["last_close"] = ts(m["close_time"])
             time.sleep(0.12)
         notes.append(f"{series}: {len(mkts)} windows")
+    try:
+        msg = learn(st, feat_path)
+        if msg:
+            notes.append(msg)
+    except Exception as e:
+        notes.append(f"learning error: {e}")
     json.dump(st, open(sp, "w"), indent=1)
     if DEBUG:
         json.dump(DEBUG, open(os.path.join(d, "debug_candles.json"), "w"), indent=1)
@@ -188,10 +378,10 @@ def main(state_dir):
     for k, a in st["stats"].items():
         strat[k] = {"bets": a["bets"], "win_pct": round(100 * a["wins"] / a["bets"], 1) if a["bets"] else None,
                     "breakeven_pct": round(100 * a["be_sum"] / a["bets"], 1) if a["bets"] else None,
-                    "pnl": a["pnl"]}
+                    "pnl": a["pnl"], "bankroll": BANKROLL, "balance": round(BANKROLL + a["pnl"], 2)}
     today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
     bets_today = pnl_today = 0
-    last_bet, wins, be = None, 0, 0.0
+    last_bet, wins, be, recent = None, 0, 0.0, {}
     bp = os.path.join(d, "bets.jsonl")
     if os.path.exists(bp):
         for line in open(bp):
@@ -199,12 +389,15 @@ def main(state_dir):
             if b["open"][:10] == today:
                 bets_today += 1; pnl_today += b["pnl"]
             wins += b["won"]; be += b["cost"] / b["contracts"]; last_bet = b
+            recent.setdefault(b["strategy"], []).append("W" if b["won"] else "L")
     tot = round(sum(a["pnl"] for a in st["stats"].values()), 2)
-    summary = {"updated": datetime.now(timezone.utc).isoformat(timespec="seconds"), "bankroll": BANKROLL,
-               "balance": round(BANKROLL + tot, 2), "pnl": tot, "bets": sum(a["bets"] for a in st["stats"].values()),
+    summary = {"updated": datetime.now(timezone.utc).isoformat(timespec="seconds"), "bankroll": BANKROLL * max(1, len(st["stats"])),
+               "balance": round(BANKROLL * max(1, len(st["stats"])) + tot, 2), "pnl": tot, "bets": sum(a["bets"] for a in st["stats"].values()),
                "win_pct": round(100 * wins / max(1, sum(a["bets"] for a in st["stats"].values())), 1),
                "breakeven_pct": round(100 * be / max(1, sum(a["bets"] for a in st["stats"].values())), 1),
-               "last_bet": last_bet, "bets_today_utc": bets_today, "pnl_today_utc": round(pnl_today, 2), "strategies": strat, "notes": notes}
+               "last_bet": last_bet, "bets_today_utc": bets_today, "pnl_today_utc": round(pnl_today, 2), "strategies": strat, "ticker": {k: "".join(v[-10:]) for k, v in recent.items()},
+               "recent": "".join(("W" if json.loads(l)["won"] else "L") for l in open(bp))[-12:] if os.path.exists(bp) else "",
+               "model": st["model"], "notes": notes}
     json.dump(summary, open(os.path.join(d, "summary.json"), "w"), indent=1)
     print(json.dumps(summary, indent=1))
 
