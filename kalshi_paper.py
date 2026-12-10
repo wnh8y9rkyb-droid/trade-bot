@@ -14,7 +14,8 @@ import json, math, os, sys, time, urllib.request, urllib.error
 from datetime import datetime, timezone
 
 HOSTS = ["https://api.elections.kalshi.com/trade-api/v2", "https://external-api.kalshi.com/trade-api/v2"]
-SERIES = ["KXBTC15M", "KXBTC5M"]          # 5-minute series is skipped automatically if Kalshi has none
+SERIES = ["KXBTC15M", "KXETH15M", "KXSOL15M"]
+FEED = {"KXBTC15M": ("BTCUSDT", "BTC-USD"), "KXETH15M": ("ETHUSDT", "ETH-USD"), "KXSOL15M": ("SOLUSDT", "SOL-USD")}
 STRATEGIES = {"fade2": 2, "fade3": 3, "fade4": 4}   # bet against a run of N+ same results
 CONTRACTS = 10                             # per pretend bet (about $5 at 50c)
 BANKROLL = 100.0                           # paper bankroll PER STRATEGY (each strategy has its own $100)
@@ -130,13 +131,13 @@ def open_quote(m, cands):
 
 
 # ---------------- live BTC chart (1-minute candles) ----------------
-def btc_1m(start, end):
+def btc_1m(start, end, sym=("BTCUSDT", "BTC-USD")):
     """{minute_end_ts: close} for BTC. Binance first, Coinbase as backup."""
     out = {}
     try:
         t = start
         while t < end:
-            req = urllib.request.Request("https://data-api.binance.vision/api/v3/klines?symbol=BTCUSDT&interval=1m"
+            req = urllib.request.Request(f"https://data-api.binance.vision/api/v3/klines?symbol={sym[0]}&interval=1m"
                                          f"&startTime={t * 1000}&limit=1000", headers=UA)
             k = json.load(urllib.request.urlopen(req, timeout=20))
             if not k:
@@ -152,7 +153,7 @@ def btc_1m(start, end):
     while t < end:
         e = min(end, t + 300 * 60)
         iso = lambda x: datetime.fromtimestamp(x, timezone.utc).isoformat()
-        req = urllib.request.Request(f"https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=60"
+        req = urllib.request.Request(f"https://api.exchange.coinbase.com/products/{sym[1]}/candles?granularity=60"
                                      f"&start={iso(t)}&end={iso(e)}", headers=UA)
         for r in json.load(urllib.request.urlopen(req, timeout=20)):
             out[int(r[0]) + 60] = float(r[4])
@@ -234,6 +235,10 @@ def ncdf(x):
 
 # high-frequency version (strategy-lab thread, 2026-12-10): minutes 2-13, 30-70c, edge 6c, up to 3 bets a window
 CV_HF = {"k0": 2, "k1": 13, "edge": 0.06, "pmin": 0.30, "pmax": 0.70, "delay": 1, "stake": 12.0, "max_bets": 3}
+
+
+# 3-coin version (strategy-lab thread, 2026-12-10): BTC, ETH, SOL; minutes 2-13, 30-70c, edge 8c, ONE bet a window
+CV_3C = {"k0": 2, "k1": 13, "edge": 0.08, "pmin": 0.30, "pmax": 0.70, "delay": 1, "stake": 12.0, "max_bets": 1}
 
 
 def chart_value(m, quotes, btc, cfg=None):
@@ -340,12 +345,15 @@ def main(state_dir):
                 os.replace(os.path.join(d, f), os.path.join(d, f.replace(".jsonl", f"_old_v{st.get('v', 1)}.jsonl")))
     now = int(time.time())
     notes = []
-    try:
-        btc = btc_1m(now - LOOKBACK_H * 3600 - 7200, now)
-    except Exception as e:
-        btc, notes = {}, [f"btc chart: {e}"]
+    feeds = {}
+    for series, sym in FEED.items():
+        try:
+            feeds[series] = btc_1m(now - LOOKBACK_H * 3600 - 7200, now, sym)
+        except Exception as e:
+            feeds[series] = {}; notes.append(f"{sym[0]} chart: {e}")
     feat_path = os.path.join(d, "features.jsonl")
     for series in SERIES:
+        btc = feeds.get(series, {})   # this coin's 1-minute chart
         s = st["series"].setdefault(series, {"last_close": 0, "results": [], "n": 0})
         since = max(s["last_close"] + 1, now - LOOKBACK_H * 3600, st.get("start", 0))
         try:
@@ -379,7 +387,7 @@ def main(state_dir):
                 cands, notes = [], notes + [f"{m['ticker']}: quote {e}"]
             q, quotes = open_quote(m, cands), minute_quotes(cands)
             o, cl = ts(m["open_time"]), ts(m["close_time"])
-            for k in (2, 5, 8):   # chart samples for learning, every window
+            for k in ((2, 5, 8) if series == "KXBTC15M" else ()):   # chart samples for learning (BTC)
                 z = chart_z(btc, o, o + 60 * k, cl)
                 if z is not None:
                     jl(feat_path, {"ticker": m["ticker"], "min": k, "z": round(z, 4), "y": int(res == "yes")})
@@ -389,7 +397,10 @@ def main(state_dir):
                    "result": res, "streak": streak, "streak_side": last, "quote": q}
             jl(os.path.join(d, "markets.jsonl"), row)
             if quotes and btc:
-              for key, cfg in ((f"{series}:chart_value", CV), (f"{series}:chart_value_hf", CV_HF)):
+              plans = [(f"{series}:chart_value_3coin", CV_3C)]
+              if series == "KXBTC15M":
+                  plans += [(f"{series}:chart_value", CV), (f"{series}:chart_value_hf", CV_HF)]
+              for key, cfg in plans:
                for b in chart_value(m, quotes, btc, cfg):
                 if can_afford(st, key, b["cost"]):
                     won = b["pnl"] > 0
