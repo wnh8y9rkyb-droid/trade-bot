@@ -31,7 +31,8 @@ BANKROLL = 1000.0
 DAILY_LOSS_LIMIT = 0.02   # prompt v2: stop new entries for the day at -2%
 PEAK_PAUSE = 0.10         # prompt v2: pause all new entries at -10% from the equity peak
 MAX_STOCK_OPEN = 6        # max open stock positions ($100 each since 2026-12-09)
-TRADE_SIZE = 100.0        # user (2026-12-09): about $100 per trade
+TRADE_SIZE = 50.0         # proven trades: $50 each (2026-12-10 budget swap: proven group gets $300)
+PROVEN_BUDGET = 300.0
 MEME_SIZE = 30.0          # meme crash bounce: kept small, $30 per trade, max 3 open
 MEME_MAX_OPEN = 3
 
@@ -346,9 +347,9 @@ STRATEGIES = {
 # unseen-data tests; they run here only as practice, on their own $300 budget, $30 a trade, with their own daily
 # stop, and their results are kept apart (trades tagged sleeve="practice"). The user's direct instruction
 # overrides the Never-Twice guard for this paper-only sleeve (noted in the Notion Mistakes Register).
-PRACTICE_BUDGET = 300.0
+PRACTICE_BUDGET = 700.0   # 2026-12-10: user swapped budgets (practice $700, proven $300)
 PRACTICE_SIZE = 30.0
-PRACTICE_DAY_STOP = -15.0   # no new practice trades after the sleeve loses $15 in a day
+PRACTICE_DAY_STOP = -35.0   # no new practice trades after the sleeve loses $35 in a day
 def activity_rsi2(trend_n, eod):
     """Fast RSI(2) snapback for the activity target (1+ trade every 15 min). Unproven: the lab found no fast edge."""
     def fn(b):
@@ -578,6 +579,11 @@ def main():
                 p_use = sum(p["qty"] * p["entry"] for k, p in st["positions"].items() if k.startswith("Practice"))
                 if p_use + (PRACTICE_SIZE if "/" not in sym else 11.0) > PRACTICE_BUDGET or st.get("practice_pnl", {}).get(today, 0.0) <= PRACTICE_DAY_STOP:
                     log["events"].append(f"SKIPPED entry {key}: practice sleeve full or hit its daily stop")
+                    continue
+            if enter and book is not PRACTICE_STRATEGIES:
+                pr_use = sum(p["qty"] * p["entry"] for k, p in st["positions"].items() if not k.startswith("Practice"))
+                if pr_use + (MEME_SIZE if book is MEME_STRATEGIES else TRADE_SIZE) > PROVEN_BUDGET:
+                    log["events"].append(f"SKIPPED entry {key}: proven group's $300 is fully in use")
                     continue
             if enter and not killed:
                 size = MEME_SIZE if book is MEME_STRATEGIES else TRADE_SIZE
