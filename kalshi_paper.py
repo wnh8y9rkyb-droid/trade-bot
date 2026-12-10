@@ -7,6 +7,7 @@ decides the bet using only results that were known before the window opened, the
 Kalshi's real fee and the real settlement. Missed runs are harmless: the next run catches up (24h max).
 
 Usage: python3 -I kalshi_paper.py state
+Entry price = Kalshi ask at the end of the window's first minute (book is empty at the very open).
 Writes state/kalshi/: state.json, markets.jsonl (every window), bets.jsonl (every pretend bet), summary.json
 """
 import json, math, os, sys, time, urllib.request, urllib.error
@@ -89,6 +90,7 @@ def px(obj, key):
 
 
 DEBUG = {}
+MAX_SPREAD = 0.05   # skip a window whose book is still wider than 5c
 
 
 def open_quote(series, m):
@@ -101,9 +103,11 @@ def open_quote(series, m):
     for c in sorted(d.get("candlesticks", []), key=lambda c: c.get("end_period_ts", 0)):
         if c.get("end_period_ts", 0) <= o or c.get("end_period_ts", 0) > o + 180:
             continue
-        ya = px(c.get("yes_ask"), "high")
-        yb = px(c.get("yes_bid"), "low")
-        if ya is None or yb is None or not (0 < ya < 1) or not (0 < yb < 1):
+        # quotes at the END of the window's first minute: the book is empty for the first seconds
+        # (ask 0.999 / bid 0), so a bot acting in minute one realistically fills at this price
+        ya = px(c.get("yes_ask"), "close")
+        yb = px(c.get("yes_bid"), "close")
+        if ya is None or yb is None or not (0 < ya < 1) or not (0 < yb < 1) or ya - yb > MAX_SPREAD:
             continue
         if ya is None or yb is None or not (0 < ya < 1) or not (0 < yb < 1):
             return None
@@ -121,8 +125,8 @@ def main(state_dir):
     os.makedirs(d, exist_ok=True)
     sp = os.path.join(d, "state.json")
     st = json.load(open(sp)) if os.path.exists(sp) else {}
-    if st.get("v") != 2:   # v1 had a quote-parsing bug: start fresh
-        st = {"v": 2, "series": {}, "stats": {}}
+    if st.get("v") != 3:   # v1/v2 read the empty opening book (99c asks): start fresh
+        st = {"v": 3, "series": {}, "stats": {}}
         for f in ("markets.jsonl", "bets.jsonl"):
             if os.path.exists(os.path.join(d, f)):
                 os.remove(os.path.join(d, f))
