@@ -1,15 +1,15 @@
 {
- "updated": "2026-12-10T06:48:49+00:00",
+ "updated": "2026-12-10T07:00:47+00:00",
  "bankroll": 400.0,
- "balance": 389.2,
- "pnl": -10.8,
- "bets": 8,
- "win_pct": 37.5,
- "breakeven_pct": 51.1,
+ "balance": 376.39,
+ "pnl": -23.61,
+ "bets": 11,
+ "win_pct": 27.3,
+ "breakeven_pct": 48.8,
  "last_bet": {
-  "strategy": "KXBTC15M:fade2",
-  "ticker": "KXBTC15M-26DEC100130-30",
-  "open": "2026-12-10T06:15:00Z",
+  "strategy": "KXBTC15M:fade4",
+  "ticker": "KXBTC15M-26DEC100200-00",
+  "open": "2026-12-10T06:45:00Z",
   "side": "no",
   "price": 0.41,
   "contracts": 10,
@@ -18,35 +18,35 @@
   "result": "yes",
   "won": false,
   "pnl": -4.27,
-  "streak": 2,
-  "why": "2 yes in a row, bet no at 0.41 (real Kalshi ask)"
+  "streak": 4,
+  "why": "4 yes in a row, bet no at 0.41 (real Kalshi ask)"
  },
- "bets_today_utc": 8,
- "pnl_today_utc": -10.8,
+ "bets_today_utc": 11,
+ "pnl_today_utc": -23.61,
  "strategies": {
   "KXBTC15M:fade2": {
-   "bets": 4,
-   "win_pct": 25.0,
-   "breakeven_pct": 49.3,
-   "pnl": -9.71,
+   "bets": 5,
+   "win_pct": 20.0,
+   "breakeven_pct": 48.0,
+   "pnl": -13.98,
    "bankroll": 100.0,
-   "balance": 90.29
+   "balance": 86.02
   },
   "KXBTC15M:fade3": {
-   "bets": 2,
-   "win_pct": 50.0,
-   "breakeven_pct": 49.3,
-   "pnl": 0.14,
+   "bets": 3,
+   "win_pct": 33.3,
+   "breakeven_pct": 47.1,
+   "pnl": -4.13,
    "bankroll": 100.0,
-   "balance": 100.14
+   "balance": 95.87
   },
   "KXBTC15M:fade4": {
-   "bets": 1,
-   "win_pct": 100.0,
-   "breakeven_pct": 51.8,
-   "pnl": 4.82,
+   "bets": 2,
+   "win_pct": 50.0,
+   "breakeven_pct": 47.2,
+   "pnl": 0.55,
    "bankroll": 100.0,
-   "balance": 104.82
+   "balance": 100.55
   },
   "KXBTC15M:my_method": {
    "bets": 1,
@@ -58,18 +58,18 @@
   }
  },
  "ticker": {
-  "KXBTC15M:fade2": "WLLL",
-  "KXBTC15M:fade3": "WL",
-  "KXBTC15M:fade4": "W",
+  "KXBTC15M:fade2": "WLLLL",
+  "KXBTC15M:fade3": "WLL",
+  "KXBTC15M:fade4": "WL",
   "KXBTC15M:my_method": "L"
  },
- "recent": "WWWLLLLL",
+ "recent": "WWWLLLLLLLL",
  "model": {
   "a": 0.0,
   "b": 1.7
  },
  "notes": [
-  "KXBTC15M: 4 windows",
+  "KXBTC15M: 1 windows",
   "KXBTC5M: no new settled windows",
   "learning: kept {'a': 0.0, 'b': 1.7} (new fit not better on unseen windows)"
  ]
