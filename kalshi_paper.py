@@ -17,7 +17,7 @@ HOSTS = ["https://api.elections.kalshi.com/trade-api/v2", "https://external-api.
 SERIES = ["KXBTC15M", "KXBTC5M"]          # 5-minute series is skipped automatically if Kalshi has none
 STRATEGIES = {"fade2": 2, "fade3": 3, "fade4": 4}   # bet against a run of N+ same results
 CONTRACTS = 10                             # per pretend bet (about $5 at 50c)
-BANKROLL = 100.0                           # paper bankroll for the Kalshi bot
+BANKROLL = 100.0                           # paper bankroll PER STRATEGY (each strategy has its own $100)
 FEE_RATE = 0.07                            # Kalshi: fee = ceil(0.07 * C * P * (1-P)) to the cent
 LOOKBACK_H = 24
 UA = {"User-Agent": "paper-bot/1.0", "Accept": "application/json"}
@@ -262,6 +262,11 @@ def learn(st, feat_path):
     return f"learning: kept {st['model']} (new fit not better on unseen windows)"
 
 
+def can_afford(st, key, cost):
+    a = st["stats"].get(key)
+    return BANKROLL + (a["pnl"] if a else 0) >= cost
+
+
 def jl(path, row):
     with open(path, "a") as f:
         f.write(json.dumps(row) + "\n")
@@ -323,7 +328,7 @@ def main(state_dir):
             jl(os.path.join(d, "markets.jsonl"), row)
             if mine and quotes and btc:
                 b = scalp(m, quotes, btc, st["model"])
-                if b:
+                if b and can_afford(st, f"{series}:my_method", b["cost"]):
                     won = b["pnl"] > 0
                     jl(os.path.join(d, "bets.jsonl"), {
                         "strategy": f"{series}:my_method", "ticker": m["ticker"], "open": m["open_time"],
@@ -342,6 +347,8 @@ def main(state_dir):
                     price = q["yes_ask"] if side == "yes" else q["no_ask"]
                     f = fee(CONTRACTS, price)
                     cost = round(CONTRACTS * price + f, 2)
+                    if not can_afford(st, f"{series}:{name}", cost):
+                        continue
                     won = side == res
                     pnl = round((CONTRACTS if won else 0) - cost, 2)
                     jl(os.path.join(d, "bets.jsonl"), {
@@ -371,7 +378,7 @@ def main(state_dir):
     for k, a in st["stats"].items():
         strat[k] = {"bets": a["bets"], "win_pct": round(100 * a["wins"] / a["bets"], 1) if a["bets"] else None,
                     "breakeven_pct": round(100 * a["be_sum"] / a["bets"], 1) if a["bets"] else None,
-                    "pnl": a["pnl"]}
+                    "pnl": a["pnl"], "bankroll": BANKROLL, "balance": round(BANKROLL + a["pnl"], 2)}
     today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
     bets_today = pnl_today = 0
     last_bet, wins, be = None, 0, 0.0
@@ -383,8 +390,8 @@ def main(state_dir):
                 bets_today += 1; pnl_today += b["pnl"]
             wins += b["won"]; be += b["cost"] / b["contracts"]; last_bet = b
     tot = round(sum(a["pnl"] for a in st["stats"].values()), 2)
-    summary = {"updated": datetime.now(timezone.utc).isoformat(timespec="seconds"), "bankroll": BANKROLL,
-               "balance": round(BANKROLL + tot, 2), "pnl": tot, "bets": sum(a["bets"] for a in st["stats"].values()),
+    summary = {"updated": datetime.now(timezone.utc).isoformat(timespec="seconds"), "bankroll": BANKROLL * max(1, len(st["stats"])),
+               "balance": round(BANKROLL * max(1, len(st["stats"])) + tot, 2), "pnl": tot, "bets": sum(a["bets"] for a in st["stats"].values()),
                "win_pct": round(100 * wins / max(1, sum(a["bets"] for a in st["stats"].values())), 1),
                "breakeven_pct": round(100 * be / max(1, sum(a["bets"] for a in st["stats"].values())), 1),
                "last_bet": last_bet, "bets_today_utc": bets_today, "pnl_today_utc": round(pnl_today, 2), "strategies": strat, "model": st["model"], "notes": notes}
