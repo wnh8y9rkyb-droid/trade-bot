@@ -270,6 +270,10 @@ CV_HF = {"k0": 2, "k1": 13, "edge": 0.06, "pmin": 0.30, "pmax": 0.70, "delay": 1
 CV_3C = {"k0": 2, "k1": 13, "edge": 0.08, "pmin": 0.30, "pmax": 0.70, "delay": 1, "stake": 12.0, "max_bets": 1}
 
 
+# longshot variant (strategy-lab, 2026-12-10): same as 3coin, but only if the k+1 fill is 10-30c
+CV_LS = dict(CV_3C, fill_min=0.10, fill_max=0.30)
+
+
 def chart_value(m, quotes, btc, cfg=None):
     """Returns a list of bets (empty if none)."""
     cfg = cfg or CV
@@ -298,6 +302,8 @@ def chart_value(m, quotes, btc, cfg=None):
                         return out
                     break
                 buy = qq[1] if side == "yes" else round(1 - qq[0], 4)
+                if "fill_min" in cfg and not (cfg["fill_min"] <= buy <= cfg["fill_max"]):
+                    return out   # longshot variant: only take fills priced 10-30c; no second try
                 n = int(cfg["stake"] // buy)
                 if n < 1:
                     break
@@ -343,6 +349,7 @@ def plans_for(series):
     p = [(f"{series}:fav_safe", fav_safe)]
     if series in CV_COINS:
         p.append((f"{series}:chart_value_3coin", lambda m, q, b: chart_value(m, q, b, CV_3C)))
+        p.append((f"{series}:chart_value_longshot", lambda m, q, b: chart_value(m, q, b, CV_LS)))
     if series == "KXBTC15M":
         p += [(f"{series}:chart_value", lambda m, q, b: chart_value(m, q, b, CV)),
               (f"{series}:chart_value_hf", lambda m, q, b: chart_value(m, q, b, CV_HF))]
