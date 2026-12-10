@@ -272,6 +272,7 @@ CV_3C = {"k0": 2, "k1": 13, "edge": 0.08, "pmin": 0.30, "pmax": 0.70, "delay": 1
 
 # longshot variant (strategy-lab, 2026-12-10): same as 3coin, but only if the k+1 fill is 10-30c
 CV_LS = dict(CV_3C, fill_min=0.10, fill_max=0.30)
+CV_LS3 = dict(CV_3C, fill_min=0.10, fill_max=0.40)   # CVL_3x: wider fill band (2.5x-10x payouts)
 
 
 def chart_value(m, quotes, btc, cfg=None):
@@ -350,6 +351,7 @@ def plans_for(series):
     if series in CV_COINS:
         p.append((f"{series}:chart_value_3coin", lambda m, q, b: chart_value(m, q, b, CV_3C)))
         p.append(("ALL:CVL", lambda m, q, b: chart_value(m, q, b, CV_LS)))   # CVL: one shared $100 across BTC/ETH/SOL
+        p.append(("ALL:CVL_3x", lambda m, q, b: chart_value(m, q, b, CV_LS3)))   # wider-band CVL, its own shared $100
     if series == "KXBTC15M":
         p += [(f"{series}:chart_value", lambda m, q, b: chart_value(m, q, b, CV)),
               (f"{series}:chart_value_hf", lambda m, q, b: chart_value(m, q, b, CV_HF))]
