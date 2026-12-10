@@ -277,9 +277,10 @@ def main(state_dir):
     os.makedirs(d, exist_ok=True)
     sp = os.path.join(d, "state.json")
     st = json.load(open(sp)) if os.path.exists(sp) else {}
-    if st.get("v") != 4:   # v1/v2 read the empty opening book (99c asks); v4 adds your method: start fresh
-        st = {"v": 4, "series": {}, "stats": {}, "model": {"a": 0.0, "b": 1.7}}
-        for f in ("markets.jsonl", "bets.jsonl", "features.jsonl"):
+    if st.get("v") != 5:   # v1-v3 pricing bug; v4 was a 24h backfill test; v5 = fresh start from now
+        st = {"v": 5, "series": {}, "stats": {}, "model": st.get("model", {"a": 0.0, "b": 1.7}),
+              "start": int(time.time()) - 900}
+        for f in ("markets.jsonl", "bets.jsonl"):
             if os.path.exists(os.path.join(d, f)):   # keep old logs, start the totals fresh
                 os.replace(os.path.join(d, f), os.path.join(d, f.replace(".jsonl", f"_old_v{st.get('v', 1)}.jsonl")))
     now = int(time.time())
@@ -291,8 +292,14 @@ def main(state_dir):
     feat_path = os.path.join(d, "features.jsonl")
     for series in SERIES:
         s = st["series"].setdefault(series, {"last_close": 0, "results": [], "n": 0})
-        since = max(s["last_close"] + 1, now - LOOKBACK_H * 3600)
+        since = max(s["last_close"] + 1, now - LOOKBACK_H * 3600, st.get("start", 0))
         try:
+            if not s["results"]:   # fresh start: learn the recent streak without betting on it
+                for pm in settled_markets(series, since - 7200, since - 1)[-20:]:
+                    s["results"].append({"close": ts(pm["close_time"]), "r": pm["result"]})
+                if s["results"]:
+                    s["last_close"] = max(s["last_close"], s["results"][-1]["close"])
+                    since = s["last_close"] + 1
             mkts = settled_markets(series, since, now)
         except Exception as e:
             notes.append(f"{series}: {e}")
