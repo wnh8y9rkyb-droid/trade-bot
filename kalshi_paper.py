@@ -14,7 +14,7 @@ import json, math, os, sys, time, urllib.request, urllib.error
 from datetime import datetime, timezone
 
 HOSTS = ["https://api.elections.kalshi.com/trade-api/v2", "https://external-api.kalshi.com/trade-api/v2"]
-SERIES = ["KXBTC15M", "KXETH15M", "KXSOL15M", "KXXRP15M", "KXDOGE15M"]
+SERIES = ["KXBTC15M", "KXETH15M", "KXSOL15M"]   # XRP/DOGE only ran fav_safe (retired)
 CV_COINS = {"KXBTC15M", "KXETH15M", "KXSOL15M"}   # chart_value_3coin fails on XRP/DOGE: fav_safe only there
 FEED = {"KXBTC15M": ("BTCUSDT", "BTC-USD"), "KXETH15M": ("ETHUSDT", "ETH-USD"), "KXSOL15M": ("SOLUSDT", "SOL-USD"),
         "KXXRP15M": ("XRPUSDT", "XRP-USD"), "KXDOGE15M": ("DOGEUSDT", "DOGE-USD")}
@@ -255,7 +255,8 @@ def scalp(m, quotes, btc, model):
 # chart-value (from the real-Kalshi-price lab, 2026-12-10): in minutes 2-8, if the BTC chart says a side
 # priced 30-60c is worth 10c+ more than its ask (after fee), buy it one minute later and hold to the end.
 CV = {"k0": 2, "k1": 8, "edge": 0.10, "pmin": 0.30, "pmax": 0.60, "delay": 1, "stake": 12.0}
-RETIRED = {"my_method", "fade2", "fade3", "fade4", "chart_value_longshot"}   # longshot -> renamed CVL with a fresh $100   # stopped 2026-12-10 after the real-price lab; history kept
+RETIRED = {"my_method", "fade2", "fade3", "fade4", "chart_value_longshot",
+           "chart_value", "chart_value_hf", "chart_value_3coin", "fav_safe"}   # 2026-12-10 user: only CVL + CVLX3   # longshot -> renamed CVL with a fresh $100   # stopped 2026-12-10 after the real-price lab; history kept
 
 
 def ncdf(x):
@@ -355,7 +356,7 @@ def plans_for(series):
     if series == "KXBTC15M":
         p += [(f"{series}:chart_value", lambda m, q, b: chart_value(m, q, b, CV)),
               (f"{series}:chart_value_hf", lambda m, q, b: chart_value(m, q, b, CV_HF))]
-    return p
+    return [(key, fn) for key, fn in p if key.split(":")[1] not in RETIRED]
 
 
 # ---------------- learning ----------------
@@ -413,8 +414,8 @@ def main(state_dir):
     os.makedirs(d, exist_ok=True)
     sp = os.path.join(d, "state.json")
     st = json.load(open(sp)) if os.path.exists(sp) else {}
-    if st.get("v") != 5:   # v1-v3 pricing bug; v4 was a 24h backfill test; v5 = fresh start from now
-        st = {"v": 5, "series": {}, "stats": {}, "model": st.get("model", {"a": 0.0, "b": 1.7}),
+    if st.get("v") != 6:   # v1-v3 pricing bug; v4 24h backfill test; v5 multi-strategy; v6 = CVL + CVLX3 only, fresh $100 each
+        st = {"v": 6, "series": {}, "stats": {}, "model": st.get("model", {"a": 0.0, "b": 1.7}),
               "start": int(time.time()) - 900}
         for f in ("markets.jsonl", "bets.jsonl"):
             if os.path.exists(os.path.join(d, f)):   # keep old logs, start the totals fresh
