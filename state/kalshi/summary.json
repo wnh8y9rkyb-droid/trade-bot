@@ -1,44 +1,44 @@
 {
- "updated": "2026-12-10T05:44:17+00:00",
+ "updated": "2026-12-10T05:51:14+00:00",
  "bankroll": 400.0,
- "balance": 402.83,
- "pnl": 2.83,
- "bets": 5,
- "win_pct": 60.0,
- "breakeven_pct": 54.6,
+ "balance": 393.47,
+ "pnl": -6.53,
+ "bets": 7,
+ "win_pct": 42.9,
+ "breakeven_pct": 52.4,
  "last_bet": {
-  "strategy": "KXBTC15M:fade2",
-  "ticker": "KXBTC15M-26DEC100030-30",
-  "open": "2026-12-10T05:15:00Z",
+  "strategy": "KXBTC15M:fade3",
+  "ticker": "KXBTC15M-26DEC100045-45",
+  "open": "2026-12-10T05:30:00Z",
   "side": "yes",
-  "price": 0.54,
+  "price": 0.45,
   "contracts": 10,
   "fee": 0.18,
-  "cost": 5.58,
+  "cost": 4.68,
   "result": "no",
   "won": false,
-  "pnl": -5.58,
-  "streak": 2,
-  "why": "2 no in a row, bet yes at 0.54 (real Kalshi ask)"
+  "pnl": -4.68,
+  "streak": 3,
+  "why": "3 no in a row, bet yes at 0.45 (real Kalshi ask)"
  },
- "bets_today_utc": 5,
- "pnl_today_utc": 2.83,
+ "bets_today_utc": 7,
+ "pnl_today_utc": -6.53,
  "strategies": {
   "KXBTC15M:fade2": {
-   "bets": 2,
-   "win_pct": 50.0,
-   "breakeven_pct": 53.8,
-   "pnl": -0.76,
+   "bets": 3,
+   "win_pct": 33.3,
+   "breakeven_pct": 51.5,
+   "pnl": -5.44,
    "bankroll": 100.0,
-   "balance": 99.24
+   "balance": 94.56
   },
   "KXBTC15M:fade3": {
-   "bets": 1,
-   "win_pct": 100.0,
-   "breakeven_pct": 51.8,
-   "pnl": 4.82,
+   "bets": 2,
+   "win_pct": 50.0,
+   "breakeven_pct": 49.3,
+   "pnl": 0.14,
    "bankroll": 100.0,
-   "balance": 104.82
+   "balance": 100.14
   },
   "KXBTC15M:fade4": {
    "bets": 1,
@@ -58,12 +58,12 @@
   }
  },
  "ticker": {
-  "KXBTC15M:fade2": "WL",
-  "KXBTC15M:fade3": "W",
+  "KXBTC15M:fade2": "WLL",
+  "KXBTC15M:fade3": "WL",
   "KXBTC15M:fade4": "W",
   "KXBTC15M:my_method": "L"
  },
- "recent": "WWWLL",
+ "recent": "WWWLLLL",
  "model": {
   "a": 0.0,
   "b": 1.7
