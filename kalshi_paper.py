@@ -191,16 +191,20 @@ def main(state_dir):
                     "pnl": a["pnl"]}
     today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
     bets_today = pnl_today = 0
+    last_bet, wins, be = None, 0, 0.0
     bp = os.path.join(d, "bets.jsonl")
     if os.path.exists(bp):
         for line in open(bp):
             b = json.loads(line)
             if b["open"][:10] == today:
                 bets_today += 1; pnl_today += b["pnl"]
+            wins += b["won"]; be += b["cost"] / b["contracts"]; last_bet = b
     tot = round(sum(a["pnl"] for a in st["stats"].values()), 2)
     summary = {"updated": datetime.now(timezone.utc).isoformat(timespec="seconds"), "bankroll": BANKROLL,
                "balance": round(BANKROLL + tot, 2), "pnl": tot, "bets": sum(a["bets"] for a in st["stats"].values()),
-               "bets_today_utc": bets_today, "pnl_today_utc": round(pnl_today, 2), "strategies": strat, "notes": notes}
+               "win_pct": round(100 * wins / max(1, sum(a["bets"] for a in st["stats"].values())), 1),
+               "breakeven_pct": round(100 * be / max(1, sum(a["bets"] for a in st["stats"].values())), 1),
+               "last_bet": last_bet, "bets_today_utc": bets_today, "pnl_today_utc": round(pnl_today, 2), "strategies": strat, "notes": notes}
     json.dump(summary, open(os.path.join(d, "summary.json"), "w"), indent=1)
     print(json.dumps(summary, indent=1))
 
