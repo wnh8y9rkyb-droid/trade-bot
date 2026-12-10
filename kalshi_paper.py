@@ -232,35 +232,49 @@ def ncdf(x):
     return 0.5 * (1 + math.erf(x / math.sqrt(2)))
 
 
-def chart_value(m, quotes, btc):
+# high-frequency version (strategy-lab thread, 2026-12-10): minutes 2-13, 30-70c, edge 6c, up to 3 bets a window
+CV_HF = {"k0": 2, "k1": 13, "edge": 0.06, "pmin": 0.30, "pmax": 0.70, "delay": 1, "stake": 12.0, "max_bets": 3}
+
+
+def chart_value(m, quotes, btc, cfg=None):
+    """Returns a list of bets (empty if none)."""
+    cfg = cfg or CV
+    out = []
     o = ts(m["open_time"])
     rets = [math.log(btc[t] / btc[t - 60]) for t in range(o - 3600, o, 60) if t in btc and t - 60 in btc]
     if len(rets) <= 30 or o not in btc:
-        return None
+        return out
     mu = sum(rets) / len(rets)
     sig = math.sqrt(sum((r - mu) ** 2 for r in rets) / len(rets))
     if sig <= 0:
-        return None
-    for k in range(CV["k0"], CV["k1"] + 1):
+        return out
+    for k in range(cfg["k0"], cfg["k1"] + 1):
+        if len(out) >= cfg.get("max_bets", 1):
+            break
         q, bk = quotes.get(o + 60 * k), btc.get(o + 60 * k)
         if not q or q[1] - q[0] > MAX_SPREAD or not bk:
             continue
         f = ncdf(math.log(bk / btc[o]) / (sig * math.sqrt(max(1, 15 - k))))
         for side, ask, pr in (("yes", q[1], f), ("no", round(1 - q[0], 4), 1 - f)):
-            if CV["pmin"] <= ask <= CV["pmax"] and pr - ask - fee(1, ask) >= CV["edge"]:
-                kk = k + CV["delay"]
+            if cfg["pmin"] <= ask <= cfg["pmax"] and pr - ask - fee(1, ask) >= cfg["edge"]:
+                kk = k + cfg["delay"]
                 qq = quotes.get(o + 60 * kk)
                 if kk > 14 or not qq or qq[1] - qq[0] > MAX_SPREAD:
-                    return None
+                    if cfg.get("max_bets", 1) == 1:
+                        return out
+                    break
                 buy = qq[1] if side == "yes" else round(1 - qq[0], 4)
-                n = int(CV["stake"] // buy)
+                n = int(cfg["stake"] // buy)
                 if n < 1:
-                    return None
+                    break
                 cost = round(n * buy + fee(n, buy), 2)
                 won = side == m["result"]
-                return dict(side=side, price=buy, contracts=n, cost=cost, pnl=round((n if won else 0) - cost, 2),
-                            why=f"min {k}: chart says {side} worth {pr:.2f}, ask {ask:.2f}; bought min {kk} at {buy:.2f}, held to end")
-    return None
+                out.append(dict(side=side, price=buy, contracts=n, cost=cost, pnl=round((n if won else 0) - cost, 2),
+                            why=f"min {k}: chart says {side} worth {pr:.2f}, ask {ask:.2f}; bought min {kk} at {buy:.2f}, held to end"))
+                break
+        if out and cfg.get("max_bets", 1) == 1:
+            break
+    return out
 
 
 # ---------------- learning ----------------
@@ -375,9 +389,9 @@ def main(state_dir):
                    "result": res, "streak": streak, "streak_side": last, "quote": q}
             jl(os.path.join(d, "markets.jsonl"), row)
             if quotes and btc:
-                b = chart_value(m, quotes, btc)
-                key = f"{series}:chart_value"
-                if b and can_afford(st, key, b["cost"]):
+              for key, cfg in ((f"{series}:chart_value", CV), (f"{series}:chart_value_hf", CV_HF)):
+               for b in chart_value(m, quotes, btc, cfg):
+                if can_afford(st, key, b["cost"]):
                     won = b["pnl"] > 0
                     jl(os.path.join(d, "bets.jsonl"), {
                         "strategy": key, "ticker": m["ticker"], "open": m["open_time"], "side": b["side"],
