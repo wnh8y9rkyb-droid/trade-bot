@@ -333,6 +333,25 @@ STRATEGIES = {
 }
 
 
+# ---------------------------------------------------------------- PRACTICE SLEEVE (unproven, paper only)
+# 2026-12-10: the user asked for the bot to trade nonstop with many trades open. These faster strategies FAILED the
+# unseen-data tests; they run here only as practice, on their own $300 budget, $30 a trade, with their own daily
+# stop, and their results are kept apart (trades tagged sleeve="practice"). The user's direct instruction
+# overrides the Never-Twice guard for this paper-only sleeve (noted in the Notion Mistakes Register).
+PRACTICE_BUDGET = 300.0
+PRACTICE_SIZE = 30.0
+PRACTICE_DAY_STOP = -15.0   # no new practice trades after the sleeve loses $15 in a day
+PRACTICE_STRATEGIES = {
+    "Practice: RSI(14)<30 dip 1h": (rsi_dip(14, 30), "1Hour"),
+    "Practice: RSI(2)<10 dip 1h": (rsi_dip(2, 10), "1Hour"),
+    "Practice: Donchian 20 breakout 1h": (donchian_20, "1Hour"),
+    "Practice: Bollinger squeeze 1h": (squeeze, "1Hour"),
+    "Practice: EMA 50/200 cross 1h": (ema_50_200, "1Hour"),
+    "Practice: Donchian 55 breakout 4h": (donchian_55, "4Hour"),
+    "Practice: EMA 20/50 cross 4h": (ema_20_50, "4Hour"),
+}
+
+
 # Never-Twice guard (Notion Strategy Lab "RETIRED" list + Mistakes Register, 2026-12-09): these failed the
 # unseen-data test. The bot refuses to start if any of them is put back without a new unseen-data pass.
 RETIRED_FOREVER = {
@@ -466,6 +485,7 @@ def main():
     log["btc_above_50d"], log["btc_above_200d"] = BTC_ABOVE.get(50), BTC_ABOVE.get(200)
     jobs = [(s_, t_, STRATEGIES) for s_ in SYMBOLS for t_ in ("4Hour", "1Day")]
     jobs += [(s_, "1Hour", MEME_STRATEGIES) for s_ in MEMES]
+    jobs += [(s_, t_, PRACTICE_STRATEGIES) for s_ in SYMBOLS for t_ in ("1Hour", "4Hour")]
     if clock["is_open"]:
         jobs += [(s_, t_, STOCK_STRATEGIES) for s_ in STOCKS for t_ in ("1Hour", "4Hour", "1Day")]
     for sym, tf, book in jobs:
@@ -474,9 +494,10 @@ def main():
             log["events"].append(f"{sym} {tf}: only {len(b)} bars, skipped")
             continue
         last_t = b[-1]["t"]
-        if st["last_bar"].get(f"{sym}|{tf}") == last_t:
+        bkey = f"{sym}|{tf}" + ("|practice" if book is PRACTICE_STRATEGIES else "")
+        if st["last_bar"].get(bkey) == last_t:
             continue  # no new completed bar for this timeframe
-        st["last_bar"][f"{sym}|{tf}"] = last_t
+        st["last_bar"][bkey] = last_t
         bar = b[-1]
         for name, (fn, stf) in book.items():
             if stf != tf:
@@ -501,7 +522,11 @@ def main():
                     px = float(o.get("filled_avg_price") or bar["c"])
                     pnl = (px - pos["entry"]) * pos["qty"]
                     risk = (pos["entry"] - pos["initial_stop"]) * pos["qty"]
+                    if name.startswith("Practice"):
+                        st.setdefault("practice_pnl", {})
+                        st["practice_pnl"][today] = round(st["practice_pnl"].get(today, 0.0) + pnl, 2)
                     t = dict(strategy=name, symbol=sym, side="Long", entry=pos["entry"], exit=px, qty=pos["qty"],
+                             sleeve="practice" if name.startswith("Practice") else "proven",
                              opened=pos["opened"], closed=log["run"], pnl=round(pnl, 2),
                              r=round(pnl / risk, 2) if risk > 0 else None, exit_reason=reason,
                              why_in=pos["why"], why_out=why, order=o.get("id"), logged=False)
@@ -521,8 +546,13 @@ def main():
                 if sum(1 for k in st["positions"] if k.startswith("Memes")) >= MEME_MAX_OPEN:
                     log["events"].append(f"SKIPPED entry {key}: 3 meme trades already open")
                     continue
+            if enter and book is PRACTICE_STRATEGIES:
+                p_use = sum(p["qty"] * p["entry"] for k, p in st["positions"].items() if k.startswith("Practice"))
+                if p_use + PRACTICE_SIZE > PRACTICE_BUDGET or st.get("practice_pnl", {}).get(today, 0.0) <= PRACTICE_DAY_STOP:
+                    log["events"].append(f"SKIPPED entry {key}: practice sleeve full or hit its daily stop")
+                    continue
             if enter and not killed:
-                size = MEME_SIZE if book is MEME_STRATEGIES else TRADE_SIZE  # fixed $ per trade (user, 2026-12-09)
+                size = MEME_SIZE if book is MEME_STRATEGIES else PRACTICE_SIZE if book is PRACTICE_STRATEGIES else TRADE_SIZE
                 qty = size / bar["c"]
                 in_use = sum(p["qty"] * p["entry"] for p in st["positions"].values())
                 qty = min(qty, max(0.0, equity - in_use) / bar["c"])  # no borrowing: only cash the $1,000 has free
