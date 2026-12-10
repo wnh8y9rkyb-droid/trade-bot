@@ -49,6 +49,10 @@ tr.sel td{background:#1c1910}
 tbody tr{cursor:pointer}
 .w{color:var(--win)}.l{color:var(--loss)}
 .why{white-space:normal;color:var(--mute);font-size:13px;min-width:220px}
+.openline{margin-top:10px;padding:10px 14px;border:1px solid var(--line);border-radius:10px;color:var(--mute);font-size:14px}
+.openline.on{border-color:var(--gold);color:var(--gold);background:#17130a}
+.opn{color:var(--gold);font-weight:600}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);max-width:calc(100% - 32px);background:var(--gold);color:#16120a;font-weight:600;padding:12px 18px;border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.5);z-index:9}
 .empty{color:var(--mute);padding:14px 0}
 .err{color:var(--loss);font-size:13px;margin-top:6px}
 footer{margin-top:28px;color:var(--mute);font-size:13px}
@@ -75,9 +79,12 @@ footer{margin-top:28px;color:var(--mute);font-size:13px}
   <span><i style="background:var(--gold)"></i>Bet on up (yes)</span>
   <span><i style="background:#d8d2c4"></i>Bet on down (no)</span>
   <span><i style="background:transparent;border-top:2px dashed var(--gold)"></i>Price to beat (window open)</span>
+  <span>"open" = bought, window still running</span>
   <span>W / L marker = how the window settled</span>
 </div>
 <div class="err" id="err"></div>
+<div class="openline" id="openline"></div>
+<div class="toast" id="toast" role="status" hidden></div>
 
 <h2 id="coinhead">Bitcoin bets</h2>
 <div class="cards" id="coincards"></div>
@@ -95,7 +102,8 @@ footer{margin-top:28px;color:var(--mute);font-size:13px}
 <script src="lightweight-charts.js"></script>
 <script>
 {
-const REPO = "https://raw.githubusercontent.com/wnh8y9rkyb-droid/trade-bot/main/state/kalshi/";
+const RAW = "https://raw.githubusercontent.com/wnh8y9rkyb-droid/trade-bot/";
+const API = "https://api.github.com/repos/wnh8y9rkyb-droid/trade-bot/commits/main";
 const COINS = {BTC:{sym:"BTCUSDT",name:"Bitcoin",series:"KXBTC15M",dp:0},ETH:{sym:"ETHUSDT",name:"Ethereum",series:"KXETH15M",dp:2},SOL:{sym:"SOLUSDT",name:"Solana",series:"KXSOL15M",dp:2}};
 const HOSTS = ["https://data-api.binance.vision","https://api.binance.us"];
 const WSS = ["wss://data-stream.binance.vision/ws/","wss://stream.binance.us:9443/ws/"];
@@ -106,7 +114,7 @@ const money = v => (v < 0 ? "-$" : "+$") + Math.abs(v).toFixed(2);
 const css = getComputedStyle(document.documentElement);
 const C = k => css.getPropertyValue(k).trim();
 
-let coin = "BTC", bets = [], summary = null, candles = [], ws = null, wsHost = 0, poll = null, hostIx = 0, selTicker = null;
+let coin = "BTC", bets = [], openBets = [], sha = "main", etag = "", seenOpen = null, summary = null, candles = [], ws = null, wsHost = 0, poll = null, hostIx = 0, selTicker = null;
 try { const s = localStorage.getItem("kbc-coin"); if (COINS[s]) coin = s; } catch (e) {}
 
 const chart = LightweightCharts.createChart($("chart"), {
@@ -127,28 +135,50 @@ const entryMin = b => { const m = /bought min (\d+)|in min (\d+)/.exec(b.why || 
 const openTs = b => Math.floor(Date.parse(b.open) / 1000);
 const localHM = ts => new Date(ts * 1000).toLocaleTimeString([], {hour: "numeric", minute: "2-digit"});
 
-async function loadBets() {
+const jsonl = t => t.split("\n").filter(Boolean).map(l => { try { return JSON.parse(l); } catch (e) { return null; } }).filter(Boolean);
+async function latestSha() {   // the newest bot commit; files at a commit are never stale (304s are free)
   try {
-    const t = Date.now();
-    const [bj, sj] = await Promise.all([
-      fetch(REPO + "bets.jsonl?t=" + t).then(r => r.ok ? r.text() : Promise.reject(r.status)),
-      fetch(REPO + "summary.json?t=" + t).then(r => r.ok ? r.json() : null).catch(() => null)
+    const r = await fetch(API, {headers: etag ? {"If-None-Match": etag} : {}});
+    if (r.status === 304) return false;
+    if (!r.ok) return true;
+    etag = r.headers.get("ETag") || "";
+    const j = await r.json(); if (j.sha === sha) return false; sha = j.sha; return true;
+  } catch (e) { return true; }
+}
+async function loadBets(force) {
+  if (!(await latestSha()) && !force) return;
+  try {
+    const base = RAW + sha + "/state/kalshi/", q = sha === "main" ? "?t=" + Date.now() : "";
+    const [bj, sj, oj] = await Promise.all([
+      fetch(base + "bets.jsonl" + q).then(r => r.ok ? r.text() : Promise.reject(r.status)),
+      fetch(base + "summary.json" + q).then(r => r.ok ? r.json() : null).catch(() => null),
+      fetch(base + "open.jsonl" + q).then(r => r.ok ? r.text() : "").catch(() => "")
     ]);
-    bets = bj.split("\n").filter(Boolean).map(l => { try { return JSON.parse(l); } catch (e) { return null; } }).filter(Boolean);
-    summary = sj;
-    renderTables(); drawBets();
+    bets = jsonl(bj); summary = sj;
+    const done = new Set(bets.map(b => b.ticker + b.strategy));
+    openBets = jsonl(oj).filter(b => !done.has(b.ticker + b.strategy) && openTs(b) + 900 > Date.now() / 1000 - 3600);
+    const ids = openBets.map(b => b.ticker + b.strategy);
+    if (seenOpen) { const fresh = openBets.filter(b => !seenOpen.has(b.ticker + b.strategy)); if (fresh.length) flash(fresh); }
+    seenOpen = new Set(ids);
+    $("err").textContent = ""; renderTables(); drawBets();
   } catch (e) { $("err").textContent = "Couldn't load the bot's bets from GitHub (" + e + "). Will retry."; }
+}
+function flash(fresh) {
+  const b = fresh[fresh.length - 1], el = $("toast");
+  el.textContent = "Bot just bought " + (b.side === "yes" ? "UP" : "DOWN") + " on " + coinOf(b) + " at " + Math.round(b.price * 100) + "¢ (" + stratName(b.strategy) + ")";
+  el.hidden = false; clearTimeout(flash.t); flash.t = setTimeout(() => el.hidden = true, 20000);
+  if (coinOf(b) !== coin) setCoin(coinOf(b));
 }
 
 function drawBets() {
   strikeLines.forEach(s => chart.removeSeries(s)); strikeLines = [];
   if (!candles.length) return;
   const byT = new Map(candles.map(c => [c.t, c]));
-  const first = candles[0].t, mine = bets.filter(b => coinOf(b) === coin);
+  const first = candles[0].t, mine = bets.concat(openBets).filter(b => coinOf(b) === coin);
   const marks = [], groups = new Map(), drawn = new Set();
   for (const b of mine) {   // several strategies can bet the same window: one marker per window and side
     const o = openTs(b); if (o < first) continue;
-    const key = o + b.side + entryMin(b);
+    const key = o + b.side + entryMin(b) + (b.won === undefined ? "o" : "");
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key).push(b);
   }
@@ -157,8 +187,8 @@ function drawBets() {
     const et = o + (entryMin(b) - 1) * 60, st = o + 14 * 60, pnl = g.reduce((s, x) => s + (x.pnl || 0), 0);
     const sel = g.some(x => selTicker === x.ticker + x.strategy), n = g.length > 1 ? " x" + g.length : "";
     marks.push({time: et + TZ, position: up ? "belowBar" : "aboveBar", color: col, shape: up ? "arrowUp" : "arrowDown",
-      text: (up ? "UP " : "DOWN ") + Math.round(b.price * 100) + "¢" + n, size: sel ? 2 : 1});
-    if (byT.has(st)) marks.push({time: st + TZ, position: up ? "aboveBar" : "belowBar", color: b.won ? C("--win") : C("--loss"), shape: "circle", text: (b.won ? "W " : "L ") + money(pnl)});
+      text: (up ? "UP " : "DOWN ") + Math.round(b.price * 100) + "¢" + n + (b.won === undefined ? " · open" : ""), size: sel || b.won === undefined ? 2 : 1});
+    if (b.won !== undefined && byT.has(st)) marks.push({time: st + TZ, position: up ? "aboveBar" : "belowBar", color: b.won ? C("--win") : C("--loss"), shape: "circle", text: (b.won ? "W " : "L ") + money(pnl)});
     const oc = byT.get(o);
     if (oc && !drawn.has(o)) {
       drawn.add(o);
@@ -172,7 +202,7 @@ function drawBets() {
 }
 
 function renderTables() {
-  const mine = bets.filter(b => coinOf(b) === coin).slice().reverse();
+  const mine = bets.filter(b => coinOf(b) === coin).slice().reverse(), opn = openBets.filter(b => coinOf(b) === coin);
   $("coinhead").textContent = COINS[coin].name + " bets";
   const pnl = mine.reduce((s, b) => s + (b.pnl || 0), 0), wins = mine.filter(b => b.won).length;
   const active = summary ? Object.entries(summary.strategies || {}).filter(([k, v]) => coinOf({strategy: k}) === coin && !v.retired).map(([k]) => stratName(k)) : [];
@@ -182,15 +212,18 @@ function renderTables() {
     ["P&L on " + COINS[coin].name, mine.length ? money(pnl) : "$0.00", pnl > 0 ? "w" : pnl < 0 ? "l" : ""],
     ["Trading it now", active.length ? active.join(", ") : "no strategy"]
   ].map(([k, v, c]) => `<div class="card"><div class="k">${esc(k)}</div><div class="v ${c || ""}">${esc(v)}</div></div>`).join("");
-  $("bets").tBodies[0].innerHTML = mine.length ? mine.map(b => {
+  const allOpen = openBets.length ? "Open now: " + openBets.map(b => (b.side === "yes" ? "UP " : "DOWN ") + coinOf(b) + " at " + Math.round(b.price * 100) + "¢, window ends " + localHM(openTs(b) + 900)).join(" · ") : "No open bets right now. New buy-ins appear here and on the chart within a few minutes.";
+  $("openline").textContent = allOpen; $("openline").className = openBets.length ? "openline on" : "openline";
+  const rows = opn.concat(mine);
+  $("bets").tBodies[0].innerHTML = rows.length ? rows.map(b => {
     const o = openTs(b), id = esc(b.ticker + b.strategy);
-    return `<tr data-id="${id}" data-t="${o}" class="${selTicker === b.ticker + b.strategy ? "sel" : ""}"><td>${esc(new Date(o * 1000).toLocaleDateString([], {month: "short", day: "numeric"}) + " " + localHM(o) + "–" + localHM(o + 900))}</td><td>${esc(stratName(b.strategy))}</td><td>${b.side === "yes" ? "Up" : "Down"}</td><td class="r">${esc(Math.round(b.price * 100))}¢</td><td class="r">$${esc((+b.cost).toFixed(2))}</td><td class="${b.won ? "w" : "l"}">${b.won ? "Won" : "Lost"}</td><td class="r ${b.pnl >= 0 ? "w" : "l"}">${esc(money(b.pnl))}</td><td class="why">${esc(b.why)}</td></tr>`;
+    return `<tr data-id="${id}" data-t="${o}" class="${selTicker === b.ticker + b.strategy ? "sel" : ""}"><td>${esc(new Date(o * 1000).toLocaleDateString([], {month: "short", day: "numeric"}) + " " + localHM(o) + "–" + localHM(o + 900))}</td><td>${esc(stratName(b.strategy))}</td><td>${b.side === "yes" ? "Up" : "Down"}</td><td class="r">${esc(Math.round(b.price * 100))}¢</td><td class="r">$${esc((+b.cost).toFixed(2))}</td>${b.won === undefined ? '<td class="opn">Open</td><td class="r">…</td>' : `<td class="${b.won ? "w" : "l"}">${b.won ? "Won" : "Lost"}</td><td class="r ${b.pnl >= 0 ? "w" : "l"}">${esc(money(b.pnl))}</td>`}<td class="why">${esc(b.why)}</td></tr>`;
   }).join("") : `<tr><td colspan="8" class="empty">No bets on ${esc(COINS[coin].name)} yet.</td></tr>`;
   const st = summary && summary.strategies ? Object.entries(summary.strategies) : [];
   $("strats").tBodies[0].innerHTML = st.length ? st.map(([k, v]) => `<tr data-c="${coinOf({strategy: k})}"><td>${esc(stratName(k))}</td><td>${esc(coinOf({strategy: k}))}</td><td>${v.retired ? '<span class="tag">retired</span>' : '<span class="tag act">trading</span>'}</td><td class="r">${esc(v.bets)}</td><td class="r">${esc(v.win_pct)}%</td><td class="r">${esc(v.breakeven_pct)}%</td><td class="r ${v.pnl >= 0 ? "w" : "l"}">${esc(money(v.pnl))}</td><td class="r">$${esc((+v.balance).toFixed(2))}</td></tr>`).join("")
     + (summary.pnl != null ? `<tr><td><b>All strategies</b></td><td></td><td></td><td class="r">${esc(summary.bets)}</td><td class="r">${esc(summary.win_pct)}%</td><td class="r">${esc(summary.breakeven_pct)}%</td><td class="r ${summary.pnl >= 0 ? "w" : "l"}"><b>${esc(money(summary.pnl))}</b></td><td class="r">$${esc((+summary.balance).toFixed(2))}</td></tr>` : "")
     : `<tr><td colspan="8" class="empty">Summary not available yet.</td></tr>`;
-  if (summary && summary.updated) $("foot").textContent = "Paper money only. Bot last ran " + new Date(summary.updated).toLocaleString([], {month: "short", day: "numeric", hour: "numeric", minute: "2-digit"}) + "; bets show up once their window settles. Candles from Binance; Kalshi settles on its own price index, so the price-to-beat line is close but not exact.";
+  if (summary && summary.updated) $("foot").textContent = "Paper money only. Bot last ran " + new Date(summary.updated).toLocaleString([], {month: "short", day: "numeric", hour: "numeric", minute: "2-digit"}) + "; buy-ins show up within a few minutes of the bot placing them. Candles from Binance; Kalshi settles on its own price index, so the price-to-beat line is close but not exact.";
 }
 
 $("bets").addEventListener("click", e => {
@@ -272,11 +305,11 @@ async function setCoin(c) {
   connect();
 }
 document.querySelectorAll(".tabs button").forEach(b => b.addEventListener("click", () => setCoin(b.dataset.c)));
-document.addEventListener("visibilitychange", () => { if (!document.hidden) { loadCandles(false); loadBets(); } });
+document.addEventListener("visibilitychange", () => { if (!document.hidden) { loadCandles(false); loadBets(false); } });
 
 setCoin(coin);
-loadBets();
-setInterval(loadBets, 60000);
+loadBets(true);
+setInterval(() => loadBets(false), 30000);
 }
 </script>
 </body>
