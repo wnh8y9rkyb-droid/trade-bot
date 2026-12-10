@@ -1,9 +1,8 @@
-name: Paper bot (hourly)
+name: Paper bot (every 20 min)
 
 on:
   schedule:
-    - cron: "43 * * * *"   # every hour at :43 UTC
-    - cron: "13 * * * *"   # backup: GitHub sometimes drops scheduled runs; the bot skips bars it already handled
+    - cron: "3,23,43 * * * *"   # every 20 min: as fast as the 2,000 free private-repo minutes allow (~72 runs/day)
   workflow_dispatch: {}     # "Run workflow" button for a manual run
 
 permissions:
