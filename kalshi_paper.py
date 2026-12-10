@@ -351,7 +351,7 @@ def plans_for(series):
     if series in CV_COINS:
         p.append((f"{series}:chart_value_3coin", lambda m, q, b: chart_value(m, q, b, CV_3C)))
         p.append(("ALL:CVL", lambda m, q, b: chart_value(m, q, b, CV_LS)))   # CVL: one shared $100 across BTC/ETH/SOL
-        p.append(("ALL:CVL_3x", lambda m, q, b: chart_value(m, q, b, CV_LS3)))   # wider-band CVL, its own shared $100
+        p.append(("ALL:CVLX3", lambda m, q, b: chart_value(m, q, b, CV_LS3)))   # wider-band CVL, its own shared $100
     if series == "KXBTC15M":
         p += [(f"{series}:chart_value", lambda m, q, b: chart_value(m, q, b, CV)),
               (f"{series}:chart_value_hf", lambda m, q, b: chart_value(m, q, b, CV_HF))]
@@ -419,6 +419,12 @@ def main(state_dir):
         for f in ("markets.jsonl", "bets.jsonl"):
             if os.path.exists(os.path.join(d, f)):   # keep old logs, start the totals fresh
                 os.replace(os.path.join(d, f), os.path.join(d, f.replace(".jsonl", f"_old_v{st.get('v', 1)}.jsonl")))
+    if "ALL:CVL_3x" in st.get("stats", {}):   # renamed CVL_3x -> CVLX3 (user's name), keep history
+        st["stats"]["ALL:CVLX3"] = st["stats"].pop("ALL:CVL_3x")
+        bp0 = os.path.join(d, "bets.jsonl")
+        if os.path.exists(bp0):
+            txt = open(bp0).read().replace('"strategy": "ALL:CVL_3x"', '"strategy": "ALL:CVLX3"')
+            open(bp0, "w").write(txt)
     now = int(time.time())
     notes = []
     feeds = {}
