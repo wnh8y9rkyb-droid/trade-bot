@@ -74,16 +74,37 @@ def settled_markets(series, since, until):
     return out
 
 
+def px(obj, key):
+    """Price from a candle side: dollars string (new API) or cents (old API)."""
+    obj = obj or {}
+    for k in (key + "_dollars", "close_dollars"):
+        v = num(obj.get(k))
+        if v is not None:
+            return v
+    for k in (key, "close"):
+        v = num(obj.get(k))
+        if v is not None:
+            return v / 100
+    return None
+
+
+DEBUG = {}
+
+
 def open_quote(series, m):
-    """Worst Yes-ask and worst No-ask during the window's first minute (real Kalshi quotes)."""
+    """Worst Yes-ask and worst No-ask in the window's first minute with a quote (real Kalshi quotes)."""
     o = ts(m["open_time"])
     d = get(f"/series/{series}/markets/{m['ticker']}/candlesticks",
-            {"start_ts": o, "end_ts": o + 120, "period_interval": 1})
-    for c in d.get("candlesticks", []):
-        if c.get("end_period_ts", 0) <= o:
+            {"start_ts": o, "end_ts": o + 300, "period_interval": 1})
+    if not DEBUG:
+        DEBUG.update({"ticker": m["ticker"], "raw": d})
+    for c in sorted(d.get("candlesticks", []), key=lambda c: c.get("end_period_ts", 0)):
+        if c.get("end_period_ts", 0) <= o or c.get("end_period_ts", 0) > o + 180:
             continue
-        ya = num((c.get("yes_ask") or {}).get("high_dollars"))
-        yb = num((c.get("yes_bid") or {}).get("low_dollars"))
+        ya = px(c.get("yes_ask"), "high")
+        yb = px(c.get("yes_bid"), "low")
+        if ya is None or yb is None or not (0 < ya < 1) or not (0 < yb < 1):
+            continue
         if ya is None or yb is None or not (0 < ya < 1) or not (0 < yb < 1):
             return None
         return {"yes_ask": ya, "no_ask": round(1 - yb, 4), "spread": round(ya - yb, 4)}
@@ -99,7 +120,12 @@ def main(state_dir):
     d = os.path.join(state_dir, "kalshi")
     os.makedirs(d, exist_ok=True)
     sp = os.path.join(d, "state.json")
-    st = json.load(open(sp)) if os.path.exists(sp) else {"series": {}, "stats": {}}
+    st = json.load(open(sp)) if os.path.exists(sp) else {}
+    if st.get("v") != 2:   # v1 had a quote-parsing bug: start fresh
+        st = {"v": 2, "series": {}, "stats": {}}
+        for f in ("markets.jsonl", "bets.jsonl"):
+            if os.path.exists(os.path.join(d, f)):
+                os.remove(os.path.join(d, f))
     now = int(time.time())
     notes = []
     for series in SERIES:
@@ -155,6 +181,8 @@ def main(state_dir):
             time.sleep(0.12)
         notes.append(f"{series}: {len(mkts)} windows")
     json.dump(st, open(sp, "w"), indent=1)
+    if DEBUG:
+        json.dump(DEBUG, open(os.path.join(d, "debug_candles.json"), "w"), indent=1)
     # summary for the phone widget
     strat = {}
     for k, a in st["stats"].items():
