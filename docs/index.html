@@ -173,7 +173,8 @@ let strikeLines = [];
 
 // ---- bets ----
 const coinOf = b => { const t = (b.ticker || b.strategy || ""); return t.startsWith("KXETH") ? "ETH" : t.startsWith("KXSOL") ? "SOL" : t.startsWith("KXBTC") ? "BTC" : "ALL"; };
-const stratName = s => String(s || "").split(":")[1] || s;
+const RENAME = {"J300 2%": "J330"};   // the user's names
+const stratName = s => { const n = String(s || "").split(":")[1] || s; return RENAME[n] || n; };
 const entryMin = b => { const m = /bought min (\d+)|in min (\d+)/.exec(b.why || ""); return m ? +(m[1] || m[2]) : 1; };
 const openTs = b => Math.floor(Date.parse(b.open) / 1000);
 const localHM = ts => new Date(ts * 1000).toLocaleTimeString([], {hour: "numeric", minute: "2-digit"});
