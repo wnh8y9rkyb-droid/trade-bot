@@ -67,6 +67,8 @@ svg text{font:12px "Inter Tight",sans-serif;fill:var(--mute)}
 .mk .v{font-size:20px}.mk .who{font-size:12px;color:var(--gold);margin-top:4px}
 .bar{height:4px;background:var(--line);border-radius:2px;margin-top:8px;overflow:hidden}.bar i{display:block;height:100%;background:var(--gold)}
 #allstats td:first-child{color:var(--mute)}
+#allstats th,#allstats td{white-space:normal}
+html,body{overflow-x:clip}
 @media(max-width:600px){#allstats th,#allstats td{white-space:normal;padding:6px 4px}#allstats td:first-child{width:34%}}
 .empty{color:var(--mute);padding:14px 0}
 .err{color:var(--loss);font-size:13px;margin-top:6px}
@@ -83,9 +85,7 @@ footer{margin-top:28px;color:var(--mute);font-size:13px}
   </div>
 </header>
 <div class="bots" id="bots">
-  <div class="bot"><div class="bn">CVL</div><div class="bv">…</div></div>
-  <div class="bot"><div class="bn">CVLX3</div><div class="bv">…</div></div>
-  <div class="bot"><div class="bn">Trade bot</div><div class="bv">…</div></div>
+  <div class="bot"><div class="bn">Loading…</div><div class="bv">…</div></div>
 </div>
 
 <h2>Markets they're trading right now</h2>
@@ -93,12 +93,12 @@ footer{margin-top:28px;color:var(--mute);font-size:13px}
 <div class="sub" id="watch" style="margin-top:8px"></div>
 
 <h2>Every stat</h2>
-<div class="scroll"><table id="allstats"><thead><tr><th>Stat</th><th class="r">CVL</th><th class="r">CVLX3</th><th class="r">Trade bot</th></tr></thead><tbody></tbody></table></div>
+<div class="scroll"><table id="allstats"><thead><tr><th>Stat</th><th class="r">Trade bot</th></tr></thead><tbody></tbody></table></div>
 
 <header style="margin-top:28px">
   <div>
     <h2 style="margin:0">Kalshi bets, live</h2>
-    <div class="sub">1-minute candles, with every CVL and CVLX3 bet on the 15-minute up/down markets</div>
+    <div class="sub">1-minute candles, with every Kalshi strategy's bets on the 15-minute up/down markets</div>
   </div>
   <div class="px"><b id="price">…</b><span id="chg">loading candles</span></div>
 </header>
@@ -282,6 +282,13 @@ $("strats").addEventListener("click", e => { const tr = e.target.closest("tr[dat
 
 // ---- overview + trade bot ----
 const KBANK = 100, TBANK = 1000;
+const kStrats = () => {   // every Kalshi strategy that is trading now, straight from the bot's summary
+  const st = (summary && summary.strategies) || {};
+  const ks = Object.keys(st).filter(k => !st[k].retired);
+  for (const b of bets) if (!ks.includes(b.strategy) && !(st[b.strategy] || {}).retired) ks.push(b.strategy);
+  return ks.length ? ks : ["ALL:CVL", "ALL:CVLX3"];
+};
+const kBank = k => { const s = summary && summary.strategies && summary.strategies[k]; return s && s.bankroll ? +s.bankroll : KBANK; };
 function curve(svg, pts, base, opts) {   // pts: [[ts, value]], drawn at real pixel size
   const draw = () => {
     const W = svg.clientWidth, H = svg.clientHeight; if (!W || !H) return;
@@ -310,14 +317,14 @@ function botCard(name, sub, bal, base, line, pts) {
 }
 function renderOverview() {
   const cards = [], curves = {};
-  for (const k of ["ALL:CVL", "ALL:CVLX3"]) {
+  for (const k of kStrats()) { const KB = kBank(k);
     const name = stratName(k), mine = bets.filter(b => b.strategy === k).sort((a, b) => openTs(a) - openTs(b));
     const s = summary && summary.strategies && summary.strategies[k];
-    const pnl = mine.reduce((t, b) => t + (b.pnl || 0), 0), bal = s ? +s.balance : KBANK + pnl, wins = mine.filter(b => b.won).length;
+    const pnl = mine.reduce((t, b) => t + (b.pnl || 0), 0), bal = s ? +s.balance : KB + pnl, wins = mine.filter(b => b.won).length;
     const op = openBets.filter(b => b.strategy === k).length;
     const line = (mine.length ? `${mine.length} bet${mine.length > 1 ? "s" : ""}, ${wins} won (${Math.round(wins / mine.length * 100)}%)` : "No bets yet") + (op ? `, ${op} open now` : "") + (s && s.breakeven_pct ? `. Needs ${s.breakeven_pct}% wins to break even` : "");
-    let run = KBANK; const pts = mine.length ? [[openTs(mine[0]), KBANK]].concat(mine.map(b => [openTs(b) + 900, run += b.pnl || 0])) : [];
-    cards.push(botCard(name, "Kalshi, BTC ETH SOL", bal, KBANK, line, pts)); curves[name] = [pts, KBANK, "Waiting for its first bet"];
+    let run = KB; const pts = mine.length ? [[openTs(mine[0]), KB]].concat(mine.map(b => [openTs(b) + 900, run += b.pnl || 0])) : [];
+    cards.push(botCard(name, "Kalshi, BTC ETH SOL", bal, KB, line, pts)); curves[name] = [pts, KB, "Waiting for its first bet"];
   }
   const st = tb.st || {}, since = st.switched_at || "";
   const runs = tb.runs.filter(r => r.run >= since && r.equity < 50000);
@@ -364,11 +371,11 @@ function statCol(list, bal, base, extra) {   // list: [{pnl, won, cost, t}] olde
 }
 function renderStats(runs, trades, pos, st) {
   const cols = [];
-  for (const k of ["ALL:CVL", "ALL:CVLX3"]) {
+  for (const k of kStrats()) { const KB = kBank(k);
     const mine = bets.filter(b => b.strategy === k).sort((a, b) => openTs(a) - openTs(b)), s = (summary && summary.strategies && summary.strategies[k]) || {};
-    const bal = s.balance != null ? +s.balance : KBANK + mine.reduce((t, b) => t + (b.pnl || 0), 0);
+    const bal = s.balance != null ? +s.balance : KB + mine.reduce((t, b) => t + (b.pnl || 0), 0);
     const avgP = mine.length ? Math.round(mine.reduce((t, b) => t + b.price, 0) / mine.length * 100) + "¢" : "–";
-    cols.push(statCol(mine.map(b => ({pnl: b.pnl || 0, won: !!b.won, cost: b.cost, t: openTs(b) + 900})), bal, KBANK, {
+    cols.push(statCol(mine.map(b => ({pnl: b.pnl || 0, won: !!b.won, cost: b.cost, t: openTs(b) + 900})), bal, KB, {
       "Break-even win %": s.breakeven_pct != null ? s.breakeven_pct + "%" : "–", "Average price paid": avgP,
       "Average payout": mine.length ? (mine.reduce((t, b) => t + 1 / b.price, 0) / mine.length).toFixed(2) + "x" : "–",
       "Up / down bets": mine.length ? mine.filter(b => b.side === "yes").length + " / " + mine.filter(b => b.side !== "yes").length : "–",
@@ -385,8 +392,10 @@ function renderStats(runs, trades, pos, st) {
     "Days green": "–", "Weeks green": "–", "Open now": String(pos.length), "Status": runs.length && runs[runs.length - 1].kill_switch ? "Kill switch on" : "Trading",
     "Peak value": "$" + peak.toFixed(2), "Worst drop from peak": money(dd), "Bot runs since restart": String(runs.length),
     "Markets": "Crypto 24/7, stocks in market hours"}));
-  const keys = Object.keys(cols[2]).filter(k => k !== "Started with").concat(["Started with"]);
-  $("allstats").tBodies[0].innerHTML = keys.map(k => `<tr><td>${esc(k)}</td>${cols.map(c => { const v = c[k] ?? "–"; const cl = /^[+-]\$/.test(v) ? (v[0] === "+" ? "w" : "l") : ""; return `<td class="r ${cl}">${esc(v)}</td>`; }).join("")}</tr>`).join("");
+  const names = kStrats().map(stratName).concat(["Trade bot"]);
+  $("allstats").tHead.rows[0].innerHTML = "<th>Stat</th>" + names.map(n => `<th class="r">${esc(n)}</th>`).join("");
+  const keys = Object.keys(cols[cols.length - 1]).filter(k => k !== "Started with").concat(["Started with"]);
+  $("allstats").tBodies[0].innerHTML = keys.map(k => `<tr><td>${esc(k)}</td>${cols.map(c => { const v = c[k] ?? "–"; const cl = /^[+-]\$/.test(v) && !/^\+\$0\.00$/.test(v) ? (v[0] === "+" ? "w" : "l") : ""; return `<td class="r ${cl}">${esc(v)}</td>`; }).join("")}</tr>`).join("");
   // trade bot by strategy
   const by = {}; for (const t of trades) { const o = by[t.strategy] = by[t.strategy] || {n: 0, w: 0, p: 0, r: 0, g: t.sleeve === "practice" ? "Practice" : "Proven"}; o.n++; o.w += t.pnl > 0; o.p += t.pnl; o.r += t.r || 0; }
   for (const [k] of pos) { const n = k.split("|")[0]; by[n] = by[n] || {n: 0, w: 0, p: 0, r: 0, g: n.startsWith("Practice") ? "Practice" : "Proven"}; }
@@ -404,7 +413,7 @@ function renderMarkets() {
     return `<div class="card mk"><div class="k">Kalshi ${esc(c.series)}</div><div class="v">${esc(c.name)} up or down</div>
       <div class="k">Window ${esc(localHM(o))}–${esc(localHM(o + 900))}, ${Math.floor(left / 60)}m ${String(Math.floor(left % 60)).padStart(2, "0")}s left</div>
       <div class="bar"><i style="width:${((900 - left) / 9).toFixed(1)}%"></i></div>
-      <div class="who">${ob.length ? esc(ob.map(b => stratName(b.strategy) + " holds " + (b.side === "yes" ? "UP" : "DOWN") + " at " + Math.round(b.price * 100) + "¢").join(", ")) : "CVL and CVLX3 watching, no bet this window yet"}</div></div>`;
+      <div class="who">${ob.length ? esc(ob.map(b => stratName(b.strategy) + " holds " + (b.side === "yes" ? "UP" : "DOWN") + " at " + Math.round(b.price * 100) + "¢").join(", ")) : esc(kStrats().map(stratName).join(", ")) + " watching, no bet this window yet"}</div></div>`;
   });
   const alp = mk.pos.map(([k, p]) => { const [n, sym] = k.split("|"); return `<div class="card mk"><div class="k">Trade bot, ${n.startsWith("Practice") ? "practice" : "proven"}</div><div class="v">${esc(sym)} long</div>
     <div class="k">In at ${esc((+p.entry).toLocaleString(undefined, {maximumFractionDigits: 4}))}, stop ${esc((+p.stop).toLocaleString(undefined, {maximumFractionDigits: 4}))}</div><div class="who">${esc(n.replace(/^Practice: /, ""))}</div></div>`; });
