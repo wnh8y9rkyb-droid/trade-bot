@@ -277,6 +277,20 @@ CV_LS3 = dict(CV_3C, fill_min=0.10, fill_max=0.40)   # CVL_3x: wider fill band (
 # J300 (user, 2026-12-11): CVLX3 rules, $2 a bet, ONE bet per 15-min window across BTC/ETH/SOL (highest edge wins).
 # Lab (tradelab/cvlx3_fixes_2026-12-11): from $100 this survived (4.5% bust, +$374/61d); $12 stakes busted.
 CV_J = dict(CV_LS3, stake=2.0)
+# J300 2% (user, 2026-12-11): same signal, 1 bet per window, but the FIRST signal in the window (earliest fill minute,
+# ties -> biggest edge), as a live bot would see it; stake = 2% of its current balance, min $1.
+# Lab: tradelab/rival_j300_2026-12-11/VERDICT.md (+$584/61d, low $45, 2.1% bust vs J300 live-possible +$283, 7.2%).
+J2_KEY, J2_FRAC = "ALL:J300 2%", 0.02
+
+
+def j2_size(b, bal, result):
+    """Re-size a CV_J signal to 2% of balance (min $1). None if under 1 bet."""
+    n = int(max(1.0, J2_FRAC * bal) // b["price"])
+    if n < 1:
+        return None
+    cost = round(n * b["price"] + fee(n, b["price"]), 2)
+    won = result is not None and b["side"] == result
+    return dict(b, contracts=n, cost=cost, pnl=round((n if won else 0) - cost, 2))
 
 
 def chart_value(m, quotes, btc, cfg=None):
@@ -315,7 +329,7 @@ def chart_value(m, quotes, btc, cfg=None):
                 cost = round(n * buy + fee(n, buy), 2)
                 won = side == m["result"]
                 out.append(dict(side=side, price=buy, contracts=n, cost=cost, pnl=round((n if won else 0) - cost, 2),
-                            edge=round(pr - ask, 4),
+                            edge=round(pr - ask, 4), k=kk,
                             why=f"min {k}: chart says {side} worth {pr:.2f}, ask {ask:.2f}; bought min {kk} at {buy:.2f}, held to end"))
                 break
         if out and cfg.get("max_bets", 1) == 1:
@@ -444,6 +458,9 @@ def main(state_dir):
     st["stats"].setdefault("ALL:J300", {"bets": 0, "wins": 0, "pnl": 0.0, "cost": 0.0, "be_sum": 0.0})
     j_used = set(st.setdefault("j300_used", []))   # window open times J300 already bet (1 per window)
     j_best = {}   # open time -> best candidate across coins this run
+    st["stats"].setdefault(J2_KEY, {"bets": 0, "wins": 0, "pnl": 0.0, "cost": 0.0, "be_sum": 0.0})
+    j2_used = set(st.setdefault("j2_used", []))
+    j2_first = {}   # open time -> first signal across coins (earliest fill minute, then edge)
     for series in SERIES:
         btc = feeds.get(series, {})   # this coin's 1-minute chart
         s = st["series"].setdefault(series, {"last_close": 0, "results": [], "n": 0})
@@ -505,6 +522,11 @@ def main(state_dir):
                     c = j_best.get(m["open_time"])
                     if not c or b["edge"] > c["b"]["edge"]:
                         j_best[m["open_time"]] = {"b": b, "m": m, "series": series}
+            if "J300 2%" not in RETIRED and series in CV_COINS and quotes and btc and m["open_time"] not in j2_used:
+                for b in chart_value(m, quotes, btc, CV_J):
+                    c = j2_first.get(m["open_time"])
+                    if not c or (b["k"], -b["edge"]) < (c["b"]["k"], -c["b"]["edge"]):
+                        j2_first[m["open_time"]] = {"b": b, "m": m}
             if "my_method" not in RETIRED and mine and quotes and btc:
                 b = scalp(m, quotes, btc, st["model"])
                 if b and can_afford(st, f"{series}:my_method", b["cost"]):
@@ -557,10 +579,27 @@ def main(state_dir):
         a["cost"] = round(a["cost"] + b["cost"], 2); a["be_sum"] = round(a["be_sum"] + b["price"], 4)
         j_used.add(ot)
     st["j300_used"] = sorted(j_used)[-200:]
+    for ot in sorted(j2_first):   # J300 2%: first signal in the window, 2% of balance
+        m = j2_first[ot]["m"]
+        a = st["stats"][J2_KEY]
+        j2_used.add(ot)   # the window is used even if the bet is too small, like the lab
+        b = j2_size(j2_first[ot]["b"], BANKROLL + a["pnl"], m["result"])
+        if not b or not can_afford(st, J2_KEY, b["cost"]):
+            continue
+        won = b["pnl"] > 0
+        jl(os.path.join(d, "bets.jsonl"), {
+            "strategy": J2_KEY, "ticker": m["ticker"], "open": m["open_time"], "side": b["side"],
+            "price": b["price"], "contracts": b["contracts"], "fee": None, "cost": b["cost"],
+            "result": m["result"], "won": won, "pnl": b["pnl"],
+            "why": b["why"] + f" (first signal of 3 coins, 2% of ${BANKROLL + a['pnl']:.2f})"})
+        a["bets"] += 1; a["wins"] += won; a["pnl"] = round(a["pnl"] + b["pnl"], 2)
+        a["cost"] = round(a["cost"] + b["cost"], 2); a["be_sum"] = round(a["be_sum"] + b["price"], 4)
+    st["j2_used"] = sorted(j2_used)[-200:]
     notes.append(f"market statuses seen: {STATUS_SEEN}")
     # bets already triggered in windows that are still open (for the live page); overwritten every run
     open_rows = []
     j_open = {}
+    j2_open = {}
     for series in SERIES:
         btc = feeds.get(series, {})
         if not btc:
@@ -580,6 +619,11 @@ def main(state_dir):
                         c = j_open.get(m["open_time"])
                         if not c or b["edge"] > c[1]["edge"]:
                             j_open[m["open_time"]] = (m, b)
+                if "J300 2%" not in RETIRED and series in CV_COINS and m["open_time"] not in j2_used:
+                    for b in chart_value(mm, quotes, btc, CV_J):
+                        c = j2_open.get(m["open_time"])
+                        if not c or (b["k"], -b["edge"]) < (c[1]["k"], -c[1]["edge"]):
+                            j2_open[m["open_time"]] = (m, b)
                 for key, fn in plans_for(series):
                     for b in fn(mm, quotes, btc):
                         open_rows.append({"strategy": key, "ticker": m["ticker"], "open": m["open_time"],
@@ -593,6 +637,13 @@ def main(state_dir):
                           "side": b["side"], "price": b["price"], "contracts": b["contracts"],
                           "cost": b["cost"], "why": b["why"] + " (best of 3 coins)", "status": "open",
                           "placed_at": datetime.now(timezone.utc).isoformat(timespec="seconds")})
+    for m, b in j2_open.values():
+        b = j2_size(b, BANKROLL + st["stats"][J2_KEY]["pnl"], None)
+        if b:
+            open_rows.append({"strategy": J2_KEY, "ticker": m["ticker"], "open": m["open_time"],
+                              "side": b["side"], "price": b["price"], "contracts": b["contracts"],
+                              "cost": b["cost"], "why": b["why"] + " (first signal, 2% of balance)", "status": "open",
+                              "placed_at": datetime.now(timezone.utc).isoformat(timespec="seconds")})
     with open(os.path.join(d, "open.jsonl"), "w") as f:
         for r in open_rows:
             f.write(json.dumps(r) + "\n")
@@ -640,7 +691,7 @@ def main(state_dir):
     summary = {"updated": datetime.now(timezone.utc).isoformat(timespec="seconds"), "bankroll": BANKROLL * max(1, len(act)),
                "balance": round(BANKROLL * max(1, len(act)) + tot, 2), "pnl": tot, "bets": nb,
                "win_pct": round(100 * wins / max(1, nb), 1), "breakeven_pct": round(100 * be / max(1, nb), 1),
-               "active": sorted(set(act) | {"ALL:CVL", "ALL:CVLX3", "ALL:J300"}),
+               "active": sorted(set(act) | {"ALL:CVL", "ALL:CVLX3", "ALL:J300", J2_KEY}),
                "last_bet": last_bet, "bets_today_utc": bets_today, "pnl_today_utc": round(pnl_today, 2), "strategies": strat, "ticker": {k: "".join(v[-10:]) for k, v in recent.items()},
                "recent": "".join(recent.get("KXBTC15M:chart_value", []))[-12:],
                "model": st["model"], "notes": notes}
