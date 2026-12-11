@@ -53,10 +53,16 @@ a{color:var(--gold)}
 @keyframes scroll{to{transform:translateX(-100%)}}
 
 /* desks */
-.desks{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:34px 22px;margin-top:56px}
-.desk{position:relative;cursor:pointer;outline:none;padding-top:56px}
+.desks{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:34px 22px;margin-top:56px;align-items:end}
+.desk{position:relative;cursor:pointer;outline:none;display:flex;flex-direction:column;justify-content:flex-end}
 .desk:focus-visible .top{outline:2px solid var(--gold);outline-offset:4px}
-.bubble{position:absolute;top:0;left:8px;right:8px;background:var(--ink);color:#16120a;font-size:12.5px;line-height:1.3;padding:6px 9px;border-radius:8px;min-height:44px;display:flex;align-items:center;z-index:2}
+.bubble{position:relative;margin:0 8px 8px;background:var(--ink);color:#16120a;font-size:12.5px;line-height:1.3;padding:6px 9px;border-radius:8px;min-height:44px;display:flex;flex-direction:column;justify-content:center;z-index:2}
+.bubble .pat{display:block;margin-top:4px;padding-top:4px;border-top:1px solid rgba(22,18,10,.18);font-size:12px}
+.bubble .pat:empty{display:none}
+.bubble .pat b{font-weight:600}.bubble .pat em{font-style:normal;opacity:.7}
+.monitor .ptag{position:absolute;left:6px;bottom:3px;font:10px "Silkscreen",monospace;padding:1px 5px;border-radius:3px;background:rgba(10,9,7,.85)}
+.monitor .ptag:empty{display:none}
+.monitor .ptag.bull{color:var(--win)}.monitor .ptag.bear{color:var(--loss)}
 .bubble::after{content:"";position:absolute;left:50%;bottom:-7px;border:7px solid transparent;border-bottom:0;border-top-color:var(--ink);transform:translateX(-50%)}
 .state-won .bubble{background:var(--win)}.state-lost .bubble{background:#e8b3a8}.state-off .bubble{background:#3a352a;color:var(--mute)}
 .state-off .bubble::after{border-top-color:#3a352a}.state-won .bubble::after{border-top-color:var(--win)}.state-lost .bubble::after{border-top-color:#e8b3a8}
@@ -117,7 +123,7 @@ dialog button{font:600 14px "Inter Tight",sans-serif;min-height:40px;padding:0 1
   </div>
   <div class="desks" id="desks"></div>
 </div>
-<div class="foot" id="foot">Kalshi bots trade 15-minute up/down markets on BTC, ETH and SOL. The trade bot trades crypto and stocks on Alpaca. Monitors show live 1-minute candles from Binance; the dashed line marks when a bot bought in. Data refreshes every 30 seconds from the bot's GitHub repo.</div>
+<div class="foot" id="foot">Kalshi bots trade 15-minute up/down markets on BTC, ETH and SOL. The trade bot trades crypto and stocks on Alpaca. Monitors show live 1-minute candles from Binance; the dashed line marks when a bot bought in. When a classic candlestick pattern shows up in the last 5 finished candles, its name and meaning appear in the bubble and a green ▲ or red ▼ marks the candle. That is for learning only: the bots never use patterns, and our 2-year test found most of them are about a coin flip. Data refreshes every 30 seconds from the bot's GitHub repo.</div>
 </div>
 <dialog id="dlg"><div id="dbody"></div><form method="dialog"><button>Close</button></form></dialog>
 <script>
@@ -219,8 +225,8 @@ function render() {
   const desks = $("desks");
   if (desks.children.length !== bots.length || [...desks.children].some((d, i) => d.dataset.k !== bots[i].key)) {
     desks.innerHTML = bots.map((b, i) => `<div class="desk" tabindex="0" role="button" data-k="${esc(b.key)}" data-i="${i}" aria-label="${esc(b.name)} desk, open details">
-      <div class="bubble"></div>
-      <div class="monitor"><canvas></canvas><span class="sym"></span><span class="px"></span></div>
+      <div class="bubble"><span class="msg"></span><span class="pat"></span></div>
+      <div class="monitor"><canvas></canvas><span class="sym"></span><span class="px"></span><span class="ptag"></span></div>
       <div class="top"></div><div class="legs"><i></i><i></i></div><div class="bot">${sprite(b.shirt, b.i)}</div>
       <div class="plate"><div><div class="n">${esc(b.name)}</div><div class="k ln"></div></div><div><div class="v pl"></div><div class="k bl"></div></div></div>
     </div>`).join("");
@@ -228,7 +234,7 @@ function render() {
   [...desks.children].forEach((d, i) => {
     const b = bots[i];
     d.className = "desk state-" + b.state;
-    d.querySelector(".bubble").textContent = b.msg;
+    d.querySelector(".msg").textContent = b.msg;
     d.querySelector(".sym").textContent = b.label;
     d.querySelector(".ln").textContent = b.line;
     const pl = d.querySelector(".pl"); pl.textContent = money(b.pnl); pl.className = "v pl " + (b.pnl >= 0 ? "w" : "l");
@@ -246,6 +252,68 @@ function render() {
   const recentT = data.trades.slice(-4).reverse().map(t => `Trade bot ${t.symbol} ${money(t.pnl)}`);
   const s = data.summary;
   $("tick").textContent = (s ? `TODAY (UTC): ${s.bets_today_utc ?? 0} KALSHI BETS, ${money(s.pnl_today_utc ?? 0)}  ·  ` : "") + recent.concat(recentT).join("  ·  ");
+}
+
+// ---- candlestick patterns (display only, the bots don't use these) ----
+// Same 20 rules as the lab's patterns.py, checked on finished 1-minute candles.
+const COIN = "In our 2-year test this was about a coin flip.";
+const PAT = {
+  hammer: [+1, "Hammer", "sellers pushed price down, buyers pushed it back up. Can mark a bottom.", COIN],
+  inverted_hammer: [+1, "Inverted hammer", "buyers tried to push up after a drop. Can mark a bottom.", COIN],
+  hanging_man: [-1, "Hanging man", "a hammer shape after a rise. Buyers may be tiring.", "In our test price dipped a bit more often (53-55%)."],
+  shooting_star: [-1, "Shooting star", "price spiked up then got sold back down after a rise.", "In our test price dipped a bit more often (53-55%)."],
+  dragonfly_doji: [+1, "Dragonfly doji", "opened and closed at the top after a deep dip. Sellers lost grip.", COIN],
+  gravestone_doji: [-1, "Gravestone doji", "opened and closed at the bottom after a spike. Buyers lost grip.", COIN],
+  bullish_engulfing: [+1, "Bullish engulfing", "a green candle swallowed the red one before it.", COIN],
+  bearish_engulfing: [-1, "Bearish engulfing", "a red candle swallowed the green one before it.", COIN],
+  bullish_harami: [+1, "Bullish harami", "a small green candle inside a big red one. The drop may be slowing.", COIN],
+  bearish_harami: [-1, "Bearish harami", "a small red candle inside a big green one. The rise may be slowing.", COIN],
+  piercing_line: [+1, "Piercing line", "after a big red candle, a green one closed past its middle.", COIN],
+  dark_cloud_cover: [-1, "Dark cloud cover", "after a big green candle, a red one closed below its middle.", COIN],
+  morning_star: [+1, "Morning star", "big red, small pause, then strong green. A classic turn up.", COIN],
+  evening_star: [-1, "Evening star", "big green, small pause, then strong red. A classic turn down.", COIN],
+  three_white_soldiers: [+1, "Three white soldiers", "three strong green candles in a row.", "In our test price went the OTHER way 55-60% of the time."],
+  three_black_crows: [-1, "Three black crows", "three strong red candles in a row.", "In our test price went the OTHER way 55-60% of the time."],
+  bullish_marubozu: [+1, "Bullish marubozu", "a full green candle with no wicks. Buyers in control.", "In our test price went the OTHER way 55-60% of the time."],
+  bearish_marubozu: [-1, "Bearish marubozu", "a full red candle with no wicks. Sellers in control.", "In our test price went the OTHER way 55-60% of the time."],
+  tweezer_bottom: [+1, "Tweezer bottom", "two candles hit the same low. A floor may be holding.", COIN],
+  tweezer_top: [-1, "Tweezer top", "two candles hit the same high. A ceiling may be holding.", COIN]
+};
+function patternsAt(cs, i) {   // names of patterns that complete on candle i
+  if (i < 13) return [];
+  const k = j => cs[i - j], body = x => Math.abs(x.c - x.o), rng = x => x.h - x.l;
+  const c0 = k(0), c1 = k(1), c2 = k(2), r = rng(c0); if (!r) return [];
+  const b = body(c0), up = c0.h - Math.max(c0.o, c0.c), lo = Math.min(c0.o, c0.c) - c0.l, bull = c0.c > c0.o, bear = c0.c < c0.o;
+  const b1 = body(c1), b2 = body(c2), bull1 = c1.c > c1.o, bear1 = c1.c < c1.o;
+  let avg = 0; for (let j = 1; j <= 10; j++) avg += body(k(j)); avg /= 10;
+  const tr = n => k(n).c - k(n + 5).c, dn = (n = 1) => tr(n) < 0, upT = (n = 1) => tr(n) > 0;
+  const small = b <= .3 * r, ham = lo >= 2 * b && up <= .25 * r && b > 0 && small, inv = up >= 2 * b && lo <= .25 * r && b > 0 && small, doji = b <= .1 * r;
+  const star1 = b1 <= .3 * Math.abs(rng(c1)), tol = .05 * r, out = [];
+  const t = {
+    hammer: ham && dn(), inverted_hammer: inv && dn(), hanging_man: ham && upT(), shooting_star: inv && upT(),
+    dragonfly_doji: doji && up <= .1 * r && dn(), gravestone_doji: doji && lo <= .1 * r && upT(),
+    bullish_engulfing: bear1 && bull && c0.o <= c1.c && c0.c >= c1.o && b > b1 && dn(1),
+    bearish_engulfing: bull1 && bear && c0.o >= c1.c && c0.c <= c1.o && b > b1 && upT(1),
+    bullish_harami: bear1 && bull && b1 > avg && Math.max(c0.o, c0.c) < c1.o && Math.min(c0.o, c0.c) > c1.c && dn(1),
+    bearish_harami: bull1 && bear && b1 > avg && Math.max(c0.o, c0.c) < c1.c && Math.min(c0.o, c0.c) > c1.o && upT(1),
+    piercing_line: bear1 && b1 > avg && bull && c0.o < c1.c && c0.c > (c1.o + c1.c) / 2 && c0.c < c1.o && dn(1),
+    dark_cloud_cover: bull1 && b1 > avg && bear && c0.o > c1.c && c0.c < (c1.o + c1.c) / 2 && c0.c > c1.o && upT(1),
+    morning_star: c2.c < c2.o && b2 > avg && star1 && bull && c0.c > (c2.o + c2.c) / 2 && dn(2),
+    evening_star: c2.c > c2.o && b2 > avg && star1 && bear && c0.c < (c2.o + c2.c) / 2 && upT(2),
+    three_white_soldiers: bull && bull1 && c2.c > c2.o && c0.c > c1.c && c1.c > c2.c && b > .6 * r && b1 > .6 * rng(c1) && b2 > .6 * rng(c2),
+    three_black_crows: bear && bear1 && c2.c < c2.o && c0.c < c1.c && c1.c < c2.c && b > .6 * r && b1 > .6 * rng(c1) && b2 > .6 * rng(c2),
+    bullish_marubozu: bull && b >= .95 * r && b > avg, bearish_marubozu: bear && b >= .95 * r && b > avg,
+    tweezer_bottom: bear1 && bull && Math.abs(c0.l - c1.l) <= tol && dn(1), tweezer_top: bull1 && bear && Math.abs(c0.h - c1.h) <= tol && upT(1)
+  };
+  for (const n in t) if (t[n]) out.push(n);
+  return out;
+}
+function patternOf(cs) {   // newest pattern in the last 5 finished candles (the last candle is still forming)
+  for (let i = cs.length - 2; i >= Math.max(0, cs.length - 6); i--) {
+    const ps = patternsAt(cs, i); if (!ps.length) continue;
+    const [dir, name, what, test] = PAT[ps[0]]; return {i, dir, name, what, test};
+  }
+  return null;
 }
 
 // ---- monitors: live 1-minute candles ----
@@ -288,6 +356,15 @@ function draw(d, b) {
     g.beginPath(); g.moveTo(x, Y(c.h)); g.lineTo(x, Y(c.l)); g.stroke();
     const y1 = Y(Math.max(c.o, c.c)), y2 = Y(Math.min(c.o, c.c)); g.fillRect(x - cw * .35, y1, cw * .7, Math.max(1, y2 - y1));
   });
+  const pt = patternOf(cs), pel = d.querySelector(".pat"), tag = d.querySelector(".ptag");
+  if (pt) {
+    const x = pt.i * cw + cw / 2, c = cs[pt.i]; g.fillStyle = pt.dir > 0 ? "#6fc39a" : "#e0705f"; g.beginPath();
+    if (pt.dir > 0) { const y = Math.min(H - 1, Y(c.l) + 4); g.moveTo(x, y); g.lineTo(x - 4, y + 6); g.lineTo(x + 4, y + 6); }
+    else { const y = Math.max(T, Y(c.h) - 4); g.moveTo(x, y); g.lineTo(x - 4, y - 6); g.lineTo(x + 4, y - 6); }
+    g.fill();
+    pel.innerHTML = `<b>${esc(pt.name)} on ${esc(b.label.split(" ")[0])}</b>, ${pt.dir > 0 ? "bullish" : "bearish"} sign: ${esc(pt.what)} <em>${esc(pt.test)} For learning, not a signal.</em>`;
+    tag.textContent = (pt.dir > 0 ? "▲ " : "▼ ") + pt.name; tag.className = "ptag " + (pt.dir > 0 ? "bull" : "bear");
+  } else { pel.textContent = ""; tag.textContent = ""; }
   if (b.mark && b.mark >= cs[0].t) {
     const x = (b.mark - cs[0].t) / 60 * cw + cw / 2; g.strokeStyle = "#f2ede2"; g.setLineDash([3, 3]); g.beginPath(); g.moveTo(x, T); g.lineTo(x, H); g.stroke(); g.setLineDash([]);
   }
