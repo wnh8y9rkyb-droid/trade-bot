@@ -277,10 +277,10 @@ CV_LS3 = dict(CV_3C, fill_min=0.10, fill_max=0.40)   # CVL_3x: wider fill band (
 # J300 (user, 2026-12-11): CVLX3 rules, $2 a bet, ONE bet per 15-min window across BTC/ETH/SOL (highest edge wins).
 # Lab (tradelab/cvlx3_fixes_2026-12-11): from $100 this survived (4.5% bust, +$374/61d); $12 stakes busted.
 CV_J = dict(CV_LS3, stake=2.0)
-# J300 2% (user, 2026-12-11): same signal, 1 bet per window, but the FIRST signal in the window (earliest fill minute,
+# J330 (user's name; first called J300 2%, 2026-12-11): same signal, 1 bet per window, but the FIRST signal in the window (earliest fill minute,
 # ties -> biggest edge), as a live bot would see it; stake = 2% of its current balance, min $1.
 # Lab: tradelab/rival_j300_2026-12-11/VERDICT.md (+$584/61d, low $45, 2.1% bust vs J300 live-possible +$283, 7.2%).
-J2_KEY, J2_FRAC = "ALL:J300 2%", 0.02
+J2_KEY, J2_FRAC = "ALL:J330", 0.02   # was "ALL:J300 2%"; user renamed it J330
 
 
 def j2_size(b, bal, result):
@@ -438,6 +438,11 @@ def main(state_dir):
         for f in ("markets.jsonl", "bets.jsonl"):
             if os.path.exists(os.path.join(d, f)):   # keep old logs, start the totals fresh
                 os.replace(os.path.join(d, f), os.path.join(d, f.replace(".jsonl", f"_old_v{st.get('v', 1)}.jsonl")))
+    if "ALL:J300 2%" in st.get("stats", {}):   # renamed J300 2% -> J330 (user's name), keep history
+        st["stats"]["ALL:J330"] = st["stats"].pop("ALL:J300 2%")
+        bp1 = os.path.join(d, "bets.jsonl")
+        if os.path.exists(bp1):
+            open(bp1, "w").write(open(bp1).read().replace('"strategy": "ALL:J300 2%"', '"strategy": "ALL:J330"'))
     if "ALL:CVL_3x" in st.get("stats", {}):   # renamed CVL_3x -> CVLX3 (user's name), keep history
         st["stats"]["ALL:CVLX3"] = st["stats"].pop("ALL:CVL_3x")
         bp0 = os.path.join(d, "bets.jsonl")
@@ -522,7 +527,7 @@ def main(state_dir):
                     c = j_best.get(m["open_time"])
                     if not c or b["edge"] > c["b"]["edge"]:
                         j_best[m["open_time"]] = {"b": b, "m": m, "series": series}
-            if "J300 2%" not in RETIRED and series in CV_COINS and quotes and btc and m["open_time"] not in j2_used:
+            if "J330" not in RETIRED and series in CV_COINS and quotes and btc and m["open_time"] not in j2_used:
                 for b in chart_value(m, quotes, btc, CV_J):
                     c = j2_first.get(m["open_time"])
                     if not c or (b["k"], -b["edge"]) < (c["b"]["k"], -c["b"]["edge"]):
@@ -619,7 +624,7 @@ def main(state_dir):
                         c = j_open.get(m["open_time"])
                         if not c or b["edge"] > c[1]["edge"]:
                             j_open[m["open_time"]] = (m, b)
-                if "J300 2%" not in RETIRED and series in CV_COINS and m["open_time"] not in j2_used:
+                if "J330" not in RETIRED and series in CV_COINS and m["open_time"] not in j2_used:
                     for b in chart_value(mm, quotes, btc, CV_J):
                         c = j2_open.get(m["open_time"])
                         if not c or (b["k"], -b["edge"]) < (c[1]["k"], -c[1]["edge"]):
