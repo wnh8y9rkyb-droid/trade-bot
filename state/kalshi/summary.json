@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-11T05:56:11+00:00",
+ "updated": "2026-12-11T06:01:23+00:00",
  "bankroll": 400.0,
  "balance": 354.84,
  "pnl": -45.16,
@@ -86,10 +86,10 @@
   "b": 1.4741
  },
  "notes": [
-  "KXBTC15M: no new settled windows",
-  "KXETH15M: no new settled windows",
-  "KXSOL15M: no new settled windows",
-  "market statuses seen: {}",
+  "KXBTC15M: 1 windows",
+  "KXETH15M: 1 windows",
+  "KXSOL15M: 1 windows",
+  "market statuses seen: {'/markets:finalized': 3}",
   "learning: kept {'a': -0.0946, 'b': 1.4741} (new fit not better on unseen windows)"
  ]
 }
