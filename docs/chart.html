@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bot Exchange: my bots as crypto charts</title>
+<style>
+:root{--bg:#0b0e11;--panel:#161a1e;--line:#2b3139;--ink:#eaecef;--mute:#848e9c;--up:#0ecb81;--down:#f6465d;--acc:#f0b90b;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.top{display:flex;align-items:center;gap:14px;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--panel)}
+.logo{font-weight:800;color:var(--acc);letter-spacing:.02em}
+.logo small{color:var(--mute);font-weight:500;margin-left:6px}
+.wrap{display:grid;grid-template-columns:1fr 290px;gap:0;min-height:calc(100vh - 47px)}
+@media (max-width:860px){.wrap{grid-template-columns:1fr}.side{border-left:0;border-top:1px solid var(--line)}}
+.main{display:flex;flex-direction:column;min-width:0}
+.tick{display:flex;flex-wrap:wrap;align-items:center;gap:6px 26px;padding:12px 16px;border-bottom:1px solid var(--line)}
+.pair{font-size:20px;font-weight:700}.pair span{color:var(--mute);font-weight:500;font-size:15px}
+.px{font-size:24px;font-weight:700;font-variant-numeric:tabular-nums}
+.st{display:flex;flex-direction:column;font-size:12px;color:var(--mute)}
+.st b{color:var(--ink);font-weight:600;font-size:13px;font-variant-numeric:tabular-nums}
+.u{color:var(--up)!important}.d{color:var(--down)!important}
+.bar{display:flex;gap:4px;align-items:center;padding:8px 16px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.bar button{background:none;border:0;color:var(--mute);font:600 13px system-ui,sans-serif;padding:4px 9px;border-radius:4px;cursor:pointer}
+.bar button[aria-pressed=true]{color:var(--ink);background:var(--line)}
+.bar button:focus-visible,.row:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.bar .sep{width:1px;height:16px;background:var(--line);margin:0 6px}
+.chartbox{position:relative;flex:1;min-height:420px}
+#chart{position:absolute;inset:0}
+.legend{position:absolute;left:12px;top:8px;z-index:3;font-size:12px;color:var(--mute);pointer-events:none;font-variant-numeric:tabular-nums}
+.legend b{font-weight:600;margin-right:10px}
+[hidden]{display:none!important}
+.empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--mute);z-index:2;pointer-events:none}
+.side{border-left:1px solid var(--line);background:var(--panel)}
+.side h2{font-size:13px;color:var(--mute);font-weight:600;margin:0;padding:12px 14px 6px}
+.hdr,.row{display:grid;grid-template-columns:1.2fr 1fr .9fr;gap:6px;padding:7px 14px;font-variant-numeric:tabular-nums}
+.hdr{font-size:11px;color:var(--mute)}
+.hdr span:not(:first-child),.row span:not(:first-child){text-align:right}
+.row{cursor:pointer;border-left:2px solid transparent}
+.row:hover{background:#1e2329}.row.on{background:#1e2329;border-left-color:var(--acc)}
+.row .n{font-weight:600}.row .n small{display:block;color:var(--mute);font-weight:400;font-size:11px}
+.note{font-size:12px;color:var(--mute);padding:12px 14px;border-top:1px solid var(--line);margin-top:8px}
+.err{color:var(--down);font-size:12px;padding:0 14px}
+</style>
+</head>
+<body>
+<div class="top"><span class="logo">BOT EXCHANGE<small>paper money · live</small></span></div>
+<div class="wrap">
+  <div class="main">
+    <div class="tick">
+      <div class="pair" id="pair">…</div>
+      <div class="px" id="px">…</div>
+      <div class="st">Since start<b id="chg">…</b></div>
+      <div class="st">24h change<b id="c24">…</b></div>
+      <div class="st">24h high<b id="h24">…</b></div>
+      <div class="st">24h low<b id="l24">…</b></div>
+      <div class="st" id="vlab">24h bets<b id="v24">…</b></div>
+    </div>
+    <div class="bar" role="toolbar" aria-label="Candle size">
+      <span style="color:var(--mute);font-size:12px;margin-right:4px">Time</span>
+      <button data-i="900">15m</button><button data-i="3600" aria-pressed="true">1H</button><button data-i="14400">4H</button><button data-i="86400">1D</button>
+      <span class="sep"></span>
+      <button data-m="candle" aria-pressed="true">Candles</button><button data-m="line">Line</button>
+    </div>
+    <div class="chartbox">
+      <div class="legend" id="legend"></div>
+      <div class="empty" id="empty" hidden></div>
+      <div id="chart"></div>
+    </div>
+  </div>
+  <aside class="side">
+    <h2>Markets</h2>
+    <div class="hdr"><span>Bot / USD</span><span>Price</span><span>Change</span></div>
+    <div id="list"></div>
+    <div class="err" id="err"></div>
+    <div class="note">Each bot's "price" is its paper balance in dollars. Candles show how the balance moved in each time block; the bars underneath count bets (green = that block made money). Change is measured from each bot's starting balance. "All bots" adds every bot together. Updates on its own when the bots run.<br><br><span id="upd"></span></div>
+  </aside>
+</div>
+
+<script src="lightweight-charts.js"></script>
+<script>
+{
+const RAW = "https://raw.githubusercontent.com/wnh8y9rkyb-droid/trade-bot/";
+const API = "https://api.github.com/repos/wnh8y9rkyb-droid/trade-bot/commits/main";
+const KBANK = 100, TBANK = 1000;
+const TZ = -new Date().getTimezoneOffset() * 60;   // chart library draws UTC; shift to local time
+const $ = id => document.getElementById(id);
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const UP = css("--up"), DN = css("--down");
+const money = v => "$" + v.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
+const pct = v => (v >= 0 ? "+" : "") + v.toFixed(2) + "%";
+const jsonl = t => (t || "").split("\n").filter(Boolean).map(l => { try { return JSON.parse(l); } catch (e) { return null; } }).filter(Boolean);
+const NAMES = {"J300 2%": "J330", "CVL_3x": "CVLX3"};
+const nameOf = k => { const n = String(k).split(":")[1] || k; return NAMES[n] || n; };
+
+let sha = "main", etag = "", bots = [], sel = "ALL", ivl = 3600, mode = "candle", fitted = false;
+
+const chart = LightweightCharts.createChart($("chart"), {
+  autoSize: true,
+  layout: {background: {color: css("--bg")}, textColor: css("--mute"), fontFamily: "system-ui, sans-serif"},
+  grid: {vertLines: {color: "#181c21"}, horzLines: {color: "#181c21"}},
+  rightPriceScale: {borderColor: css("--line"), scaleMargins: {top: .1, bottom: .25}},
+  timeScale: {borderColor: css("--line"), timeVisible: true, secondsVisible: false, rightOffset: 3},
+  crosshair: {mode: 0}
+});
+const candles = chart.addCandlestickSeries({upColor: UP, downColor: DN, borderUpColor: UP, borderDownColor: DN, wickUpColor: UP, wickDownColor: DN,
+  priceFormat: {type: "price", precision: 2, minMove: .01}});
+const line = chart.addAreaSeries({lineColor: css("--acc"), topColor: "rgba(240,185,11,.25)", bottomColor: "rgba(240,185,11,0)", lineWidth: 2, visible: false,
+  priceFormat: {type: "price", precision: 2, minMove: .01}});
+const vol = chart.addHistogramSeries({priceScaleId: "vol", priceFormat: {type: "volume"}, lastValueVisible: false, priceLineVisible: false});
+chart.priceScale("vol").applyOptions({scaleMargins: {top: .8, bottom: 0}});
+let baseLine = null;
+
+// Each bot = a list of balance steps [t, balance, betsInStep, pnl] plus a start point.
+function kalshiBots(bets) {
+  const by = {};
+  for (const b of bets) { const k = nameOf(b.strategy); (by[k] = by[k] || []).push(b); }
+  return Object.entries(by).map(([n, bs]) => {
+    bs.sort((a, b) => Date.parse(a.open) - Date.parse(b.open));
+    const t0 = Date.parse(bs[0].open) / 1000;
+    let bal = KBANK; const steps = [[t0, KBANK, 0, 0]];
+    for (const b of bs) { bal += b.pnl || 0; steps.push([Date.parse(b.open) / 1000 + 900, bal, 1, b.pnl || 0]); }
+    return {key: n, sub: "Kalshi 15m crypto", base: KBANK, steps, unit: "bets"};
+  }).sort((a, b) => a.key.localeCompare(b.key));
+}
+function tradeBot(st, runs, trades) {
+  const since = (st && st.switched_at) || "";
+  const rs = runs.filter(r => r.run >= since && r.equity < 50000);
+  if (!rs.length) return null;
+  const closes = trades.filter(t => t.closed >= since).map(t => [Date.parse(t.closed) / 1000, t.pnl || 0]).sort((a, b) => a[0] - b[0]);
+  const steps = rs.map(r => [Date.parse(r.run) / 1000, r.equity, 0, 0]);
+  let j = 0;   // attach closed trades to the run that recorded them
+  for (const s of steps) while (j < closes.length && closes[j][0] <= s[0]) { s[2]++; s[3] += closes[j][1]; j++; }
+  return {key: "Trade bot", sub: "Alpaca crypto + stocks", base: TBANK, steps, unit: "trades"};
+}
+function allBots(list) {
+  const ev = [];
+  list.forEach((b, i) => b.steps.forEach(s => ev.push([s[0], i, s[1], s[2], s[3]])));
+  ev.sort((a, b) => a[0] - b[0]);
+  const cur = list.map(b => b.base);   // a bot that hasn't started yet counts at its starting balance
+  const steps = [];
+  for (const [t, i, v, n, p] of ev) { cur[i] = v; const tot = cur.reduce((a, b) => a + b, 0);
+    const last = steps[steps.length - 1];
+    if (last && last[0] === t) { last[1] = tot; last[2] += n; last[3] += p; } else steps.push([t, tot, n, p]); }
+  return {key: "ALL", label: "All bots", sub: "every bot added up", base: list.reduce((a, b) => a + b.base, 0), steps, unit: "bets + trades"};
+}
+
+function ohlc(bot, I) {
+  const s = bot.steps; if (!s.length) return [];
+  const now = Date.now() / 1000, out = [];
+  let i = 0, prev = s[0][1];
+  for (let t = Math.floor(s[0][0] / I) * I; t <= now; t += I) {
+    const c = {time: t + TZ, open: prev, high: prev, low: prev, close: prev, n: 0, p: 0};
+    while (i < s.length && s[i][0] < t + I) { const v = s[i][1]; c.high = Math.max(c.high, v); c.low = Math.min(c.low, v); c.close = v; c.n += s[i][2]; c.p += s[i][3]; i++; }
+    prev = c.close; out.push(c);
+  }
+  return out;
+}
+function valueAt(bot, t) { let v = bot.base; for (const s of bot.steps) { if (s[0] > t) break; v = s[1]; } return v; }
+function stats(bot) {
+  const now = Date.now() / 1000, last = bot.steps.length ? bot.steps[bot.steps.length - 1][1] : bot.base;
+  const ago = valueAt(bot, now - 86400);
+  let hi = ago, lo = ago, n = 0;
+  for (const s of bot.steps) if (s[0] >= now - 86400) { hi = Math.max(hi, s[1]); lo = Math.min(lo, s[1]); n += s[2]; }
+  return {last, chg: (last / bot.base - 1) * 100, c24: (last / ago - 1) * 100, hi, lo, n};
+}
+
+function renderList() {
+  $("list").innerHTML = bots.map(b => { const s = stats(b), cl = s.chg > 0 ? "u" : s.chg < 0 ? "d" : "";
+    return `<div class="row${b.key === sel ? " on" : ""}" role="button" tabindex="0" data-k="${b.key}"><span class="n">${b.label || b.key}<small>${b.sub}</small></span><span>${money(s.last)}</span><span class="${cl}">${pct(s.chg)}</span></div>`; }).join("");
+  document.querySelectorAll(".row").forEach(r => { const go = () => { sel = r.dataset.k; fitted = false; render(); };
+    r.onclick = go; r.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } }; });
+}
+let data = [];
+function render() {
+  renderList();
+  const bot = bots.find(b => b.key === sel) || bots[0]; if (!bot) return;
+  const s = stats(bot), cl = v => v > 0 ? "u" : v < 0 ? "d" : "";
+  $("pair").innerHTML = `${bot.label || bot.key} <span>/ USD</span>`;
+  $("px").textContent = money(s.last); $("px").className = "px " + cl(s.chg);
+  $("chg").textContent = `${pct(s.chg)} (${s.last - bot.base >= 0 ? "+" : "-"}${money(Math.abs(s.last - bot.base))})`; $("chg").className = cl(s.chg);
+  $("c24").textContent = pct(s.c24); $("c24").className = cl(s.c24);
+  $("h24").textContent = money(s.hi); $("l24").textContent = money(s.lo);
+  $("vlab").firstChild.textContent = "24h " + bot.unit; $("v24").textContent = s.n;
+  data = ohlc(bot, ivl);
+  candles.setData(data.map(({time, open, high, low, close}) => ({time, open, high, low, close})));
+  line.setData(data.map(c => ({time: c.time, value: c.close})));
+  vol.setData(data.map(c => ({time: c.time, value: c.n, color: c.p >= 0 ? "rgba(14,203,129,.45)" : "rgba(246,70,93,.45)"})));
+  candles.applyOptions({visible: mode === "candle"}); line.applyOptions({visible: mode === "line"});
+  if (baseLine) candles.removePriceLine(baseLine);
+  baseLine = candles.createPriceLine({price: bot.base, color: "#5e6673", lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: "start"});
+  $("empty").hidden = data.length > 1; $("empty").textContent = "Not enough history yet";
+  if (!fitted) { chart.timeScale().fitContent(); fitted = true; }
+  legend(data[data.length - 1]);
+}
+function legend(c) {
+  if (!c) { $("legend").textContent = ""; return; }
+  const k = c.close >= c.open ? "u" : "d", ch = c.open ? (c.close / c.open - 1) * 100 : 0;
+  const bot = bots.find(b => b.key === sel) || {};
+  $("legend").innerHTML = `<b>O <span class="${k}">${c.open.toFixed(2)}</span></b><b>H <span class="${k}">${c.high.toFixed(2)}</span></b><b>L <span class="${k}">${c.low.toFixed(2)}</span></b><b>C <span class="${k}">${c.close.toFixed(2)}</span></b><b class="${k}">${pct(ch)}</b><b>${bot.unit || ""} ${c.n}</b>`;
+}
+chart.subscribeCrosshairMove(p => { const c = p.time ? data.find(d => d.time === p.time) : null; legend(c || data[data.length - 1]); });
+
+document.querySelectorAll("[data-i]").forEach(b => b.onclick = () => { ivl = +b.dataset.i; fitted = false;
+  document.querySelectorAll("[data-i]").forEach(x => x.setAttribute("aria-pressed", x === b)); render(); });
+document.querySelectorAll("[data-m]").forEach(b => b.onclick = () => { mode = b.dataset.m;
+  document.querySelectorAll("[data-m]").forEach(x => x.setAttribute("aria-pressed", x === b)); render(); });
+
+async function latestSha() {
+  try {
+    const r = await fetch(API, {headers: etag ? {"If-None-Match": etag} : {}});
+    if (r.status === 304) return false;
+    if (!r.ok) return sha === "main";
+    etag = r.headers.get("ETag") || "";
+    const j = await r.json(); if (j.sha === sha) return false; sha = j.sha; return true;
+  } catch (e) { return sha === "main"; }
+}
+async function load(force) {
+  if (!(await latestSha()) && !force) return;
+  try {
+    const q = sha === "main" ? "?t=" + Date.now() : "";
+    const get = (p, txt) => fetch(RAW + sha + "/" + p + q).then(r => r.ok ? (txt ? r.text() : r.json()) : (txt ? "" : null)).catch(() => txt ? "" : null);
+    const [bj, st, rn, tr] = await Promise.all([get("state/kalshi/bets.jsonl", 1), get("state/state.json"), get("state/runs.jsonl", 1), get("state/trades.jsonl", 1)]);
+    const list = kalshiBots(jsonl(bj).filter(b => String(b.strategy).startsWith("ALL:")));
+    const tb = tradeBot(st, jsonl(rn), jsonl(tr)); if (tb) list.push(tb);
+    if (!list.length) throw "no bot data";
+    bots = [allBots(list)].concat(list);
+    $("err").textContent = ""; $("upd").textContent = "Last checked " + new Date().toLocaleTimeString([], {hour: "numeric", minute: "2-digit"}) + ".";
+    render();
+  } catch (e) { $("err").textContent = "Couldn't load bot data from GitHub (" + e + "). Will retry."; }
+}
+load(true);
+setInterval(load, 60000);
+setInterval(() => bots.length && render(), 60000);   // keep the newest candle growing even with no new runs
+}
+</script>
+</body>
+</html>
