@@ -1,11 +1,11 @@
 {
- "updated": "2026-12-12T02:11:07+00:00",
+ "updated": "2026-12-12T02:16:15+00:00",
  "bankroll": 400.0,
- "balance": 580.3,
- "pnl": 180.3,
- "bets": 130,
- "win_pct": 23.1,
- "breakeven_pct": 22.0,
+ "balance": 604.42,
+ "pnl": 204.42,
+ "bets": 133,
+ "win_pct": 24.8,
+ "breakeven_pct": 22.4,
  "active": [
   "ALL:CVL",
   "ALL:CVLX3",
@@ -14,28 +14,28 @@
  ],
  "last_bet": {
   "strategy": "ALL:J330",
-  "ticker": "KXBTC15M-26DEC112000-00",
-  "open": "2026-12-12T00:45:00Z",
-  "side": "yes",
-  "price": 0.34,
-  "contracts": 5,
+  "ticker": "KXETH15M-26DEC112115-15",
+  "open": "2026-12-12T02:00:00Z",
+  "side": "no",
+  "price": 0.38,
+  "contracts": 4,
   "fee": null,
-  "cost": 1.78,
+  "cost": 1.59,
   "result": "no",
-  "won": false,
-  "pnl": -1.78,
-  "why": "min 4: chart says yes worth 0.47, ask 0.37; bought min 5 at 0.34, held to end (first signal of 3 coins, 2% of $93.14)"
+  "won": true,
+  "pnl": 2.41,
+  "why": "min 10: chart says no worth 0.43, ask 0.32; bought min 11 at 0.38, held to end (first signal of 3 coins, 2% of $91.36)"
  },
- "bets_today_utc": 9,
- "pnl_today_utc": 52.33,
+ "bets_today_utc": 12,
+ "pnl_today_utc": 76.45,
  "strategies": {
   "ALL:CVLX3": {
-   "bets": 54,
-   "win_pct": 37.0,
-   "breakeven_pct": 29.2,
-   "pnl": 138.0,
+   "bets": 55,
+   "win_pct": 38.2,
+   "breakeven_pct": 29.4,
+   "pnl": 156.7,
    "bankroll": 100.0,
-   "balance": 238.0,
+   "balance": 256.7,
    "retired": false,
    "days_green": "2/2",
    "weeks_green": "1/1"
@@ -52,23 +52,23 @@
    "weeks_green": "1/1"
   },
   "ALL:J300": {
-   "bets": 28,
-   "win_pct": 35.7,
-   "breakeven_pct": 27.7,
-   "pnl": 7.99,
+   "bets": 29,
+   "win_pct": 37.9,
+   "breakeven_pct": 28.1,
+   "pnl": 11.0,
    "bankroll": 100.0,
-   "balance": 107.99,
+   "balance": 111.0,
    "retired": false,
    "days_green": "1/2",
-   "weeks_green": "0/1"
+   "weeks_green": "1/1"
   },
   "ALL:J330": {
-   "bets": 24,
-   "win_pct": 25.0,
-   "breakeven_pct": 28.4,
-   "pnl": -8.64,
+   "bets": 25,
+   "win_pct": 28.0,
+   "breakeven_pct": 28.8,
+   "pnl": -6.23,
    "bankroll": 100.0,
-   "balance": 91.36,
+   "balance": 93.77,
    "retired": false,
    "days_green": "0/2",
    "weeks_green": "0/1"
@@ -76,9 +76,9 @@
  },
  "ticker": {
   "ALL:CVL": "LLLLLLWWLW",
-  "ALL:CVLX3": "LWLWWWWLLW",
-  "ALL:J300": "LLLLLLWWLW",
-  "ALL:J330": "LLLLLLWWLL"
+  "ALL:CVLX3": "WLWWWWLLWW",
+  "ALL:J300": "LLLLLWWLWW",
+  "ALL:J330": "LLLLLWWLLW"
  },
  "recent": "",
  "model": {
@@ -86,10 +86,10 @@
   "b": 1.609
  },
  "notes": [
-  "KXBTC15M: no new settled windows",
-  "KXETH15M: no new settled windows",
-  "KXSOL15M: no new settled windows",
-  "market statuses seen: {}",
+  "KXBTC15M: 1 windows",
+  "KXETH15M: 1 windows",
+  "KXSOL15M: 1 windows",
+  "market statuses seen: {'/markets:finalized': 3}",
   "learning: kept {'a': -0.121, 'b': 1.609} (new fit not better on unseen windows)"
  ]
 }
