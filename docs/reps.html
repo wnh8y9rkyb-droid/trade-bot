@@ -133,52 +133,52 @@ function genSizing(){
     ...c,why:`Loss = ${$(size)} × ${stop}% = ${$(loss)}. As a share of ${$(acct)} that is <b>${pct(asPct)}</b>. ${asPct>2?'That is above the common 1 to 2% ceiling.':'That is inside a sane 1 to 2% range.'}`};
 }
 
-// ---- 2. Expected value after fees (Kalshi-style) ----
-function kfee(P){return Math.ceil(7*P*(1-P)*100-1e-9)/100;} // dollars per contract, P in dollars. Kalshi taker formula roundup(0.07*C*P*(1-P)) for C=1
+// ---- 2. Expected value after fees (crypto spot) ----
 function genEV(){
-  const P=pick([0.18,0.25,0.33,0.4,0.45,0.5,0.55,0.62,0.7,0.78,0.85,0.9]);
-  const edge=pick([-6,-3,-1,1,2,3,5,8]);
-  const q=Math.min(0.97,Math.max(0.03,P+edge/100));
-  const fee=kfee(P); const ev=q-P-fee; const v=Math.floor(R()*3);
-  const cents=x=>(x>=0?'+':'')+(x*100).toFixed(1)+'¢';
-  const feeTxt=`Fee for one contract at ${Math.round(P*100)}¢ ≈ 0.07 × ${P} × ${(1-P).toFixed(2)}, rounded up = <b>${Math.round(fee*100)}¢</b>.`;
-  if(v===0){
-    const ok=ev>0;
-    return {type:'Expected value',rating:1150,q:`A YES contract costs <b>${Math.round(P*100)}¢</b> and pays $1 if it wins. You honestly think YES is <b>${Math.round(q*100)}%</b> likely. Counting the taker fee, should you buy?`,
-      opts:['Buy: positive after fees','Pass: zero or negative after fees'],ans:ok?0:1,
-      why:`EV per contract = your probability − price − fee = ${Math.round(q*100)}¢ − ${Math.round(P*100)}¢ − ${Math.round(fee*100)}¢ = <b>${cents(ev)}</b>. ${feeTxt} ${!ok&&q>P?'You had an edge before fees, but the fee ate it. That is exactly what killed most of our Kalshi bots.':''}`};
+  const fee=pick([0.1,0.1,0.075,0.05]); // % per side (taker), so round trip = 2x
+  const rt=fee*2; const v=Math.floor(R()*3);
+  const sp=x=>(x>=0?'+':'')+x.toFixed(2)+'%';
+  if(v===0){ // break-even win rate
+    const s=pick([0.3,0.5,0.8,1,1.5,2]);const tm=pick([1,1.5,2,3]);const tg=s*tm;
+    const be=(s+rt)/(s+tg)*100;const f=x=>x.toFixed(0)+'%';
+    const cand=[be,s/(s+tg)*100,50,be+8,be-8,100/(1+tm)+15];const u=[];const seen=new Set();for(const x of cand){if(x>0&&x<100&&!seen.has(f(x))){seen.add(f(x));u.push(x);}if(u.length===4)break;}
+    const all=shuffle(u);
+    return {type:'Expected value',rating:1250,q:`BTC trade: stop <b>${s}%</b> below entry, target <b>${tg}%</b> above. The exchange charges <b>${fee}%</b> per side (in and out). What win rate do you need just to break even?`,
+      opts:all.map(f),ans:all.indexOf(be),why:`Fees cost ${rt}% per round trip. A win nets ${tg}% − ${rt}% = ${(tg-rt).toFixed(2)}%. A loss costs ${s}% + ${rt}% = ${(s+rt).toFixed(2)}%. Break-even win rate = loss ÷ (win + loss) = ${(s+rt).toFixed(2)} ÷ ${(tg+s).toFixed(2)} = <b>${f(be)}</b>. ${s<=0.5?'Tight stops make fees a big share of every loss, which is why fast scalping is so hard.':''}`};
   }
+  // strategy stats
+  const W=pick([35,40,45,50,55,60,65]);const aw=pick([0.4,0.6,0.8,1,1.5,2,3]);const al=pick([0.3,0.5,0.8,1,1.2,1.5,2]);
+  const ev=W/100*(aw-rt)-(1-W/100)*(al+rt);
   if(v===1){
-    const cand=[ev,q-P,ev+0.02,ev-0.03,q-P+fee];const uniq=[];const s=new Set();for(const x of cand){const f=cents(x);if(!s.has(f)){s.add(f);uniq.push(x);}if(uniq.length===4)break;}
-    const all=shuffle(uniq);
-    return {type:'Expected value',rating:1250,q:`Price <b>${Math.round(P*100)}¢</b>, your estimate <b>${Math.round(q*100)}%</b>. What is the expected profit per contract after the taker fee?`,
-      opts:all.map(cents),ans:all.indexOf(ev),why:`EV = ${Math.round(q*100)}¢ − ${Math.round(P*100)}¢ − ${Math.round(fee*100)}¢ = <b>${cents(ev)}</b>. ${feeTxt}`};
+    const ok=ev>0;
+    return {type:'Expected value',rating:1150,q:`A crypto strategy wins <b>${W}%</b> of trades. Average win <b>+${aw}%</b>, average loss <b>−${al}%</b> (before fees). Fees are <b>${fee}%</b> per side. Does it make money?`,
+      opts:['Yes, positive after fees','No, zero or negative after fees'],ans:ok?0:1,
+      why:`EV per trade = ${W}% × (${aw} − ${rt}) − ${100-W}% × (${al} + ${rt}) = <b>${sp(ev)}</b>. ${!ok&&(W/100*aw-(1-W/100)*al)>0?'Before fees it was positive. The fees ate the whole edge, which happens to most fast strategies.':''} ${W>=60&&!ok?'A high win rate means nothing if the losses are bigger than the wins.':''}`};
   }
-  const be=P+fee;const f=x=>Math.round(x*100)+'%';
-  const cand=[be,P,P-fee,be+0.03,P+0.05];const uniq=[];const s=new Set();for(const x of cand){if(!s.has(f(x))){s.add(f(x));uniq.push(x);}if(uniq.length===4)break;}
-  const all=shuffle(uniq);
-  return {type:'Expected value',rating:1200,q:`A contract costs <b>${Math.round(P*100)}¢</b>. How sure must you be that it wins just to break even after the taker fee?`,
-    opts:all.map(f),ans:all.indexOf(be),why:`Break-even probability = price + fee = ${Math.round(P*100)}¢ + ${Math.round(fee*100)}¢ = <b>${f(be)}</b>. Below that, every bet loses money on average. ${feeTxt}`};
+  const cand=[ev,W/100*aw-(1-W/100)*al,ev-rt,ev+rt,(W/100)*aw-al];const u=[];const seen=new Set();for(const x of cand){if(!seen.has(sp(x))){seen.add(sp(x));u.push(x);}if(u.length===4)break;}
+  const all=shuffle(u);
+  return {type:'Expected value',rating:1300,q:`Win rate <b>${W}%</b>, average win <b>+${aw}%</b>, average loss <b>−${al}%</b>, fees <b>${fee}%</b> per side. What is the expected result per trade after fees?`,
+    opts:all.map(sp),ans:all.indexOf(ev),why:`Each trade pays ${rt}% in fees, win or lose. EV = ${W}% × (${aw} − ${rt}) − ${100-W}% × (${al} + ${rt}) = <b>${sp(ev)}</b> per trade.`};
 }
 
 // ---- 3. Overfit or real? ----
 const VERDICTS=['Trade it small with real money','Paper-test it longer first','Reject it'];
 const CASES=[
  {id:'j300',title:'The best-coin bot',rating:1350,is:[0.9,2.2],oos:null,
-  stats:{'Market':'Kalshi 15-min crypto up/down','Test length':'61 days','Result':'$100 → $474','Rule':'Bet on whichever of BTC, ETH or SOL turned out to have the best signal in each window'},
-  ans:2,why:'"Whichever turned out best" is hindsight: at bet time you cannot know which coin will win. Re-run with the coin you would actually pick live (the first signal), the profit fell and bust risk rose. Always ask: could I have known this at the moment of the bet? (From our own lab: J300.)'},
+  stats:{'Market':'BTC, ETH, SOL spot','Test length':'61 days','Result':'$100 → $474','Rule':'Each day, trade whichever coin turned out to have the best signal'},
+  ans:2,why:'"Whichever turned out best" is hindsight: at trade time you cannot know which coin will win. Re-run with the coin you would actually pick live (the first signal), the profit fell and the risk of going broke rose. Always ask: could I have known this at the moment of the trade?'},
  {id:'cvl12',title:'Good signal, big bets',rating:1300,is:[0.6,3.5],
-  stats:{'Market':'Kalshi 15-min crypto','Edge per bet':'Small but positive','Bet size':'$12 per bet on a $100 balance','Max losing streak seen':'9 in a row'},
-  ans:2,why:'A real edge still goes broke if each bet is too big for the balance. In our backtest this exact bot hit $0 at $12 a bet; at $2 a bet it survived. Sizing decides survival, not the signal. (From our lab: CVLX3.)'},
+  stats:{'Market':'Crypto, 15-minute trades','Edge per trade':'Small but positive','Risk per trade':'12% of the account','Max losing streak seen':'9 in a row'},
+  ans:2,why:'A real edge still goes broke if each trade risks too much of the balance. Nine losses at 12% each leaves about a third of the account, and a slightly longer streak wipes it out. At 2% per trade the same streak costs about 17%. Sizing decides survival, not the signal.'},
  {id:'candles',title:'The candlestick filter',rating:1250,is:[1.2,1.6],oos:[-0.1,1.6],
   stats:{'Patterns tried':'20','Best pattern, in-sample':'Clearly profitable','Same pattern, new data':'About 50/50','Added to a working bot':'Profit fell by a third to two thirds'},
   ans:2,why:'Try 20 patterns and one will look great by luck. On fresh data it was a coin flip, and bolting it on to a working bot made it worse. That is the textbook overfit signature: many tries, great best result, nothing out of sample.'},
  {id:'fills',title:'Perfect fills',rating:1400,is:[0.5,0.9],
-  stats:{'Market':'Kalshi 15-min contracts','Assumed fill':'The quoted price every time','Average profit per bet':'About 2.5¢','What a 2¢ worse fill does':'Removes about 80% of profit'},
-  ans:1,why:'Profit per bet is barely bigger than normal slippage. If real fills are even 2¢ worse, about 80% of the profit is gone. You cannot know your real fills from a backtest, so paper-trade it live and measure fills before risking money.'},
- {id:'j330',title:'2% of balance per bet',rating:1350,is:[0.8,2.0],oos:[-0.2,2.0],
-  stats:{'Test length':'61 days','Result':'+$584 on $100','Lowest balance':'$45','Simulated bust risk':'About 2%','Fresh Dec 10-11 data':'Lost money (small sample)'},
-  ans:1,why:'Sensible sizing and a decent backtest, but the newest unseen days lost money. A couple of days proves little either way, so this is the classic "paper-test longer" case: not dead, not proven. (From our lab: J330.)'},
+  stats:{'Market':'Altcoins, 5-minute trades','Assumed fill':'The candle close, every time','Average profit per trade':'0.12% after fees','Slippage of 0.1% per trade':'Removes over 80% of profit'},
+  ans:1,why:'Profit per trade is barely bigger than normal slippage on thin altcoins. If real fills are 0.1% worse, over 80% of the profit is gone. You cannot know your real fills from a backtest, so paper-trade it live and measure fills before risking money.'},
+ {id:'j330',title:'2% of balance per trade',rating:1350,is:[0.8,2.0],oos:[-0.2,2.0],
+  stats:{'Test length':'61 days','Result':'+$584 on $100','Lowest balance':'$45','Simulated bust risk':'About 2%','Newest 2 days of data':'Lost money (small sample)'},
+  ans:1,why:'Sensible sizing and a decent backtest, but the newest unseen days lost money. A couple of days proves little either way, so this is the classic "paper-test longer" case: not dead, not proven. '},
  {id:'ema',title:'Trend filter on crypto',rating:1300,is:[0.35,1.0],oos:[0.3,1.0],
   stats:{'Rule':'EMA 20/50 cross, only when BTC is above its 200 EMA','Parameters':'3, all standard','Out-of-sample':'Still positive, after fees','Trades':'Hundreds'},
   ans:1,why:'Few standard parameters, hundreds of trades and it held up on unseen data after fees. That earns it a live paper run, not real money yet: you still need to see it work on data that did not exist when you built it.'},
@@ -275,13 +275,13 @@ const BUGS=[
   "print('Best params:', best)",
   "print('Expected Sharpe:', sharpe(backtest(data, best)))"],bug:4,
   why:"Line 5 reports the score of the best of about 1,600 combos on the <i>same</i> data used to pick it. That number is inflated by selection luck. Split the data: choose on the first part, then report on a part the search never saw."},
- {id:'kfill',rating:1300,title:'A Kalshi paper bot',code:[
-  "m = kalshi.get_market(ticker)",
-  "if my_prob(m) > m['last_price'] / 100 + 0.03:",
-  "    fill = m['last_price']",
-  "    buy(ticker, contracts=5, price=fill)",
-  "    log_trade(ticker, fill)"],bug:2,
-  why:"Line 3 assumes you buy at the last traded price. To buy now you pay the <i>ask</i>, which is often several cents higher, plus the fee. Use <code>m['yes_ask']</code> and include fees, or your paper results will look better than reality."},
+ {id:'kfill',rating:1300,title:'A crypto paper bot',code:[
+  "book = exchange.fetch_ticker('SOL/USDT')",
+  "if signal(candles) == 'buy':",
+  "    fill = book['last']",
+  "    paper_buy('SOL/USDT', qty, price=fill)",
+  "    log_trade('SOL/USDT', fill)"],bug:2,
+  why:"Line 3 assumes you buy at the last traded price. To buy now you pay the <i>ask</i>, which can be noticeably higher on thin altcoins, plus the fee. Use <code>book['ask']</code> and include fees, or your paper results will look better than reality."},
 ];
 function genBug(){
   const b=pick(BUGS);
@@ -371,7 +371,7 @@ function home(){
   app.innerHTML=`<div class="card"><h2>Daily 30</h2><p class="small">About 30 minutes. Everyone gets the same puzzles today: 10 sizing, 5 expected value, 3 overfit-or-real, 3 spot-the-bug and 1 plan replay. Every puzzle has a provably right answer. None of them ask you to guess the next candle.</p>
   ${d&&d.done?`<p>Done today: <b>${d.right}/${d.n}</b>. Come back tomorrow to keep your streak.</p><button id="share">Copy result</button>`:`<button class="primary" id="daily" style="width:100%">${d?'Continue':'Start'} today's session</button>`}</div>
   <div class="card"><h2>Free practice</h2><div class="menu">
-  ${Object.keys(GEN).map(k=>`<button data-k="${k}">${NAMES[k]}<small>${{sizing:'How big should this trade be?',ev:'Is this bet worth it after fees?',overfit:'Would you trust this backtest?',bug:'Find the line that cheats',replay:'Plan on a real chart, graded on process'}[k]}</small></button>`).join('')}
+  ${Object.keys(GEN).map(k=>`<button data-k="${k}">${NAMES[k]}<small>${{sizing:'How big should this trade be?',ev:'Does this trade make money after fees?',overfit:'Would you trust this backtest?',bug:'Find the line that cheats',replay:'Plan on a real chart, graded on process'}[k]}</small></button>`).join('')}
   </div></div>
   <div class="card small"><b>Why no "guess the candle"?</b> We tested it on months of real BTC data: 15-minute direction and candlestick patterns are about a coin flip. Drilling a coin flip trains luck. These reps drill the parts that decide whether a trader survives: sizing, costs, honest testing and sticking to a plan.</div>`;
   app.querySelectorAll('.menu button').forEach(b=>b.onclick=()=>practice(b.dataset.k));
