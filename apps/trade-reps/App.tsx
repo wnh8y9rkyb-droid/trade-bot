@@ -5,12 +5,14 @@ import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-cont
 import { useFonts, Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold } from '@expo-google-fonts/inter';
 import { LogoMark } from './src/components/LogoMark';
 import { C, F } from './src/theme';
-import { StoreProvider, useStore, today } from './src/store';
+import { StoreProvider, useStore, today, hasPro } from './src/store';
 import { Lesson, Unit, GymItem, GYM_GEN, Tip, UNITS, ALL_LESSONS } from './src/content/course';
 import { TipCard } from './src/components/TipCard';
 import { ScrollView } from 'react-native';
 import { Puzzle, setSeed, hash, genSizing, genEV, genOverfit, genBug, genReplay } from './src/content/puzzles';
-import WelcomeScreen from './src/screens/WelcomeScreen';
+import Onboarding from './src/screens/Onboarding';
+import SignIn from './src/screens/SignIn';
+import Paywall from './src/screens/Paywall';
 import PathScreen from './src/screens/PathScreen';
 import LessonScreen, { LessonResult } from './src/screens/LessonScreen';
 import ResultScreen from './src/screens/ResultScreen';
@@ -26,16 +28,27 @@ type Route =
   | { name: 'session'; s: Session }
   | { name: 'result'; s: Session; r: LessonResult; xp: number; streakUp: boolean }
   | { name: 'chest'; unit: Unit; gems: number }
-  | { name: 'guide'; unit: Unit };
+  | { name: 'guide'; unit: Unit }
+  | { name: 'paywall' };
 
 function Main() {
-  const { s, ready, setLevel, finishLesson, finishDaily, openChest, reset } = useStore();
+  const { s, ready, setLevel, finishLesson, finishDaily, openChest, reset, setProfile, signIn, startTrial, setPro, skipPaywall } = useStore();
   const [tab, setTab] = useState<Tab>('learn');
   const [route, setRoute] = useState<Route>({ name: 'tabs' });
+  const [expiredSeen, setExpiredSeen] = useState(false);
   const ins = useSafeAreaInsets();
 
   if (!ready) return <View style={{ flex: 1, backgroundColor: C.bg }} />;
-  if (!s.level) return <WelcomeScreen onPick={(l) => { setLevel(l); setTab('learn'); }} />;
+  // First open: quiz -> making your plan -> sign in -> 2-day trial paywall
+  if (!s.level) return <Onboarding onDone={(p, l) => { setProfile(p, l); setTab('learn'); }} />;
+  if (!s.account) return <SignIn onDone={signIn} />;
+  const pro = hasPro(s);
+  const name = s.account?.name || undefined;
+  if (!s.paywallSeen) return <Paywall name={name} onTrial={startTrial} onBuy={setPro} onClose={skipPaywall} />;
+  const expired = !!s.trialStart && !pro;
+  if (expired && !expiredSeen) return <Paywall expired name={name} onTrial={startTrial} onBuy={setPro} onClose={() => setExpiredSeen(true)} />;
+  if (route.name === 'paywall')
+    return <Paywall expired={expired} name={name} onTrial={() => { startTrial(); setRoute({ name: 'tabs' }); }} onBuy={() => { setPro(); setRoute({ name: 'tabs' }); }} onClose={() => setRoute({ name: 'tabs' })} />;
 
   if (route.name === 'session') {
     const ses = route.s;
@@ -76,6 +89,8 @@ function Main() {
   if (route.name === 'chest') return <ChestScreen unit={route.unit} gems={route.gems} onDone={() => setRoute({ name: 'tabs' })} />;
 
   const startLesson = (l: Lesson, u: Unit) => {
+    // Free plan: Unit 1 and the Daily 5. Everything else is Pro.
+    if (u.n > 1 && !pro) return setRoute({ name: 'paywall' });
     setSeed(null);
     const repeat = s.done[l.id] !== undefined;
     setRoute({ name: 'session', s: { id: Date.now(), kind: 'lesson', title: l.title, puzzles: l.make.map((f) => f()), accent: u.color, lessonId: l.id, repeat, tip: l.tip } });
@@ -87,6 +102,7 @@ function Main() {
     setRoute({ name: 'session', s: { id: Date.now(), kind: 'daily', title: 'Daily 5', puzzles: ps, accent: C.accent } });
   };
   const startGym = (g: GymItem) => {
+    if (!pro) return setRoute({ name: 'paywall' });
     setSeed(null);
     const n = g.k === 'replay' ? 2 : 5;
     setRoute({ name: 'session', s: { id: Date.now(), kind: 'gym', title: g.name, puzzles: Array.from({ length: n }).map(() => GYM_GEN[g.k]()), accent: C.accent } });

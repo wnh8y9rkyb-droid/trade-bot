@@ -3,7 +3,14 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { ALL_LESSONS, LEVEL_START, UNITS } from './content/course';
 
 export type Level = 'beginner' | 'intermediate' | 'advanced';
+export type Profile = { coins: string[]; style: string; strategies: string[]; struggles: string[]; minutes: number };
+export type Account = { name: string; email: string; via: 'email' | 'apple' | 'google'; at: number };
 export type State = {
+  profile?: Profile | null;
+  account?: Account | null;
+  trialStart?: number | null;
+  pro?: boolean;
+  paywallSeen?: boolean;
   level: Level | null;
   xp: number;
   rating: number; // rank points: only go up, earned by right answers
@@ -50,6 +57,11 @@ type Ctx = {
   openChest: (unitId: string) => number;
   buyFreeze: () => boolean;
   reset: () => void;
+  setProfile: (p: Profile, l: Level) => void;
+  signIn: (a: Account) => void;
+  startTrial: () => void;
+  setPro: () => void;
+  skipPaywall: () => void;
 };
 const StoreCtx = createContext<Ctx>(null as any);
 
@@ -164,8 +176,16 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   }, [commit]);
 
   const reset = useCallback(() => commit(DEFAULT), [commit]);
+  const setProfile = useCallback((p: Profile, l: Level) => {
+    commit({ ...ref.current, profile: p });
+    setLevel(l);
+  }, [commit, setLevel]);
+  const signIn = useCallback((a: Account) => commit({ ...ref.current, account: a }), [commit]);
+  const startTrial = useCallback(() => commit({ ...ref.current, trialStart: Date.now(), paywallSeen: true }), [commit]);
+  const setPro = useCallback(() => commit({ ...ref.current, pro: true, paywallSeen: true }), [commit]);
+  const skipPaywall = useCallback(() => commit({ ...ref.current, paywallSeen: true }), [commit]);
 
-  return <StoreCtx.Provider value={{ s, ready, setLevel, answer, finishLesson, finishDaily, openChest, buyFreeze, reset }}>{children}</StoreCtx.Provider>;
+  return <StoreCtx.Provider value={{ s, ready, setLevel, answer, finishLesson, finishDaily, openChest, buyFreeze, reset, setProfile, signIn, startTrial, setPro, skipPaywall }}>{children}</StoreCtx.Provider>;
 }
 
 import { weekKey, standings } from './league';
@@ -185,4 +205,14 @@ export const useStore = () => useContext(StoreCtx);
 
 export function nextLessonId(done: State['done']) {
   return ALL_LESSONS.find((l) => done[l.id] === undefined)?.id ?? null;
+}
+
+export const TRIAL_MS = 2 * 24 * 60 * 60 * 1000;
+/** Pro access: paid, or inside the 2-day trial. */
+export function hasPro(st: State) {
+  return !!st.pro || (!!st.trialStart && Date.now() - st.trialStart < TRIAL_MS);
+}
+export function trialLeft(st: State) {
+  if (!st.trialStart) return 0;
+  return Math.max(0, TRIAL_MS - (Date.now() - st.trialStart));
 }

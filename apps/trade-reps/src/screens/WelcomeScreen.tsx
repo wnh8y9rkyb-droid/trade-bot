@@ -4,8 +4,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path, Defs, LinearGradient, Stop } from 'react-native-svg';
 import { C, F } from '../theme';
 import { Btn, FadeUp, T, haptic } from '../components/ui';
-import { Level } from '../store';
 import { SEGS } from '../content/puzzles';
+import type { Level } from '../store';
 import { LogoMark } from '../components/LogoMark';
 import { Book, Calendar, Shield } from '../components/icons';
 
@@ -36,11 +36,9 @@ const LEVELS: { k: Level; t: string; d: string; bars: number }[] = [
   { k: 'advanced', t: 'I trade already', d: 'Jump to backtest judging and plan replays.', bars: 3 },
 ];
 
-export default function WelcomeScreen({ onPick }: { onPick: (l: Level) => void }) {
+export default function WelcomeScreen({ onStart }: { onStart: () => void }) {
   const ins = useSafeAreaInsets();
-  const [step, setStep] = useState(0);
-  const [lvl, setLvl] = useState<Level | null>(null);
-  if (step === 0)
+  const setStep = (_: number) => onStart();
     return (
       <View style={{ flex: 1, backgroundColor: C.bg, paddingTop: ins.top, paddingBottom: ins.bottom + 20 }}>
         <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', paddingVertical: 20 }} showsVerticalScrollIndicator={false}>
@@ -75,43 +73,9 @@ export default function WelcomeScreen({ onPick }: { onPick: (l: Level) => void }
           </View>
         </ScrollView>
         <FadeUp delay={600} style={{ paddingTop: 12, paddingHorizontal: 24 }}>
-          <Btn label="Get started" onPress={() => setStep(1)} />
+          <Btn label="Build my plan" onPress={() => setStep(1)} />
           <Text style={[T.dim, { textAlign: 'center', marginTop: 12, fontSize: 12 }]}>Practice only. No real money, not financial advice.</Text>
         </FadeUp>
       </View>
     );
-  return (
-    <View style={{ flex: 1, backgroundColor: C.bg, paddingTop: ins.top + 24, paddingBottom: ins.bottom + 20, paddingHorizontal: 22 }}>
-      <FadeUp>
-        <Text style={[T.label, { color: C.accent }]}>Step 1 of 1</Text>
-        <Text style={[T.h1, { marginTop: 6 }]}>How much do you know about trading?</Text>
-        <Text style={[T.dim, { marginTop: 6, fontSize: 15 }]}>We'll start you in the right place. You can change it any time.</Text>
-      </FadeUp>
-      <View style={{ gap: 10, marginTop: 24 }}>
-        {LEVELS.map((L, i) => {
-          const on = lvl === L.k;
-          return (
-            <FadeUp key={L.k} delay={100 + i * 90}>
-              <Pressable onPress={() => { haptic('tap'); setLvl(L.k); }}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16, padding: 16, borderRadius: 16, borderWidth: 1, borderColor: on ? C.accent : C.line, backgroundColor: on ? C.accentSoft : C.card }}>
-                  <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 3, height: 24 }}>
-                    {[1, 2, 3].map((b) => (
-                      <View key={b} style={{ width: 6, height: 8 * b, borderRadius: 2, backgroundColor: b <= L.bars ? C.accent : '#2A2E37' }} />
-                    ))}
-                  </View>
-                  <View style={{ flex: 1 }}>
-                    <Text style={{ color: C.txt, fontFamily: F.bold, fontSize: 16 }}>{L.t}</Text>
-                    <Text style={[T.dim, { marginTop: 2 }]}>{L.d}</Text>
-                  </View>
-                  <View style={{ width: 20, height: 20, borderRadius: 10, borderWidth: on ? 6 : 1.5, borderColor: on ? C.accent : C.faint }} />
-                </View>
-              </Pressable>
-            </FadeUp>
-          );
-        })}
-      </View>
-      <View style={{ flex: 1 }} />
-      <Btn label="Continue" disabled={!lvl} onPress={() => lvl && onPick(lvl)} />
-    </View>
-  );
 }

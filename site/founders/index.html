@@ -56,6 +56,11 @@ h3{font-size:22px;font-weight:800;letter-spacing:-.4px;margin-top:38px}
 .shots img{width:62%;flex:0 0 62%;border-radius:22px;border:1px solid var(--line);scroll-snap-align:start}
 .honest{margin-top:30px;padding:14px 16px;border-radius:14px;border:1px solid var(--line);color:var(--muted);font-size:13px;line-height:1.5}
 footer{color:#5c6170;font-size:12px;text-align:center;margin-top:28px}
+.signup{margin-top:18px}.signup .cta{margin-top:10px}
+.email{width:100%;padding:16px;border-radius:14px;border:1px solid var(--line);background:#0d0f13;color:var(--text);font:500 16px Inter,system-ui;outline:none}
+.email:focus{border-color:var(--acc)}
+.done{margin-top:18px;padding:16px;border-radius:14px;background:rgba(47,217,138,.1);border:1px solid rgba(47,217,138,.35)}
+.done b{display:block;font-size:17px;color:var(--green)}.done span{display:block;color:var(--muted);font-size:14px;margin-top:4px}
 </style>
 </head>
 <body>
@@ -79,7 +84,13 @@ footer{color:#5c6170;font-size:12px;text-align:center;margin-top:28px}
       <div class="row"><span>Founder spots left</span><span><b id="left">500</b> of <span id="total">500</span></span></div>
       <div class="bar"><div id="fill"></div></div>
     </div>
-    <a class="cta" id="cta" href="https://app.notion.com/p/435970ff082b8177bbabdbba9e492b7b" target="_blank" rel="noopener">Claim my founder spot</a>
+    <form id="signup" class="signup" action="https://monacocarryco.myshopify.com/contact#contact_form" method="post" target="sink" accept-charset="UTF-8">
+      <input type="hidden" name="form_type" value="customer"><input type="hidden" name="utf8" value="✓">
+      <input type="hidden" name="contact[tags]" value="trade-reps-founder">
+      <input class="email" type="email" name="contact[email]" required placeholder="you@email.com" autocomplete="email" aria-label="Your email">
+      <button class="cta" type="submit">Claim my founder spot</button>
+    </form>
+    <div id="done" class="done" hidden><b>You're in. 🎉</b><span>Your founder spot is saved. We'll email you at launch with your $24.99 price.</span></div>
     <p class="fine">Free to join. No card now. We'll email you when the app launches with your founder price.</p>
   </div>
 
@@ -100,7 +111,8 @@ footer{color:#5c6170;font-size:12px;text-align:center;margin-top:28px}
   </div>
 
   <div class="honest">Trade Reps is a practice and education app. It doesn't give signals or financial advice, and ranks in the app don't mean you'll profit in real markets.</div>
-  <a class="cta" href="https://app.notion.com/p/435970ff082b8177bbabdbba9e492b7b" target="_blank" rel="noopener" style="margin-top:22px">Claim my founder spot</a>
+  <a class="cta" href="#signup" style="margin-top:22px">Claim my founder spot</a>
+  <iframe name="sink" title="" style="display:none"></iframe>
   <footer>© 2026 Trade Reps</footer>
 </div>
 <script>
@@ -115,6 +127,9 @@ footer{color:#5c6170;font-size:12px;text-align:center;margin-top:28px}
     if(left<=0){var c=document.querySelectorAll('.cta');for(var i=0;i<c.length;i++){c[i].textContent='Sold out · join the regular waitlist';}}
   }
   show(500,0);
+  var f=document.getElementById('signup');
+  f.addEventListener('submit',function(){setTimeout(function(){f.hidden=true;document.getElementById('done').hidden=false;try{localStorage.setItem('tr_founder','1')}catch(e){}},400);});
+  try{if(localStorage.getItem('tr_founder')){f.hidden=true;document.getElementById('done').hidden=false;}}catch(e){}
   fetch(URL+'?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){show(j.total,j.claimed)}).catch(function(){});
 })();
 </script>
