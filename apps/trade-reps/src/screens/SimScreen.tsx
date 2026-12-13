@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Dimensions, Pressable, ScrollView, Text, View } from 'react-native';
+import { Dimensions, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { C, F } from '../theme';
 import { Btn, Card, FadeUp, Pop, T, haptic } from '../components/ui';
@@ -29,7 +29,7 @@ type Pos = { side: Side; entry: number; qty: number; stop: number | null; target
 type Closed = Pos & { exit: number; feeOut: number; pnl: number; r: number | null; why: 'stop' | 'target' | 'manual' | 'end'; closedAt: number; slipOut?: number; gap?: boolean };
 type Pending = { side: Side; limit: number; qty: number; stop: number | null; target: number | null; risk: number; coin: Coin; mode: Mode; at: number };
 type Fill = { what: string; price: number; qty: number; fee: number; slip: number; coin: Coin };
-type Sim = { balance: number; trades: Closed[]; live: Pos | null; livePending: Pending | null; replayDay: string | null; replaysToday: number };
+type Sim = { balance: number; trades: Closed[]; live: Pos | null; livePending: Pending | null; replayDay: string | null; replaysToday: number; coach?: boolean };
 const KEY = 'tradereps_sim_v1';
 const EMPTY: Sim = { balance: START_BAL, trades: [], live: null, livePending: null, replayDay: null, replaysToday: 0 };
 
@@ -253,10 +253,16 @@ function FillReceipt({ f, onClose }: { f: Fill; onClose: () => void }) {
 
 /* ---------------- order ticket ---------------- */
 
-type Ticket = { side: Side; riskPct: number; stopK: 'tight' | 'atr' | 'swing' | 'none'; rr: 0 | 1 | 2 | 3 };
+type Ticket = { side: Side; riskPct: number; stopK: 'tight' | 'atr' | 'swing' | 'none' | 'custom'; rr: 0 | 1 | 2 | 3 | -1 };
 type OrderOut = { type: 'market' | 'limit'; limit: number | null; qty: number; stop: number | null; target: number | null; risk: number };
 
-function levels(c: Candle[], side: Side, price: number, t: Ticket) {
+const num = (v: string) => {
+  const n = parseFloat(v.replace(/[$,\s]/g, ''));
+  return isFinite(n) && n > 0 ? n : null;
+};
+const inputSt = { backgroundColor: C.bg2, borderWidth: 1, borderColor: C.line, borderRadius: 10, height: 42, paddingHorizontal: 12, color: C.txt, fontFamily: F.bold, fontSize: 15, marginTop: 8 } as const;
+
+function levels(c: Candle[], side: Side, price: number, t: Ticket, cs?: number | null, ct?: number | null) {
   const a = atr(c, 14);
   const look = c.slice(-12);
   let stop: number | null = null;
@@ -266,22 +272,36 @@ function levels(c: Candle[], side: Side, price: number, t: Ticket) {
     const sw = side === 'long' ? Math.min(...look.map((x) => x[2])) - a * 0.2 : Math.max(...look.map((x) => x[1])) + a * 0.2;
     stop = side === 'long' ? Math.min(sw, price - a * 0.5) : Math.max(sw, price + a * 0.5);
   }
+  if (t.stopK === 'custom') stop = cs ?? null;
   const dist = stop != null ? Math.abs(price - stop) : null;
-  const target = dist && t.rr ? (side === 'long' ? price + dist * t.rr : price - dist * t.rr) : null;
+  const target = t.rr === -1 ? ct ?? null : dist && t.rr ? (side === 'long' ? price + dist * t.rr : price - dist * t.rr) : null;
   return { stop, target, dist };
 }
 
-function TicketCard({ c, price, balance, side, coin = 'BTC', onCancel, onConfirm, preset }: { c: Candle[]; price: number; balance: number; side: Side; coin?: Coin; preset?: Ticket['stopK']; onCancel: () => void; onConfirm: (o: OrderOut) => void }) {
+function TicketCard({ c, price, balance, side, coin = 'BTC', onCancel, onConfirm, preset, coach }: { c: Candle[]; price: number; balance: number; side: Side; coin?: Coin; preset?: Ticket['stopK']; coach?: boolean; onCancel: () => void; onConfirm: (o: OrderOut) => void }) {
   const [t, setT] = useState<Ticket>({ side, riskPct: 1, stopK: preset || 'swing', rr: 2 });
   const [otype, setOtype] = useState<'market' | 'limit'>('market');
   const [sizeBy, setSizeBy] = useState<'risk' | 'amount'>('risk');
   const [amtPct, setAmtPct] = useState(25);
   const [limOff, setLimOff] = useState(0.3); // % away from price, in your favor
+  const [cStop, setCStop] = useState('');
+  const [cTgt, setCTgt] = useState('');
+  const [cAmt, setCAmt] = useState('');
+  const [cLim, setCLim] = useState('');
   const { bid, ask } = quote(price, coin);
-  const ref = otype === 'limit' ? (side === 'long' ? price * (1 - limOff / 100) : price * (1 + limOff / 100)) : side === 'long' ? ask : bid;
-  const { stop, target, dist } = levels(c, side, ref, t);
+  const ref = otype === 'limit' ? (limOff === -1 ? num(cLim) || price : side === 'long' ? price * (1 - limOff / 100) : price * (1 + limOff / 100)) : side === 'long' ? ask : bid;
+  const { stop, target, dist } = levels(c, side, ref, t, num(cStop), num(cTgt));
+  const long = side === 'long';
+  const err =
+    t.stopK === 'custom' && !stop ? 'Type your stop price.'
+    : stop != null && (long ? stop >= ref : stop <= ref) ? (long ? 'Your stop must be below your entry.' : 'Your stop must be above your entry.')
+    : t.rr === -1 && !target ? 'Type your target price.'
+    : target != null && (long ? target <= ref : target >= ref) ? (long ? 'Your target must be above your entry.' : 'Your target must be below your entry.')
+    : sizeBy === 'amount' && amtPct === -1 && !num(cAmt) ? 'Type how many dollars to trade.'
+    : null;
   let qty: number;
   if (sizeBy === 'risk' && dist) qty = (balance * t.riskPct) / 100 / dist;
+  else if (sizeBy === 'amount' && amtPct === -1) qty = (num(cAmt) || 0) / ref;
   else qty = (balance * (sizeBy === 'amount' ? amtPct : Math.min(50, t.riskPct * 10))) / 100 / ref;
   const maxQty = (balance * 0.99) / ref / (1 + FEE);
   const capped = qty > maxQty;
@@ -301,7 +321,10 @@ function TicketCard({ c, price, balance, side, coin = 'BTC', onCancel, onConfirm
         <Seg2 value={otype} onPick={setOtype} opts={[{ v: 'market', t: 'Market' }, { v: 'limit', t: 'Limit' }]} />
       </View>
       {otype === 'limit' ? (
-        <Chips label={`Limit price · ${px2(ref)}`} value={limOff} onPick={setLimOff} opts={[{ v: 0.1, t: '0.1% better' }, { v: 0.3, t: '0.3%' }, { v: 0.6, t: '0.6%' }, { v: 1, t: '1%' }]} />
+        <View>
+          <Chips label={`Limit price · ${px2(ref)}`} value={limOff} onPick={setLimOff} opts={[{ v: 0.1, t: '0.1% better' }, { v: 0.3, t: '0.3%' }, { v: 1, t: '1%' }, { v: -1, t: 'My price' }]} />
+          {limOff === -1 ? <TextInput value={cLim} onChangeText={setCLim} placeholder={`Limit price, e.g. ${Math.round(price * (long ? 0.995 : 1.005))}`} placeholderTextColor={C.faint} keyboardType="decimal-pad" style={inputSt} /> : null}
+        </View>
       ) : null}
       <View style={{ marginTop: 12 }}>
         <Seg2 value={sizeBy} onPick={setSizeBy} opts={[{ v: 'risk', t: 'Size by risk' }, { v: 'amount', t: 'Size by amount' }]} />
@@ -309,17 +332,25 @@ function TicketCard({ c, price, balance, side, coin = 'BTC', onCancel, onConfirm
       {sizeBy === 'risk' ? (
         <Chips label="Risk per trade" value={t.riskPct} onPick={(v) => setT({ ...t, riskPct: v })} opts={[{ v: 0.5, t: '0.5%' }, { v: 1, t: '1%' }, { v: 2, t: '2%' }, { v: 5, t: '5%' }]} />
       ) : (
-        <Chips label="Amount of balance" value={amtPct} onPick={setAmtPct} opts={[{ v: 10, t: '10%' }, { v: 25, t: '25%' }, { v: 50, t: '50%' }, { v: 100, t: 'Max' }]} />
+        <View>
+          <Chips label="Amount of balance" value={amtPct} onPick={setAmtPct} opts={[{ v: 10, t: '10%' }, { v: 25, t: '25%' }, { v: 100, t: 'Max' }, { v: -1, t: 'My amount' }]} />
+          {amtPct === -1 ? <TextInput value={cAmt} onChangeText={setCAmt} placeholder="Dollars to trade, e.g. 2500" placeholderTextColor={C.faint} keyboardType="decimal-pad" style={inputSt} /> : null}
+        </View>
       )}
       <Chips
         label="Stop-loss (stop-market)"
         value={t.stopK}
         onPick={(v) => setT({ ...t, stopK: v })}
-        opts={[{ v: 'swing', t: side === 'long' ? 'Below swing low' : 'Above swing high' }, { v: 'atr', t: '1.5x avg move' }, { v: 'tight', t: 'Tight 0.1%' }, { v: 'none', t: 'No stop' }]}
+        opts={[{ v: 'swing', t: side === 'long' ? 'Below swing low' : 'Above swing high' }, { v: 'atr', t: '1.5x avg move' }, { v: 'custom', t: 'My price' }, { v: 'none', t: 'No stop' }]}
       />
-      {t.stopK !== 'none' ? (
-        <Chips label="Take-profit (limit)" value={t.rr} onPick={(v) => setT({ ...t, rr: v })} opts={[{ v: 1, t: '1R' }, { v: 2, t: '2R' }, { v: 3, t: '3R' }, { v: 0, t: 'None' }]} />
-      ) : null}
+      {t.stopK === 'custom' ? <TextInput value={cStop} onChangeText={setCStop} placeholder={`Stop price, e.g. ${Math.round(price * (long ? 0.99 : 1.01))}`} placeholderTextColor={C.faint} keyboardType="decimal-pad" style={inputSt} /> : null}
+      <Chips
+        label="Take-profit (limit)"
+        value={t.rr}
+        onPick={(v) => setT({ ...t, rr: v })}
+        opts={t.stopK === 'none' ? [{ v: -1, t: 'My price' }, { v: 0, t: 'None' }] : [{ v: 1, t: '1R' }, { v: 2, t: '2R' }, { v: 3, t: '3R' }, { v: -1, t: 'My price' }, { v: 0, t: 'None' }]}
+      />
+      {t.rr === -1 ? <TextInput value={cTgt} onChangeText={setCTgt} placeholder={`Target price, e.g. ${Math.round(price * (long ? 1.02 : 0.98))}`} placeholderTextColor={C.faint} keyboardType="decimal-pad" style={inputSt} /> : null}
       <View style={{ marginTop: 12, backgroundColor: C.bg2, borderRadius: 12, padding: 12 }}>
         <Row k={otype === 'market' ? 'Est. fill price' : 'Limit price'} v={px2(est ? est.px : ref)} />
         <Row k="Size" v={`${money(notional)} · ${qty.toFixed(qty < 1 ? 5 : 3)} ${coin}`} />
@@ -331,17 +362,19 @@ function TicketCard({ c, price, balance, side, coin = 'BTC', onCancel, onConfirm
       </View>
       {capped ? <Text style={{ color: C.gold, fontFamily: F.med, fontSize: 13, marginTop: 8 }}>Capped at your balance. Spot trading has no leverage.</Text> : null}
       {otype === 'limit' ? <Text style={[T.dim, { fontSize: 12.5, marginTop: 8 }]}>A limit order waits on the book. It only fills if price reaches {px2(ref)}, and it might never fill.</Text> : null}
-      {t.stopK === 'tight' && dist && dist < a ? (
+      {err ? <Text style={{ color: C.red, fontFamily: F.bold, fontSize: 13, marginTop: 8 }}>{err}</Text> : null}
+      {coach && stop != null && dist && dist < a * 0.7 ? (
         <Text style={{ color: C.gold, fontFamily: F.med, fontSize: 13, marginTop: 8 }}>Coach: this stop is smaller than a normal candle ({((a / price) * 100).toFixed(2)}%). Noise will likely hit it.</Text>
       ) : null}
-      {t.stopK === 'none' ? <Text style={{ color: C.gold, fontFamily: F.med, fontSize: 13, marginTop: 8 }}>Coach: with no stop, one bad move can take a big piece of your account.</Text> : null}
-      {lossAtStop && dist && feeIn * 2 > qty * dist * 0.5 ? <Text style={{ color: C.gold, fontFamily: F.med, fontSize: 13, marginTop: 8 }}>Coach: fees in and out (about {money(feeIn * 2)}) are over half your planned risk. Your stop is too tight for this size.</Text> : null}
-      {sizeBy === 'risk' && t.riskPct >= 5 ? <Text style={{ color: C.gold, fontFamily: F.med, fontSize: 13, marginTop: 8 }}>Coach: 5% per trade means 10 losses in a row cuts your account by about 40%.</Text> : null}
+      {coach && t.stopK === 'none' ? <Text style={{ color: C.gold, fontFamily: F.med, fontSize: 13, marginTop: 8 }}>Coach: with no stop, one bad move can take a big piece of your account.</Text> : null}
+      {coach && lossAtStop && dist && feeIn * 2 > qty * dist * 0.5 ? <Text style={{ color: C.gold, fontFamily: F.med, fontSize: 13, marginTop: 8 }}>Coach: fees in and out (about {money(feeIn * 2)}) are over half your planned risk. Your stop is too tight for this size.</Text> : null}
+      {coach && sizeBy === 'risk' && t.riskPct >= 5 ? <Text style={{ color: C.gold, fontFamily: F.med, fontSize: 13, marginTop: 8 }}>Coach: 5% per trade means 10 losses in a row cuts your account by about 40%.</Text> : null}
       <View style={{ flexDirection: 'row', gap: 10, marginTop: 14 }}>
         <Btn label="Cancel" outline small onPress={onCancel} style={{ flex: 1 }} />
         <Btn
           label={otype === 'market' ? (side === 'long' ? 'Buy now' : 'Sell now') : 'Place limit order'}
           small
+          disabled={!!err || qty <= 0}
           color={side === 'long' ? C.greenDark : C.redDark}
           onPress={() => onConfirm({ type: otype, limit: otype === 'limit' ? ref : null, qty, stop, target, risk: dist ? qty * dist : 0 })}
           style={{ flex: 2 }}
@@ -397,6 +430,46 @@ function CoachStop({ side, onPick }: { side: Side; onPick: (k: Ticket['stopK']) 
   );
 }
 
+/* ---------------- edit stop / target while in a trade ---------------- */
+
+function EditLevels({ pos, price, onSave }: { pos: Pos; price: number; onSave: (stop: number | null, target: number | null) => void }) {
+  const [open, setOpen] = useState(false);
+  const [st, setSt] = useState(pos.stop ? pos.stop.toFixed(2) : '');
+  const [tg, setTg] = useState(pos.target ? pos.target.toFixed(2) : '');
+  const long = pos.side === 'long';
+  if (!open)
+    return (
+      <View style={{ flexDirection: 'row', gap: 14, marginTop: 10 }}>
+        <Pressable onPress={() => setOpen(true)}><Text style={{ color: C.accent, fontFamily: F.bold, fontSize: 13 }}>Edit stop / target</Text></Pressable>
+        {pos.stop != null && (long ? price > pos.entry && pos.stop < pos.entry : price < pos.entry && pos.stop > pos.entry) ? (
+          <Pressable onPress={() => { haptic('tap'); onSave(pos.entry, pos.target); }}><Text style={{ color: C.accent, fontFamily: F.bold, fontSize: 13 }}>Move stop to breakeven</Text></Pressable>
+        ) : null}
+      </View>
+    );
+  const sv = st.trim() ? num(st) : null;
+  const tv = tg.trim() ? num(tg) : null;
+  const err =
+    st.trim() && !sv ? 'Stop is not a number.'
+    : sv != null && (long ? sv >= price : sv <= price) ? `Stop must be ${long ? 'below' : 'above'} the current price (${px2(price)}).`
+    : tg.trim() && !tv ? 'Target is not a number.'
+    : tv != null && (long ? tv <= price : tv >= price) ? `Target must be ${long ? 'above' : 'below'} the current price.`
+    : null;
+  return (
+    <View style={{ marginTop: 10 }}>
+      <Text style={T.label}>Stop (leave empty for none)</Text>
+      <TextInput value={st} onChangeText={setSt} keyboardType="decimal-pad" placeholder="No stop" placeholderTextColor={C.faint} style={inputSt} />
+      <Text style={[T.label, { marginTop: 10 }]}>Target (leave empty for none)</Text>
+      <TextInput value={tg} onChangeText={setTg} keyboardType="decimal-pad" placeholder="No target" placeholderTextColor={C.faint} style={inputSt} />
+      {err ? <Text style={{ color: C.red, fontFamily: F.bold, fontSize: 13, marginTop: 8 }}>{err}</Text> : null}
+      <View style={{ flexDirection: 'row', gap: 10, marginTop: 10 }}>
+        <Btn small outline label="Cancel" style={{ flex: 1 }} onPress={() => setOpen(false)} />
+        <Btn small label="Save" disabled={!!err} style={{ flex: 1 }} onPress={() => { onSave(sv, tv); setOpen(false); haptic('tap'); }} />
+      </View>
+    </View>
+  );
+}
+const withLevels = (p: Pos, stop: number | null, target: number | null): Pos => ({ ...p, stop, target, risk: p.risk > 0 ? p.risk : stop != null ? Math.max(0, (p.side === 'long' ? p.entry - stop : stop - p.entry) * p.qty) : 0 }); // R stays measured against your first planned risk
+
 /* ---------------- replay ---------------- */
 
 function pickSeg() {
@@ -425,6 +498,7 @@ function marksFor(pos: Pos | null, pend: Pending | null) {
 }
 
 function Replay({ sim, save, pro, onPaywall, W }: { sim: Sim; save: (s: Sim) => void; pro: boolean; onPaywall: () => void; W: number }) {
+  const coachOn = !!sim.coach;
   const [seg, setSeg] = useState(pickSeg);
   const [shown, setShown] = useState(START_SHOWN);
   const [pos, setPos] = useState<Pos | null>(null);
@@ -530,11 +604,11 @@ function Replay({ sim, save, pro, onPaywall, W }: { sim: Sim; save: (s: Sim) => 
             {(done.slip || 0) + (done.slipOut || 0) > 0.01 ? <Row k="Spread + slippage" v={money((done.slip || 0) + (done.slipOut || 0))} /> : null}
             <Row k="Entry → exit" v={`${px2(done.entry)} → ${px2(done.exit)}`} />
             <Text style={[T.dim, { marginTop: 8 }]}>
-              {done.r == null
+              {done.stop == null
                 ? 'You traded without a stop. Next time, decide where you are wrong before you enter.'
                 : done.gap
                 ? 'Price jumped past your stop, so it filled worse than planned. That is real: stops are market orders and can slip.'
-                : done.r < -1.3 && done.feeIn + done.feeOut > Math.abs(done.pnl) * 0.5
+                : (done.r ?? 0) < -1.3 && done.feeIn + done.feeOut > Math.abs(done.pnl) * 0.5
                 ? 'Fees cost more than the risk you planned. With a stop this tight, fees alone beat your stop. Use a wider stop with a smaller size.'
                 : done.pnl < 0 && done.why === 'stop'
                 ? 'A planned loss is a good loss. You lost what you chose to risk, nothing more.'
@@ -554,6 +628,7 @@ function Replay({ sim, save, pro, onPaywall, W }: { sim: Sim; save: (s: Sim) => 
           </View>
           <Text style={[T.dim, { marginTop: 4 }]}>Entry {px2(pos.entry)} · Stop {pos.stop ? px2(pos.stop) : 'none'} · Target {pos.target ? px2(pos.target) : 'none'}</Text>
           <Text style={[T.dim, { marginTop: 2, fontSize: 12 }]}>P/L shown at the price you could close at now, after your entry fee.</Text>
+          <EditLevels key={`${pos.stop}-${pos.target}`} pos={pos} price={price} onSave={(a, b) => setPos(withLevels(pos, a, b))} />
           <View style={{ flexDirection: 'row', gap: 10, marginTop: 12 }}>
             <Btn small outline label={playing ? 'Pause' : 'Play'} onPress={() => setPlaying(!playing)} style={{ flex: 1 }} />
             <Btn small outline label="Next" onPress={step} style={{ flex: 1 }} />
@@ -577,6 +652,7 @@ function Replay({ sim, save, pro, onPaywall, W }: { sim: Sim; save: (s: Sim) => 
           balance={sim.balance}
           side={ticket}
           preset={preset}
+          coach={coachOn}
           onCancel={() => setTicket(null)}
           onConfirm={(o) => {
             if (o.type === 'limit' && o.limit) {
@@ -600,11 +676,11 @@ function Replay({ sim, save, pro, onPaywall, W }: { sim: Sim; save: (s: Sim) => 
       ) : (
         <View style={{ marginTop: 12 }}>
           <View style={{ flexDirection: 'row', gap: 10 }}>
-            <Btn label={`Buy ${px2(ask)}`} color={C.greenDark} onPress={() => (coached ? setTicket('long') : setCoach('long'))} style={{ flex: 1 }} />
-            <Btn label={`Sell ${px2(bid)}`} color={C.redDark} onPress={() => (coached ? setTicket('short') : setCoach('short'))} style={{ flex: 1 }} />
+            <Btn label={`Buy ${px2(ask)}`} color={C.greenDark} onPress={() => (coached || !coachOn ? setTicket('long') : setCoach('long'))} style={{ flex: 1 }} />
+            <Btn label={`Sell ${px2(bid)}`} color={C.redDark} onPress={() => (coached || !coachOn ? setTicket('short') : setCoach('short'))} style={{ flex: 1 }} />
           </View>
           <Btn small outline label={ended ? 'Replay ended' : 'Wait for the next candle'} disabled={ended} onPress={step} style={{ marginTop: 10 }} />
-          <Text style={[T.dim, { textAlign: 'center', fontSize: 12, marginTop: 8 }]}>Buys fill at the ask, sells at the bid, like a real exchange. Not trading is a choice too.</Text>
+          <Text style={[T.dim, { textAlign: 'center', fontSize: 12, marginTop: 8 }]}>Buys fill at the ask, sells at the bid, like a real exchange.</Text>
         </View>
       )}
     </View>
@@ -681,6 +757,7 @@ function LiveTrade({ sim, save, W }: { sim: Sim; save: (s: Sim) => void; W: numb
           </View>
           <Text style={[T.dim, { marginTop: 4 }]}>Entry {px2(pos.entry)} · Stop {pos.stop ? px2(pos.stop) : 'none'} · Target {pos.target ? px2(pos.target) : 'none'}</Text>
           <Text style={[T.dim, { marginTop: 4, fontSize: 12 }]}>Stop and target are checked every 10 seconds while the app is open.</Text>
+          <EditLevels key={`${pos.stop}-${pos.target}`} pos={pos} price={price} onSave={(a, b) => save({ ...sim, live: withLevels(pos, a, b) })} />
           <Btn small color={C.cardHi} label="Close trade at market" style={{ marginTop: 12 }} onPress={() => {
             const cl = closePos(pos, price, 'manual');
             save({ ...sim, live: null, balance: sim.balance + cl.pnl, trades: [cl, ...sim.trades].slice(0, 300) });
@@ -696,7 +773,7 @@ function LiveTrade({ sim, save, W }: { sim: Sim; save: (s: Sim) => void; W: numb
           <Btn small outline label={`Go to ${busy}`} style={{ marginTop: 10 }} onPress={() => setCoin(busy)} />
         </Card>
       ) : ticket && d.c.length ? (
-        <TicketCard c={d.c} price={price} balance={sim.balance} side={ticket} coin={coin} onCancel={() => setTicket(null)} onConfirm={(o) => {
+        <TicketCard c={d.c} price={price} balance={sim.balance} side={ticket} coin={coin} coach={!!sim.coach} onCancel={() => setTicket(null)} onConfirm={(o) => {
           if (o.type === 'limit' && o.limit) {
             save({ ...sim, livePending: { side: ticket, limit: o.limit, qty: o.qty, stop: o.stop, target: o.target, risk: o.risk, coin, mode: 'live', at: Date.now() } });
           } else {
@@ -1048,17 +1125,17 @@ export default function SimScreen({ pro, onPaywall, onLab }: { pro: boolean; onP
           opts={[{ v: 'replay', t: 'Replay' }, { v: 'live', t: 'Live', lock: !pro }, { v: 'journal', t: 'Journal' }]}
         />
       </View>
-      {mode === 'replay' ? (
-        <Pressable onPress={() => { haptic('tap'); onLab(); }} style={{ marginBottom: 12 }}>
-          <View style={{ borderRadius: 16, borderWidth: 1, borderColor: '#3A3F8F', backgroundColor: '#12142A', padding: 14, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-            <View style={{ flex: 1 }}>
-              <Text style={[T.label, { color: C.accent }]}>Guided lesson · free</Text>
-              <Text style={{ color: C.txt, fontFamily: F.black, fontSize: 16, marginTop: 2 }}>Learn to use a real chart</Text>
-              <Text style={[T.dim, { fontSize: 13 }]}>Draw support and resistance, set a stop and target, add EMAs, place the order.</Text>
+      {mode !== 'journal' ? (
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+          <Pressable onPress={() => { haptic('tap'); onLab(); }} hitSlop={8}>
+            <Text style={{ color: C.accent, fontFamily: F.bold, fontSize: 13 }}>New to charts? 2-min chart lesson ›</Text>
+          </Pressable>
+          <Pressable onPress={() => { haptic('tap'); save({ ...sim, coach: !sim.coach }); }} hitSlop={8}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, height: 28, borderRadius: 14, borderWidth: 1, borderColor: sim.coach ? C.accent : C.line, backgroundColor: sim.coach ? C.accentSoft : 'transparent' }}>
+              <Text style={{ color: sim.coach ? C.txt : C.dim, fontFamily: F.bold, fontSize: 12 }}>Coach tips {sim.coach ? 'on' : 'off'}</Text>
             </View>
-            <Text style={{ color: C.accent, fontFamily: F.black, fontSize: 22 }}>›</Text>
-          </View>
-        </Pressable>
+          </Pressable>
+        </View>
       ) : null}
       {mode === 'replay' ? <Replay sim={sim} save={save} pro={pro} onPaywall={() => onPaywall('trade')} W={W} /> : null}
       {mode === 'live' && pro ? <LiveTrade sim={sim} save={save} W={W} /> : null}
