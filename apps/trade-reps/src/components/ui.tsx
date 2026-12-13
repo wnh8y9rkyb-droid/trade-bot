@@ -19,7 +19,7 @@ export function RichText({ children, style, boldColor }: { children: string; sty
     <Text style={style}>
       {parts.map((p, i) =>
         i % 2 ? (
-          <Text key={i} style={{ fontFamily: F.black, color: boldColor }}>
+          <Text key={i} style={{ fontFamily: F.bold, color: boldColor }}>
             {p}
           </Text>
         ) : (
@@ -30,75 +30,63 @@ export function RichText({ children, style, boldColor }: { children: string; sty
   );
 }
 
-/** Chunky, Duolingo-style 3D button. */
+/** Flat, premium button. */
 export function Btn({
-  label, onPress, color = C.green, dark = C.greenDark, textColor = '#fff', disabled, style, small, outline, icon,
+  label, onPress, color = C.accent, dark: _dark, textColor = '#fff', disabled, style, small, outline, icon,
 }: {
   label: string; onPress?: () => void; color?: string; dark?: string; textColor?: string; disabled?: boolean; style?: ViewStyle; small?: boolean; outline?: boolean; icon?: React.ReactNode;
 }) {
   const press = useRef(new Animated.Value(0)).current;
-  const depth = small ? 4 : 5;
-  const bg = disabled ? '#2A3354' : outline ? C.card : color;
-  const sh = disabled ? '#1E2642' : outline ? C.line : dark;
+  const bg = disabled ? '#1A1D24' : outline ? 'transparent' : color;
   return (
     <Pressable
       disabled={disabled}
-      onPressIn={() => Animated.timing(press, { toValue: 1, duration: 60, useNativeDriver: true }).start()}
-      onPressOut={() => Animated.timing(press, { toValue: 0, duration: 90, useNativeDriver: true }).start()}
+      onPressIn={() => Animated.timing(press, { toValue: 1, duration: 80, useNativeDriver: true }).start()}
+      onPressOut={() => Animated.timing(press, { toValue: 0, duration: 120, useNativeDriver: true }).start()}
       onPress={() => {
         haptic('tap');
         onPress?.();
       }}
-      style={[{ paddingBottom: depth }, style]}
+      style={style}
     >
-      <View style={[StyleSheet.absoluteFill, { top: depth, backgroundColor: sh, borderRadius: 16 }]} />
       <Animated.View
         style={{
           backgroundColor: bg,
-          borderRadius: 16,
-          paddingVertical: small ? 11 : 15,
+          borderRadius: 14,
+          height: small ? 44 : 54,
           paddingHorizontal: 18,
           alignItems: 'center',
           justifyContent: 'center',
           flexDirection: 'row',
           gap: 8,
-          borderWidth: outline ? 2 : 0,
+          borderWidth: outline ? 1 : 0,
           borderColor: C.line,
-          transform: [{ translateY: press.interpolate({ inputRange: [0, 1], outputRange: [0, depth] }) }],
+          opacity: press.interpolate({ inputRange: [0, 1], outputRange: [1, 0.85] }),
+          transform: [{ scale: press.interpolate({ inputRange: [0, 1], outputRange: [1, 0.98] }) }],
         }}
       >
         {icon}
-        <Text style={{ color: disabled ? '#6C789E' : outline ? C.txt : textColor, fontFamily: F.black, fontSize: small ? 14 : 16, letterSpacing: 0.8, textTransform: 'uppercase' }}>
-          {label}
-        </Text>
+        <Text style={{ color: disabled ? '#4F5560' : outline ? C.txt : textColor, fontFamily: F.bold, fontSize: small ? 14 : 16 }}>{label}</Text>
       </Animated.View>
     </Pressable>
   );
 }
 
-export function Bar({ value, color = C.green, height = 16, track = '#26304F' }: { value: number; color?: string; height?: number; track?: string }) {
+export function Bar({ value, color = C.accent, height = 6, track = '#1C1F26' }: { value: number; color?: string; height?: number; track?: string }) {
   const w = useRef(new Animated.Value(value)).current;
   useEffect(() => {
-    Animated.spring(w, { toValue: value, useNativeDriver: false, friction: 7, tension: 60 }).start();
+    Animated.timing(w, { toValue: value, duration: 500, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start();
   }, [value]);
+  const h = Math.min(height, 8);
   return (
-    <View style={{ height, borderRadius: height, backgroundColor: track, overflow: 'hidden' }}>
-      <Animated.View
-        style={{
-          height: '100%',
-          borderRadius: height,
-          backgroundColor: color,
-          width: w.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'], extrapolate: 'clamp' }),
-        }}
-      >
-        <View style={{ position: 'absolute', top: height * 0.22, left: 8, right: 8, height: Math.max(3, height * 0.22), borderRadius: 4, backgroundColor: 'rgba(255,255,255,0.28)' }} />
-      </Animated.View>
+    <View style={{ height: h, borderRadius: h, backgroundColor: track, overflow: 'hidden' }}>
+      <Animated.View style={{ height: '100%', borderRadius: h, backgroundColor: color, width: w.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'], extrapolate: 'clamp' }) }} />
     </View>
   );
 }
 
 export function Card({ children, style }: { children: React.ReactNode; style?: ViewStyle | ViewStyle[] }) {
-  return <View style={[{ backgroundColor: C.card, borderRadius: 20, borderWidth: 2, borderColor: C.line, padding: 16 }, style as any]}>{children}</View>;
+  return <View style={[{ backgroundColor: C.card, borderRadius: 18, borderWidth: 1, borderColor: C.line, padding: 16 }, style as any]}>{children}</View>;
 }
 
 export function Pop({ children, delay = 0, style }: { children: React.ReactNode; delay?: number; style?: ViewStyle }) {
@@ -145,9 +133,9 @@ export function CountUp({ to, style, prefix = '', duration = 900, delay = 0 }: {
 }
 
 export const T = StyleSheet.create({
-  h1: { color: C.txt, fontFamily: F.black, fontSize: 28, lineHeight: 38 },
-  h2: { color: C.txt, fontFamily: F.black, fontSize: 21, lineHeight: 29 },
-  body: { color: C.txt, fontFamily: F.reg, fontSize: 16, lineHeight: 23 },
+  h1: { color: C.txt, fontFamily: F.black, fontSize: 28, lineHeight: 36, letterSpacing: -0.5 },
+  h2: { color: C.txt, fontFamily: F.head, fontSize: 20, lineHeight: 27, letterSpacing: -0.2 },
+  body: { color: C.txt, fontFamily: F.reg, fontSize: 16, lineHeight: 24 },
   dim: { color: C.dim, fontFamily: F.reg, fontSize: 14, lineHeight: 20 },
-  label: { color: C.dim, fontFamily: F.black, fontSize: 12, letterSpacing: 1.2, textTransform: 'uppercase' },
+  label: { color: C.faint, fontFamily: F.bold, fontSize: 11.5, letterSpacing: 1, textTransform: 'uppercase' },
 });

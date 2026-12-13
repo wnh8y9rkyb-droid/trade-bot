@@ -86,8 +86,8 @@ export function RiskCalculator() {
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
         {[250, 500, 1000, 5000, 10000].map((v) => (
           <Pressable key={v} onPress={() => { haptic('tap'); setAcct(v); }}>
-            <View style={{ paddingHorizontal: 12, paddingVertical: 8, borderRadius: 12, borderWidth: 2, borderBottomWidth: 4, borderColor: acct === v ? C.blue : C.line, backgroundColor: acct === v ? C.blueSoft : C.bg2 }}>
-              <Text style={{ color: acct === v ? '#BDE7FF' : C.txt, fontFamily: F.black }}>{usd(v)}</Text>
+            <View style={{ paddingHorizontal: 12, paddingVertical: 8, borderRadius: 12, borderWidth: 1, borderColor: acct === v ? C.accent : C.line, backgroundColor: acct === v ? C.accentSoft : C.bg2 }}>
+              <Text style={{ color: C.txt, fontFamily: F.bold }}>{usd(v)}</Text>
             </View>
           </Pressable>
         ))}

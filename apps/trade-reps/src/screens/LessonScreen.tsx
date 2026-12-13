@@ -111,7 +111,7 @@ export default function LessonScreen({ title, puzzles, onExit, onDone, accent = 
       <View style={{ flex: 1, backgroundColor: C.bg, paddingTop: ins.top }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 20, paddingVertical: 12 }}>
           <Pressable onPress={onExit} hitSlop={12}>
-            <Cross size={26} color={C.faint} />
+            <Cross size={24} color={C.faint} />
           </Pressable>
           <View style={{ flex: 1 }}>
             <Bar value={0} color={accent} />
@@ -122,8 +122,8 @@ export default function LessonScreen({ title, puzzles, onExit, onDone, accent = 
           <TipCard tip={tip} accent={accent} />
           <Text style={[T.dim, { marginTop: 16, textAlign: 'center' }]}>{puzzles.length} questions next. XP is based on how many you get right.</Text>
         </ScrollView>
-        <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, padding: 20, paddingBottom: ins.bottom + 16, borderTopWidth: 2, borderColor: C.line, backgroundColor: C.bg }}>
-          <Btn label="Got it, start" color={accent} dark="rgba(0,0,0,0.35)" onPress={() => setIntro(false)} />
+        <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, padding: 20, paddingBottom: ins.bottom + 16, borderTopWidth: 1, borderColor: C.line, backgroundColor: C.bg }}>
+          <Btn label="Got it, start" onPress={() => setIntro(false)} />
         </View>
       </View>
     );
@@ -132,13 +132,13 @@ export default function LessonScreen({ title, puzzles, onExit, onDone, accent = 
     <View style={{ flex: 1, backgroundColor: C.bg, paddingTop: ins.top }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 20, paddingVertical: 12 }}>
         <Pressable onPress={onExit} hitSlop={12}>
-          <Cross size={26} color={C.faint} />
+          <Cross size={24} color={C.faint} />
         </Pressable>
         <View style={{ flex: 1 }}>
           <Bar value={progress} color={accent} />
         </View>
         <Animated.View style={{ opacity: comboAnim, transform: [{ scale: comboAnim.interpolate({ inputRange: [0, 1], outputRange: [0.4, 1] }) }] }}>
-          <Text style={{ color: C.gold, fontFamily: F.black, fontSize: 14 }}>{combo} IN A ROW</Text>
+          <Text style={{ color: C.gold, fontFamily: F.bold, fontSize: 13 }}>{combo} in a row</Text>
         </Animated.View>
       </View>
       <ScrollView ref={scroll} contentContainerStyle={{ padding: 20, paddingBottom: 260 }} key={i}>
@@ -149,7 +149,7 @@ export default function LessonScreen({ title, puzzles, onExit, onDone, accent = 
       </ScrollView>
 
       {p.kind !== 'replay' && !fb && (
-        <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, padding: 20, paddingBottom: ins.bottom + 16, borderTopWidth: 2, borderColor: C.line, backgroundColor: C.bg }}>
+        <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, padding: 20, paddingBottom: ins.bottom + 16, borderTopWidth: 1, borderColor: C.line, backgroundColor: C.bg }}>
           <Btn label="Check" disabled={sel === null} onPress={check} />
         </View>
       )}
@@ -158,8 +158,8 @@ export default function LessonScreen({ title, puzzles, onExit, onDone, accent = 
         pointerEvents={fb ? 'auto' : 'none'}
         style={{
           position: 'absolute', left: 0, right: 0, bottom: 0,
-          backgroundColor: fb?.ok ? '#132A10' : fb?.partial ? '#2E2010' : '#2C1018',
-          borderTopLeftRadius: 24, borderTopRightRadius: 24,
+          backgroundColor: C.card, borderTopWidth: 2, borderColor: fbColor,
+          borderTopLeftRadius: 22, borderTopRightRadius: 22,
           padding: 20, paddingBottom: ins.bottom + 16, maxHeight: '62%',
           transform: [{ translateY: sheet.interpolate({ inputRange: [0, 1], outputRange: [500, 0] }) }],
         }}
@@ -167,23 +167,23 @@ export default function LessonScreen({ title, puzzles, onExit, onDone, accent = 
         {fb && (
           <>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 8 }}>
-              <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: fbColor, alignItems: 'center', justifyContent: 'center' }}>
-                {fb.ok ? <Check size={22} /> : <Cross size={20} />}
+              <View style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: fbColor, alignItems: 'center', justifyContent: 'center' }}>
+                {fb.ok ? <Check size={19} color="#0A0B0E" /> : <Cross size={17} color="#0A0B0E" />}
               </View>
-              <Text style={{ color: fbColor, fontFamily: F.black, fontSize: 22, flex: 1 }}>{fb.head}</Text>
+              <Text style={{ color: fbColor, fontFamily: F.black, fontSize: 21, lineHeight: 28, flex: 1 }}>{fb.head}</Text>
               {fb.delta !== null && (
-                <Text style={{ color: fb.delta >= 0 ? C.green : C.red, fontFamily: F.black, fontSize: 14 }}>
+                <Text style={{ color: fb.delta >= 0 ? C.green : C.red, fontFamily: F.bold, fontSize: 13 }}>
                   {fb.delta >= 0 ? '+' : ''}
                   {fb.delta.toFixed(0)} rating
                 </Text>
               )}
             </View>
             <ScrollView style={{ maxHeight: 260 }} contentContainerStyle={{ paddingBottom: 6 }}>
-              <RichText style={[T.body, { fontSize: 15, color: '#E4E9FB' }]} boldColor="#fff">
+              <RichText style={[T.body, { fontSize: 15, lineHeight: 22, color: '#D5D8DF' }]} boldColor="#fff">
                 {fb.body}
               </RichText>
             </ScrollView>
-            <Btn label={i + 1 >= puzzles.length ? 'Finish' : 'Continue'} color={fbColor} dark={fb.ok ? C.greenDark : fb.partial ? '#B86A00' : C.redDark} onPress={next} style={{ marginTop: 14 }} />
+            <Btn label={i + 1 >= puzzles.length ? 'Finish' : 'Continue'} color={fbColor} textColor="#0A0B0E" onPress={next} style={{ marginTop: 14 }} />
           </>
         )}
       </Animated.View>

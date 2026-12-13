@@ -2,7 +2,9 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Alert, Animated, Platform, Pressable, Text, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useFonts, Nunito_600SemiBold, Nunito_800ExtraBold, Nunito_900Black } from '@expo-google-fonts/nunito';
+import { useFonts, Inter_400Regular, Inter_500Medium, Inter_600SemiBold } from '@expo-google-fonts/inter';
+import { SpaceGrotesk_600SemiBold, SpaceGrotesk_700Bold } from '@expo-google-fonts/space-grotesk';
+import { LogoMark } from './src/components/LogoMark';
 import { C, F } from './src/theme';
 import { StoreProvider, useStore, today } from './src/store';
 import { Lesson, Unit, GymItem, GYM_GEN, Tip, UNITS, ALL_LESSONS } from './src/content/course';
@@ -83,12 +85,12 @@ function Main() {
     setSeed(hash('daily-' + today()));
     const ps = [genSizing(), genEV(), genOverfit(), genBug(), genReplay()];
     setSeed(null);
-    setRoute({ name: 'session', s: { id: Date.now(), kind: 'daily', title: 'Daily 5', puzzles: ps, accent: '#7C5CFF' } });
+    setRoute({ name: 'session', s: { id: Date.now(), kind: 'daily', title: 'Daily 5', puzzles: ps, accent: C.accent } });
   };
   const startGym = (g: GymItem) => {
     setSeed(null);
     const n = g.k === 'replay' ? 2 : 5;
-    setRoute({ name: 'session', s: { id: Date.now(), kind: 'gym', title: g.name, puzzles: Array.from({ length: n }).map(() => GYM_GEN[g.k]()), accent: C.blue } });
+    setRoute({ name: 'session', s: { id: Date.now(), kind: 'gym', title: g.name, puzzles: Array.from({ length: n }).map(() => GYM_GEN[g.k]()), accent: C.accent } });
   };
 
   return (
@@ -118,16 +120,22 @@ function LearnHeader() {
   const done = ALL_LESSONS.filter((l) => s.done[l.id] !== undefined).length;
   const xpToday = s.xpByDay[today()] || 0;
   return (
-    <View style={{ flexDirection: 'row', gap: 10, marginHorizontal: 16, marginBottom: 16 }}>
-      <View style={{ flex: 1, backgroundColor: C.card, borderRadius: 16, borderWidth: 2, borderColor: C.line, padding: 12 }}>
-        <Text style={T.label}>Course</Text>
-        <Text style={{ color: C.txt, fontFamily: F.black, fontSize: 17, marginVertical: 4 }}>{done}/{ALL_LESSONS.length} lessons</Text>
-        <Bar value={done / ALL_LESSONS.length} height={10} />
+    <View style={{ marginHorizontal: 16, marginBottom: 26, backgroundColor: C.card, borderRadius: 18, borderWidth: 1, borderColor: C.line, padding: 16 }}>
+      <Text style={T.label}>Your progress</Text>
+      <View style={{ flexDirection: 'row', marginTop: 10 }}>
+        {[
+          ['Lessons', `${done}/${ALL_LESSONS.length}`],
+          ['Today', `${Math.min(50, xpToday)}/50 XP`],
+          ['Streak', `${s.streak} ${s.streak === 1 ? 'day' : 'days'}`],
+        ].map(([k, v], i) => (
+          <View key={k} style={{ flex: 1, paddingLeft: i ? 14 : 0, borderLeftWidth: i ? 1 : 0, borderColor: C.line }}>
+            <Text style={{ color: C.txt, fontFamily: F.black, fontSize: 19 }}>{v}</Text>
+            <Text style={[T.dim, { fontSize: 12.5 }]}>{k}</Text>
+          </View>
+        ))}
       </View>
-      <View style={{ flex: 1, backgroundColor: C.card, borderRadius: 16, borderWidth: 2, borderColor: C.line, padding: 12 }}>
-        <Text style={T.label}>Daily goal</Text>
-        <Text style={{ color: C.txt, fontFamily: F.black, fontSize: 17, marginVertical: 4 }}>{Math.min(50, xpToday)}/50 XP</Text>
-        <Bar value={Math.min(1, xpToday / 50)} height={10} color={C.gold} />
+      <View style={{ marginTop: 14 }}>
+        <Bar value={Math.min(1, xpToday / 50)} color={C.gold} />
       </View>
     </View>
   );
@@ -140,7 +148,7 @@ function GuideScreen({ unit, onClose }: { unit: Unit; onClose: () => void }) {
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingVertical: 12, borderBottomWidth: 2, borderColor: C.line }}>
         <Text style={[T.label, { color: unit.color }]}>Unit {unit.n} guidebook</Text>
         <Pressable onPress={onClose} hitSlop={12}>
-          <Text style={{ color: C.blue, fontFamily: F.black, fontSize: 15 }}>DONE</Text>
+          <Text style={{ color: C.accent, fontFamily: F.bold, fontSize: 15 }}>Done</Text>
         </Pressable>
       </View>
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: ins.bottom + 40, gap: 14 }}>
@@ -157,62 +165,49 @@ function GuideScreen({ unit, onClose }: { unit: Unit; onClose: () => void }) {
   );
 }
 
-function LogoMark({ size = 30 }: { size?: number }) {
-  return (
-    <View style={{ width: size, height: size, borderRadius: size * 0.3, backgroundColor: C.green, alignItems: 'center', justifyContent: 'flex-end', flexDirection: 'row', gap: size * 0.07, paddingHorizontal: size * 0.2, paddingBottom: size * 0.22, borderBottomWidth: 3, borderColor: C.greenDark }}>
-      {[0.3, 0.45, 0.38, 0.6].map((h, i) => (
-        <View key={i} style={{ width: size * 0.1, height: size * h, borderRadius: 2, backgroundColor: '#fff', opacity: i === 2 ? 0.6 : 1 }} />
-      ))}
-    </View>
-  );
-}
-
 function TopBar() {
   const { s } = useStore();
   const lvl = s.level === 'beginner' ? 'Beginner' : s.level === 'intermediate' ? 'Intermediate' : 'Advanced';
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 18, paddingVertical: 10, borderBottomWidth: 2, borderColor: C.line }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <LogoMark size={30} />
+    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 10 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        <LogoMark size={32} />
         <View>
-          <Text style={{ color: C.txt, fontFamily: F.black, fontSize: 16, lineHeight: 20 }}>Trade Reps</Text>
-          <Text style={{ color: C.faint, fontFamily: F.bold, fontSize: 11, lineHeight: 14 }}>{lvl}</Text>
+          <Text style={{ color: C.txt, fontFamily: F.black, fontSize: 17, lineHeight: 21, letterSpacing: -0.3 }}>Trade Reps</Text>
+          <Text style={{ color: C.faint, fontFamily: F.med, fontSize: 11.5, lineHeight: 15 }}>{lvl} track</Text>
         </View>
       </View>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
-        <Chip icon={<Flame size={22} dim={!s.streak} />} v={s.streak} color={s.streak ? C.orange : C.faint} />
-        <Chip icon={<Gem size={20} />} v={s.gems} color={C.blue} />
-        <Chip icon={<Bolt size={20} />} v={s.xp} color={C.gold} />
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginRight: 44 }}>
+        <Chip icon={<Flame size={16} dim={!s.streak} />} v={s.streak} />
+        <Chip icon={<Bolt size={15} />} v={s.xp} />
       </View>
     </View>
   );
 }
-function Chip({ icon, v, color }: { icon: React.ReactNode; v: number; color: string }) {
+function Chip({ icon, v }: { icon: React.ReactNode; v: number; color?: string }) {
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: C.card, borderWidth: 1, borderColor: C.line, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 }}>
       {icon}
-      <Text style={{ color, fontFamily: F.black, fontSize: 16 }}>{v}</Text>
+      <Text style={{ color: C.txt, fontFamily: F.bold, fontSize: 13 }}>{v}</Text>
     </View>
   );
 }
 
 function TabBar({ tab, setTab, bottom }: { tab: Tab; setTab: (t: Tab) => void; bottom: number }) {
   const items: { k: Tab; l: string; icon: (c: string) => React.ReactNode }[] = [
-    { k: 'learn', l: 'Learn', icon: (c) => <Book size={26} color={c} /> },
-    { k: 'daily', l: 'Daily', icon: (c) => <Calendar size={26} color={c} /> },
-    { k: 'gym', l: 'Gym', icon: (c) => <Dumbbell size={26} color={c} /> },
-    { k: 'me', l: 'Rank', icon: (c) => <Shield size={26} color={c} /> },
+    { k: 'learn', l: 'Learn', icon: (c) => <Book size={23} color={c} /> },
+    { k: 'daily', l: 'Daily', icon: (c) => <Calendar size={23} color={c} /> },
+    { k: 'gym', l: 'Practice', icon: (c) => <Dumbbell size={23} color={c} /> },
+    { k: 'me', l: 'Profile', icon: (c) => <Shield size={23} color={c} /> },
   ];
   return (
-    <View style={{ flexDirection: 'row', borderTopWidth: 2, borderColor: C.line, backgroundColor: C.bg, paddingBottom: bottom + 6, paddingTop: 8, paddingHorizontal: 10 }}>
+    <View style={{ flexDirection: 'row', borderTopWidth: 1, borderColor: C.line, backgroundColor: C.bg2, paddingBottom: bottom + 4, paddingTop: 8 }}>
       {items.map((it) => {
         const on = tab === it.k;
         return (
-          <Pressable key={it.k} style={{ flex: 1, alignItems: 'center' }} onPress={() => { haptic('tap'); setTab(it.k); }}>
-            <View style={{ alignItems: 'center', paddingVertical: 6, paddingHorizontal: 16, borderRadius: 14, borderWidth: 2, borderColor: on ? C.blue : 'transparent', backgroundColor: on ? C.blueSoft : 'transparent' }}>
-              {it.icon(on ? C.blue : C.faint)}
-            </View>
-            <Text style={{ color: on ? C.blue : C.faint, fontFamily: F.black, fontSize: 11, marginTop: 3, letterSpacing: 0.5 }}>{it.l.toUpperCase()}</Text>
+          <Pressable key={it.k} style={{ flex: 1, alignItems: 'center', gap: 4, paddingVertical: 2 }} onPress={() => { haptic('tap'); setTab(it.k); }}>
+            {it.icon(on ? C.accent : C.faint)}
+            <Text style={{ color: on ? C.txt : C.faint, fontFamily: on ? F.bold : F.med, fontSize: 11.5 }}>{it.l}</Text>
           </Pressable>
         );
       })}
@@ -237,34 +232,34 @@ function ChestScreen({ unit, gems, onDone }: { unit: Unit; gems: number; onDone:
     <View style={{ flex: 1, backgroundColor: C.bg, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24 }}>
       {opened && <Confetti />}
       <Animated.View style={{ transform: [{ rotate: shake.interpolate({ inputRange: [-1, 1], outputRange: ['-12deg', '12deg'] }) }] }}>
-        <Chest size={170} open={opened} />
+        <Chest size={140} open={opened} />
       </Animated.View>
       {opened && (
         <Pop>
           <View style={{ alignItems: 'center', marginTop: 16 }}>
-            <Text style={[T.h1, { color: C.gold, textAlign: 'center' }]}>Unit {unit.n} complete!</Text>
+            <Text style={[T.h1, { textAlign: 'center' }]}>Unit {unit.n} complete</Text>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 10 }}>
-              <Gem size={30} />
-              <Text style={{ color: C.blue, fontFamily: F.black, fontSize: 28 }}>+{gems}</Text>
+              <Gem size={28} />
+              <Text style={{ color: C.txt, fontFamily: F.black, fontSize: 28, lineHeight: 36 }}>+{gems} gems</Text>
             </View>
             <Text style={[T.dim, { textAlign: 'center', marginTop: 8 }]}>{unit.title} is done. Keep the streak going with today's Daily 5.</Text>
           </View>
         </Pop>
       )}
       <View style={{ position: 'absolute', left: 24, right: 24, bottom: ins.bottom + 20 }}>
-        <Btn label="Continue" color={C.gold} dark={C.goldDark} textColor="#3A2A00" onPress={onDone} disabled={!opened} />
+        <Btn label="Continue" onPress={onDone} disabled={!opened} />
       </View>
     </View>
   );
 }
 
 export default function App() {
-  const [loaded] = useFonts({ Nunito_600SemiBold, Nunito_800ExtraBold, Nunito_900Black });
+  const [loaded] = useFonts({ Inter_400Regular, Inter_500Medium, Inter_600SemiBold, SpaceGrotesk_600SemiBold, SpaceGrotesk_700Bold });
   return (
     <SafeAreaProvider>
       <StoreProvider>
         <StatusBar style="light" />
-        <View style={{ flex: 1, backgroundColor: '#05080F' }}>
+        <View style={{ flex: 1, backgroundColor: '#050608' }}>
           <View style={{ flex: 1, width: '100%', maxWidth: 520, alignSelf: 'center', backgroundColor: C.bg }}>{loaded ? <Main /> : null}</View>
         </View>
       </StoreProvider>

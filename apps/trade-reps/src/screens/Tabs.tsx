@@ -25,29 +25,29 @@ export function DailyTab({ onStart }: { onStart: () => void }) {
   return (
     <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 140, gap: 14 }}>
       <FadeUp>
-        <View style={{ backgroundColor: '#3B2A8F', borderRadius: 24, paddingBottom: 6 }}>
-          <LinearGradient colors={['#7C5CFF', '#4F46E5']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ borderRadius: 24, padding: 20 }}>
+        <View style={{ borderRadius: 20, borderWidth: 1, borderColor: '#2E3170', overflow: 'hidden' }}>
+          <LinearGradient colors={['#1E2150', '#121419']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ padding: 20 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-              <Calendar size={26} />
-              <Text style={{ color: '#fff', fontFamily: F.black, fontSize: 14, letterSpacing: 1, textTransform: 'uppercase' }}>
+              <Calendar size={20} color={C.accent} />
+              <Text style={[T.label, { color: C.accent }]}>
                 {new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })}
               </Text>
             </View>
-            <Text style={{ color: '#fff', fontFamily: F.black, fontSize: 30, marginTop: 10 }}>Daily 5</Text>
-            <Text style={{ color: 'rgba(255,255,255,0.92)', fontFamily: F.reg, fontSize: 15, marginTop: 2 }}>
+            <Text style={{ color: C.txt, fontFamily: F.black, fontSize: 30, lineHeight: 38, letterSpacing: -0.6, marginTop: 8 }}>Daily 5</Text>
+            <Text style={[T.dim, { fontSize: 15, lineHeight: 22, marginTop: 2 }]}>
               Same 5 puzzles for everyone today: sizing, fees, a backtest verdict, a code bug and a plan replay on real BTC candles.
             </Text>
             <View style={{ marginTop: 16 }}>
               {doneToday ? (
-                <View style={{ backgroundColor: 'rgba(0,0,0,0.2)', borderRadius: 16, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                  <Check size={24} />
-                  <Text style={{ color: '#fff', fontFamily: F.black, fontSize: 16, flex: 1 }}>
+                <View style={{ backgroundColor: C.greenSoft, borderRadius: 14, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                  <Check size={20} color={C.green} />
+                  <Text style={{ color: C.txt, fontFamily: F.bold, fontSize: 15, flex: 1 }}>
                     Done today · {doneToday.score}/{doneToday.total}
                   </Text>
-                  <Text style={{ color: '#fff', fontFamily: F.bold }}>New set tomorrow</Text>
+                  <Text style={[T.dim, { fontSize: 13 }]}>New set tomorrow</Text>
                 </View>
               ) : (
-                <Btn label="Start today's 5" color="#fff" dark="rgba(0,0,0,0.25)" textColor="#4F46E5" onPress={onStart} />
+                <Btn label="Start today's 5" onPress={onStart} />
               )}
             </View>
           </LinearGradient>
@@ -56,7 +56,7 @@ export function DailyTab({ onStart }: { onStart: () => void }) {
       <FadeUp delay={100}>
         <Card>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-            <Flame size={40} dim={!s.streak} />
+            <Flame size={32} dim={!s.streak} />
             <View style={{ flex: 1 }}>
               <Text style={T.h2}>{s.streak} day streak</Text>
               <Text style={T.dim}>Best: {s.bestStreak} {s.bestStreak === 1 ? 'day' : 'days'}. Any lesson or Daily 5 counts.</Text>
@@ -69,8 +69,8 @@ export function DailyTab({ onStart }: { onStart: () => void }) {
               return (
                 <View key={d.key} style={{ alignItems: 'center', gap: 6 }}>
                   <Text style={[T.label, { color: isT ? C.orange : C.faint }]}>{d.label}</Text>
-                  <View style={{ width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: xp ? C.orange : C.bg2, borderWidth: 2, borderColor: isT ? C.orange : xp ? '#FFB547' : C.line }}>
-                    {xp ? <Check size={18} /> : null}
+                  <View style={{ width: 34, height: 34, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: xp ? C.orange : C.bg2, borderWidth: 1, borderColor: isT ? C.orange : xp ? C.orange : C.line }}>
+                    {xp ? <Check size={16} color="#0A0B0E" /> : null}
                   </View>
                 </View>
               );
@@ -98,24 +98,24 @@ export function GymTab({ onStart }: { onStart: (g: GymItem) => void }) {
   return (
     <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 140, gap: 12 }}>
       <FadeUp>
-        <Text style={T.h1}>Strategy gym</Text>
+        <Text style={T.h1}>Practice</Text>
         <Text style={[T.dim, { marginTop: 4, fontSize: 15 }]}>
-          Drill one skill at a time. Each label says how that idea did on data it was never tuned on. None of them is proven to make money.
+          Drill one skill at a time with the strategy gym. Each label says how that idea did on data it was never tuned on. None of them is proven to make money.
         </Text>
       </FadeUp>
       <FadeUp delay={60}>
         <LiveMarketCard />
       </FadeUp>
       {GYM.map((g, i) => {
-        const tone = g.tone === 'good' ? { bg: '#16301A', fg: '#86EFAC' } : g.tone === 'warn' ? { bg: '#33260E', fg: '#FCD34D' } : { bg: C.blueSoft, fg: '#93D9FF' };
+        const tone = g.tone === 'good' ? { bg: C.greenSoft, fg: C.green } : g.tone === 'warn' ? { bg: '#2A2210', fg: C.gold } : { bg: C.accentSoft, fg: '#AEB2FF' };
         return (
           <FadeUp key={g.k} delay={80 + i * 70}>
             <Pressable onPress={() => { haptic('tap'); onStart(g); }} style={({ pressed }) => ({ transform: [{ translateY: pressed ? 3 : 0 }] })}>
-              <View style={{ backgroundColor: C.card, borderRadius: 20, borderWidth: 2, borderBottomWidth: 5, borderColor: C.line, padding: 14 }}>
+              <View style={{ backgroundColor: C.card, borderRadius: 20, borderWidth: 1, borderColor: C.line, padding: 14 }}>
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-                  <Text style={{ color: C.txt, fontFamily: F.black, fontSize: 17, flex: 1 }}>{g.name}</Text>
+                  <Text style={{ color: C.txt, fontFamily: F.head, fontSize: 17, flex: 1 }}>{g.name}</Text>
                   <View style={{ backgroundColor: tone.bg, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 }}>
-                    <Text style={{ color: tone.fg, fontFamily: F.black, fontSize: 11.5 }}>{g.badge}</Text>
+                    <Text style={{ color: tone.fg, fontFamily: F.bold, fontSize: 11.5 }}>{g.badge}</Text>
                   </View>
                 </View>
                 <View style={{ backgroundColor: C.bg2, borderRadius: 12, marginTop: 10, padding: 6 }}>
@@ -145,7 +145,7 @@ export function ProfileTab({ onChangeLevel, onReset }: { onChangeLevel: () => vo
       <FadeUp>
         <Card style={{ alignItems: 'center', paddingVertical: 22 }}>
           <RankBadge color={cur.color} level={rk} size={96} />
-          <Text style={[T.h1, { marginTop: 10, color: cur.color }]}>{cur.name}</Text>
+          <Text style={[T.h1, { marginTop: 10 }]}>{cur.name}</Text>
           <Text style={T.dim}>Rating {Math.round(s.rating)}</Text>
           <View style={{ alignSelf: 'stretch', marginTop: 16 }}>
             <Bar value={prog} color={cur.color} height={14} />
@@ -157,31 +157,29 @@ export function ProfileTab({ onChangeLevel, onReset }: { onChangeLevel: () => vo
       </FadeUp>
       <FadeUp delay={80}>
         <View style={{ flexDirection: 'row', gap: 10 }}>
-          <Stat icon={<Flame size={26} dim={!s.streak} />} v={s.streak} l="Day streak" />
-          <Stat icon={<Bolt size={26} />} v={s.xp} l="Total XP" />
-          <Stat icon={<Gem size={26} />} v={s.gems} l="Gems" />
+          <Stat icon={<Flame size={22} dim={!s.streak} />} v={s.streak} l="Day streak" />
+          <Stat icon={<Bolt size={20} />} v={s.xp} l="Total XP" />
+          <Stat icon={<Gem size={20} />} v={s.gems} l="Gems" />
         </View>
       </FadeUp>
       <FadeUp delay={110}>
         <Card>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-            <View style={{ width: 48, height: 48, borderRadius: 14, backgroundColor: C.blueSoft, alignItems: 'center', justifyContent: 'center' }}>
-              <Flame size={30} />
+            <View style={{ width: 44, height: 44, borderRadius: 12, backgroundColor: '#2A1C10', alignItems: 'center', justifyContent: 'center' }}>
+              <Flame size={24} />
             </View>
             <View style={{ flex: 1 }}>
-              <Text style={{ color: C.txt, fontFamily: F.black, fontSize: 17 }}>Streak freeze</Text>
+              <Text style={{ color: C.txt, fontFamily: F.head, fontSize: 17 }}>Streak freeze</Text>
               <Text style={T.dim}>Covers one missed day so your streak survives. You have {s.freezes}/2.</Text>
             </View>
           </View>
           <Btn
             label={s.freezes >= 2 ? 'Fully stocked' : `Get one · 50 gems`}
             small
-            color={C.blue}
-            dark={C.blueDark}
             disabled={s.gems < 50 || s.freezes >= 2}
             onPress={() => { if (buyFreeze()) haptic('good'); }}
             style={{ marginTop: 12 }}
-            icon={<Gem size={18} />}
+            icon={<Gem size={18} color="#fff" />}
           />
           <Text style={[T.dim, { fontSize: 12, marginTop: 8 }]}>Earn gems with perfect lessons (+5) and unit chests (+25).</Text>
           {s.freezeUsed === today() && <Text style={{ color: C.blue, fontFamily: F.bold, marginTop: 6 }}>A freeze saved your streak yesterday.</Text>}
@@ -193,7 +191,7 @@ export function ProfileTab({ onChangeLevel, onReset }: { onChangeLevel: () => vo
           {RANKS.map((r, i) => (
             <View key={r.name} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8, opacity: i <= rk ? 1 : 0.45 }}>
               <RankBadge color={r.color} level={i} size={34} />
-              <Text style={{ color: i === rk ? r.color : C.txt, fontFamily: F.black, fontSize: 16, flex: 1 }}>{r.name}</Text>
+              <Text style={{ color: i === rk ? r.color : C.txt, fontFamily: F.bold, fontSize: 15.5, flex: 1 }}>{r.name}</Text>
               <Text style={T.dim}>{r.min}+</Text>
             </View>
           ))}
@@ -213,7 +211,7 @@ export function ProfileTab({ onChangeLevel, onReset }: { onChangeLevel: () => vo
                   </Text>
                 </View>
                 <View style={{ marginTop: 6 }}>
-                  <Bar value={v.n ? v.right / v.n : 0} height={10} color={C.blue} />
+                  <Bar value={v.n ? v.right / v.n : 0} color={C.accent} />
                 </View>
               </View>
             ))}
@@ -235,9 +233,9 @@ export function ProfileTab({ onChangeLevel, onReset }: { onChangeLevel: () => vo
 
 function Stat({ icon, v, l }: { icon: React.ReactNode; v: number; l: string }) {
   return (
-    <View style={{ flex: 1, backgroundColor: C.card, borderRadius: 18, borderWidth: 2, borderColor: C.line, padding: 12, gap: 4 }}>
+    <View style={{ flex: 1, backgroundColor: C.card, borderRadius: 18, borderWidth: 1, borderColor: C.line, padding: 12, gap: 4 }}>
       {icon}
-      <Text style={{ color: C.txt, fontFamily: F.black, fontSize: 20 }}>{v}</Text>
+      <Text style={{ color: C.txt, fontFamily: F.black, fontSize: 20, lineHeight: 26 }}>{v}</Text>
       <Text style={[T.dim, { fontSize: 12 }]}>{l}</Text>
     </View>
   );

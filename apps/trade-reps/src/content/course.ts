@@ -11,7 +11,7 @@ const realCandle = () => {
 
 export const UNITS: Unit[] = [
   {
-    id: 'u1', n: 1, title: 'Read the chart', sub: 'Candles, timeframes, long and short', color: '#58CC02', dark: '#3F9A00',
+    id: 'u1', n: 1, title: 'Read the chart', sub: 'Candles, timeframes, long and short', color: '#7C83FF', dark: '#5B61E6',
     lessons: [
       { id: 'u1l1', title: 'What a candle tells you', make: [
         mc('A candle is green. What does that mean?', ['It closed higher than it opened', 'More people bought than sold', 'The price will go up next', 'The volume was high'], 0,
@@ -46,7 +46,7 @@ export const UNITS: Unit[] = [
     ],
   },
   {
-    id: 'u2', n: 2, title: 'Protect your money', sub: 'Stops and position sizing', color: '#1CB0F6', dark: '#1083BA',
+    id: 'u2', n: 2, title: 'Protect your money', sub: 'Stops and position sizing', color: '#4CC9F0', dark: '#2A9CC2',
     lessons: [
       { id: 'u2l1', title: 'Your first stop-loss', make: [
         stopQ,
@@ -65,7 +65,7 @@ export const UNITS: Unit[] = [
     ],
   },
   {
-    id: 'u3', n: 3, title: 'Fees and the math', sub: 'Why most fast trading loses', color: '#FF9600', dark: '#C46F00',
+    id: 'u3', n: 3, title: 'Fees and the math', sub: 'Why most fast trading loses', color: '#F2C14E', dark: '#C99A2E',
     lessons: [
       { id: 'u3l1', title: 'Fees eat small wins', make: [
         mc('An exchange charges 0.1% per side. What does one full trade (in and out) cost?', ['0.2%', '0.1%', '0.05%', 'Nothing if you win'], 0, 'You pay on the way in and on the way out: 0.1% + 0.1% = 0.2%, win or lose.'),
@@ -85,7 +85,7 @@ export const UNITS: Unit[] = [
     ],
   },
   {
-    id: 'u4', n: 4, title: 'Test like a pro', sub: 'Overfit or real? Spot the cheat', color: '#CE82FF', dark: '#9A55D0',
+    id: 'u4', n: 4, title: 'Test like a pro', sub: 'Overfit or real? Spot the cheat', color: '#B48CFF', dark: '#8A63D9',
     lessons: [
       { id: 'u4l1', title: 'Is this backtest real?', make: [genOverfit, genOverfit, genOverfit, genOverfit] },
       { id: 'u4l2', title: 'Spot the cheating code', make: [genBug, genBug, genBug, genBug] },
@@ -93,7 +93,7 @@ export const UNITS: Unit[] = [
     ],
   },
   {
-    id: 'u5', n: 5, title: 'Plan your trades', sub: 'Real candles, graded on the plan', color: '#FF4B4B', dark: '#C93030',
+    id: 'u5', n: 5, title: 'Plan your trades', sub: 'Real candles, graded on the plan', color: '#2FD98A', dark: '#1FAF6E',
     lessons: [
       { id: 'u5l1', title: 'Trend filter drill', make: [genTrend, genTrend, genTrend, genTrend] },
       { id: 'u5l2', title: 'Plan replay', make: [genReplay, genSizing, genReplay] },

@@ -12,25 +12,25 @@ export function Visuals({ visuals, width }: { visuals?: Visual[]; width: number 
       {visuals.map((v, i) => {
         if (v.kind === 'candle')
           return (
-            <View key={i} style={{ alignItems: 'center', backgroundColor: C.bg2, borderRadius: 18, paddingVertical: 10 }}>
+            <View key={i} style={{ alignItems: 'center', backgroundColor: C.bg2, borderRadius: 16, borderWidth: 1, borderColor: C.line, paddingVertical: 10 }}>
               <BigCandle o={v.o} h={v.h} l={v.l} c={v.c} />
             </View>
           );
         if (v.kind === 'candles')
           return (
-            <View key={i} style={{ backgroundColor: C.bg2, borderRadius: 18, padding: 10 }}>
+            <View key={i} style={{ backgroundColor: C.bg2, borderRadius: 16, borderWidth: 1, borderColor: C.line, padding: 10 }}>
               <CandleChart c={v.c} width={width - 20} height={170} ema={v.ema} marks={v.marks} />
               {v.caption && <Text style={[T.dim, { fontSize: 12, marginTop: 6 }]}>{v.caption}</Text>}
             </View>
           );
         if (v.kind === 'equity')
           return (
-            <View key={i} style={{ backgroundColor: C.bg2, borderRadius: 18, padding: 12 }}>
+            <View key={i} style={{ backgroundColor: C.bg2, borderRadius: 16, borderWidth: 1, borderColor: C.line, padding: 12 }}>
               <EquityChart is={v.is} oos={v.oos} width={width - 24} height={120} />
             </View>
           );
         return (
-          <View key={i} style={{ backgroundColor: C.bg2, borderRadius: 18, overflow: 'hidden' }}>
+          <View key={i} style={{ backgroundColor: C.bg2, borderRadius: 16, borderWidth: 1, borderColor: C.line, overflow: 'hidden' }}>
             {v.rows.map(([k, val], j) => (
               <View key={k} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12, paddingVertical: 10, paddingHorizontal: 14, borderTopWidth: j ? 1 : 0, borderColor: C.line }}>
                 <Text style={[T.dim, { flex: 1 }]}>{k}</Text>
@@ -45,15 +45,16 @@ export function Visuals({ visuals, width }: { visuals?: Visual[]; width: number 
 }
 
 export function Option({ label, state, onPress, index }: { label: string; state: 'idle' | 'sel' | 'right' | 'wrong' | 'off'; onPress: () => void; index: number }) {
-  const col = state === 'sel' ? C.blue : state === 'right' ? C.green : state === 'wrong' ? C.red : C.line;
-  const bg = state === 'sel' ? C.blueSoft : state === 'right' ? C.greenSoft : state === 'wrong' ? C.redSoft : C.card;
+  const col = state === 'sel' ? C.accent : state === 'right' ? C.green : state === 'wrong' ? C.red : C.line;
+  const bg = state === 'sel' ? C.accentSoft : state === 'right' ? C.greenSoft : state === 'wrong' ? C.redSoft : C.card;
+  const letter = 'ABCDEF'[index];
   return (
-    <Pressable onPress={onPress} disabled={state === 'off' || state === 'right' || state === 'wrong'} style={({ pressed }) => ({ transform: [{ translateY: pressed ? 2 : 0 }] })}>
-      <View style={{ borderWidth: 2, borderBottomWidth: 4, borderColor: col, backgroundColor: bg, borderRadius: 16, paddingVertical: 14, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 12, opacity: state === 'off' ? 0.5 : 1 }}>
-        <View style={{ width: 28, height: 28, borderRadius: 8, borderWidth: 2, borderColor: col, alignItems: 'center', justifyContent: 'center' }}>
-          <Text style={{ color: state === 'idle' || state === 'off' ? C.dim : col, fontFamily: F.black, fontSize: 13 }}>{index + 1}</Text>
+    <Pressable onPress={onPress} disabled={state === 'off' || state === 'right' || state === 'wrong'} style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1 })}>
+      <View style={{ borderWidth: 1, borderColor: col, backgroundColor: bg, borderRadius: 14, paddingVertical: 14, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 12, opacity: state === 'off' ? 0.45 : 1 }}>
+        <View style={{ width: 26, height: 26, borderRadius: 8, backgroundColor: state === 'idle' || state === 'off' ? C.bg2 : col, alignItems: 'center', justifyContent: 'center' }}>
+          <Text style={{ color: state === 'idle' || state === 'off' ? C.dim : '#0A0B0E', fontFamily: F.bold, fontSize: 12.5 }}>{letter}</Text>
         </View>
-        <Text style={{ color: state === 'sel' ? '#BDE7FF' : C.txt, fontFamily: F.bold, fontSize: 16, flex: 1 }}>{label}</Text>
+        <Text style={{ color: C.txt, fontFamily: F.med, fontSize: 15.5, lineHeight: 21, flex: 1 }}>{label}</Text>
       </View>
     </Pressable>
   );
@@ -62,7 +63,7 @@ export function Option({ label, state, onPress, index }: { label: string; state:
 export function MCView({ p, width, selected, setSelected, locked }: { p: MC; width: number; selected: number | null; setSelected: (i: number) => void; locked: boolean }) {
   return (
     <View>
-      <RichText style={[T.body, { fontSize: 18, lineHeight: 26, fontFamily: F.bold }]}>{p.q}</RichText>
+      <RichText style={[T.body, { fontSize: 18, lineHeight: 27, fontFamily: F.med }]} boldColor="#fff">{p.q}</RichText>
       <Visuals visuals={p.visuals} width={width} />
       <View style={{ gap: 10, marginTop: 18 }}>
         {p.opts.map((o, i) => {
@@ -80,7 +81,7 @@ export function BugView({ p, selected, setSelected, locked }: { p: Bug; selected
     <View>
       <Text style={[T.h2, { fontSize: 19 }]}>{p.title}</Text>
       <Text style={[T.body, { marginTop: 6 }]}>This code looks fine but makes the results look better than reality. Tap the line with the bug.</Text>
-      <View style={{ backgroundColor: '#070B17', borderRadius: 16, paddingVertical: 8, marginTop: 14, borderWidth: 2, borderColor: C.line }}>
+      <View style={{ backgroundColor: '#06070A', borderRadius: 14, paddingVertical: 8, marginTop: 14, borderWidth: 1, borderColor: C.line }}>
         <ScrollView horizontal showsHorizontalScrollIndicator={false}>
           <View>
             {p.code.map((l, i) => {
@@ -89,7 +90,7 @@ export function BugView({ p, selected, setSelected, locked }: { p: Bug; selected
               const wrong = locked && isSel && i !== p.bug;
               return (
                 <Pressable key={i} disabled={locked} onPress={() => { haptic('tap'); setSelected(i); }}>
-                  <View style={{ flexDirection: 'row', paddingVertical: 8, paddingRight: 16, backgroundColor: right ? '#173A12' : wrong ? '#45141F' : isSel ? '#10304A' : 'transparent', borderLeftWidth: 3, borderColor: right ? C.green : wrong ? C.red : isSel ? C.blue : 'transparent' }}>
+                  <View style={{ flexDirection: 'row', paddingVertical: 8, paddingRight: 16, backgroundColor: right ? C.greenSoft : wrong ? C.redSoft : isSel ? C.accentSoft : 'transparent', borderLeftWidth: 3, borderColor: right ? C.green : wrong ? C.red : isSel ? C.accent : 'transparent' }}>
                     <Text style={{ color: C.faint, fontFamily: 'monospace', width: 30, textAlign: 'right', marginRight: 10, fontSize: 12 }}>{i + 1}</Text>
                     <Text style={{ color: '#D7E0FF', fontFamily: 'monospace', fontSize: 12.5 }}>{l}</Text>
                   </View>
@@ -112,7 +113,7 @@ export function Stepper({ label, value, onChange, min, max, step, fmt, hint }: {
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8 }}>
       <View style={{ flex: 1 }}>
         <Text style={T.label}>{label}</Text>
-        <Text style={{ color: C.txt, fontFamily: F.black, fontSize: 20 }}>{fmt(value)}</Text>
+        <Text style={{ color: C.txt, fontFamily: F.black, fontSize: 20, lineHeight: 26 }}>{fmt(value)}</Text>
         {hint ? <Text style={[T.dim, { fontSize: 12 }]}>{hint}</Text> : null}
       </View>
       <Btn label="−" small outline onPress={() => set(value - step)} style={{ width: 52 }} />
@@ -194,7 +195,7 @@ export function ReplayView({ p, width, onGraded }: { p: Replay; width: number; o
       <Text style={[T.body, { marginTop: 6 }]}>
         Real BTC 15-minute candles from {new Date(p.seg.t * 1000).toISOString().slice(0, 10)}. Account: $1,000. Set your plan, then watch the next 5 hours. You are graded on the plan, not the profit.
       </Text>
-      <View style={{ backgroundColor: C.bg2, borderRadius: 18, padding: 10, marginTop: 12 }}>
+      <View style={{ backgroundColor: C.bg2, borderRadius: 16, borderWidth: 1, borderColor: C.line, padding: 10, marginTop: 12 }}>
         <CandleChart c={c} width={width - 20} height={190} shown={shown} plan={plan} divider={60} dimAfter={60} />
         <Text style={[T.dim, { fontSize: 12, marginTop: 4 }]}>Typical 15m range lately: {pct(atrPct)} of price</Text>
       </View>
@@ -207,8 +208,8 @@ export function ReplayView({ p, width, onGraded }: { p: Replay; width: number; o
               [0, 'No trade', C.dim],
             ].map(([d, l, col]) => (
               <Pressable key={l as string} style={{ flex: 1 }} onPress={() => { haptic('tap'); setDir(d as number); }}>
-                <View style={{ borderWidth: 2, borderBottomWidth: 4, borderRadius: 14, paddingVertical: 12, alignItems: 'center', borderColor: dir === d ? (col as string) : C.line, backgroundColor: dir === d ? C.cardHi : C.card }}>
-                  <Text style={{ color: dir === d ? (col as string) : C.txt, fontFamily: F.black, fontSize: 15 }}>{l}</Text>
+                <View style={{ borderWidth: 1, borderRadius: 12, paddingVertical: 12, alignItems: 'center', borderColor: dir === d ? (col as string) : C.line, backgroundColor: dir === d ? C.cardHi : C.card }}>
+                  <Text style={{ color: dir === d ? (col as string) : C.txt, fontFamily: F.bold, fontSize: 15 }}>{l}</Text>
                 </View>
               </Pressable>
             ))}
@@ -225,7 +226,7 @@ export function ReplayView({ p, width, onGraded }: { p: Replay; width: number; o
             </View>
           )}
           {warn ? <Text style={{ color: C.red, fontFamily: F.bold, marginTop: 8 }}>{warn}</Text> : null}
-          <Btn label="Lock plan and play" color={C.blue} dark={C.blueDark} onPress={go} style={{ marginTop: 14 }} />
+          <Btn label="Lock plan and play" onPress={go} style={{ marginTop: 14 }} />
         </View>
       )}
     </View>

@@ -63,7 +63,7 @@ export function CandleChart({
         ] as [number, string, string][]).map(([v, col, lab]) => (
           <React.Fragment key={lab}>
             <Line x1={0} x2={plotW} y1={Y(v)} y2={Y(v)} stroke={col} strokeWidth={1.5} strokeDasharray="6,4" />
-            <SvgText x={4} y={Y(v) - 4} fill={col} fontSize={11} fontWeight="bold" fontFamily="Nunito_800ExtraBold">
+            <SvgText x={4} y={Y(v) - 4} fill={col} fontSize={11} fontWeight="bold" fontFamily="Inter_600SemiBold">
               {lab}
             </SvgText>
           </React.Fragment>
@@ -72,7 +72,7 @@ export function CandleChart({
         <React.Fragment key={m.label}>
           <Line x1={0} x2={plotW} y1={Y(m.price)} y2={Y(m.price)} stroke={m.color} strokeWidth={1.6} strokeDasharray="5,4" />
           <Rect x={plotW + 4} y={Y(m.price) - 10} width={20} height={20} rx={6} fill={m.color} />
-          <SvgText x={plotW + 14} y={Y(m.price) + 4.5} fill="#0B1020" fontSize={12} fontWeight="bold" fontFamily="Nunito_800ExtraBold" textAnchor="middle">
+          <SvgText x={plotW + 14} y={Y(m.price) + 4.5} fill="#0B1020" fontSize={12} fontWeight="bold" fontFamily="Inter_600SemiBold" textAnchor="middle">
             {m.label}
           </SvgText>
         </React.Fragment>
@@ -87,7 +87,7 @@ export function BigCandle({ o, h, l, c }: { o: number; h: number; l: number; c: 
   const H = 130, mx = h + 2, mn = l - 2;
   const Y = (v: number) => 8 + ((mx - v) / (mx - mn)) * (H - 16);
   const lab = (v: number, txt: string, side: 'l' | 'r') => (
-    <SvgText x={side === 'l' ? 62 : 138} y={Y(v) + 4} fill={C.dim} fontSize={12} fontWeight="bold" fontFamily="Nunito_800ExtraBold" textAnchor={side === 'l' ? 'end' : 'start'}>
+    <SvgText x={side === 'l' ? 62 : 138} y={Y(v) + 4} fill={C.dim} fontSize={12} fontWeight="bold" fontFamily="Inter_600SemiBold" textAnchor={side === 'l' ? 'end' : 'start'}>
       {txt}
     </SvgText>
   );
