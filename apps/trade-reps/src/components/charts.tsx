@@ -4,11 +4,24 @@ import Svg, { Line, Rect, Path, Text as SvgText, Defs, LinearGradient, Stop } fr
 import { Candle, ema } from '../content/puzzles';
 import { C, F } from '../theme';
 
+type Mark = { price: number; color: string; label: string };
+const NICE: Record<string, string> = { IN: 'Entry', SL: 'Stop', TP: 'Target', SUP: 'Support', RES: 'Resist', BUY: 'Buy', SELL: 'Sell', L: 'Limit' };
+const nice = (l: string) => NICE[l] ?? l;
+const tagW = (t: string) => Math.max(20, t.length * 6.3 + 12);
+/** Width of the right-hand gutter used for price tags / axis. ChartTask uses this to map taps. */
+export function chartGutter(marks?: Mark[], axis?: boolean) {
+  const m = (marks || []).filter((x) => x.label && x.color !== 'transparent');
+  const need = m.length ? Math.max(...m.map((x) => tagW(nice(x.label)))) + 8 : marks ? 26 : 0;
+  return Math.max(need, axis ? 62 : 0);
+}
+const fmtAxis = (v: number) => (v >= 1000 ? Math.round(v).toLocaleString('en-US') : v >= 10 ? v.toFixed(1) : v.toFixed(3));
+
 export function CandleChart({
-  c, width, height, shown, ema: emas, marks, plan, divider, dimAfter,
+  c, width, height, shown, ema: emas, marks, plan, divider, dimAfter, axis, times, lastTag,
 }: {
-  c: Candle[]; width: number; height: number; shown?: number; ema?: number[]; marks?: { price: number; color: string; label: string }[];
+  c: Candle[]; width: number; height: number; shown?: number; ema?: number[]; marks?: Mark[];
   plan?: { entry: number; stop: number; target: number } | null; divider?: number; dimAfter?: number;
+  axis?: boolean; times?: (string | null)[]; lastTag?: boolean;
 }) {
   const vis = c.slice(0, shown ?? c.length);
   let mx = Math.max(...c.map((x) => x[1]));
@@ -24,37 +37,76 @@ export function CandleChart({
   const pad = (mx - mn) * 0.06;
   mx += pad;
   mn -= pad;
-  const axisW = 0;
-  const plotW = width - axisW - (marks ? 26 : 0);
+  const gut = chartGutter(marks, axis);
+  const left = axis ? 6 : 0;
+  const plotW = width - gut - left;
   const w = plotW / c.length;
-  const Y = (v: number) => 6 + ((mx - v) / (mx - mn)) * (height - 12);
+  const top = axis ? 14 : 6;
+  const bottom = times ? 24 : axis ? 14 : 6;
+  const plotH = height - top - bottom;
+  const Y = (v: number) => top + ((mx - v) / (mx - mn)) * plotH;
+  const X = (i: number) => left + i * w;
   const emaLines = (emas || []).map((p, k) => {
     const e = ema(c, p).slice(0, vis.length);
-    const d = e.map((v, i) => `${i ? 'L' : 'M'}${(i * w + w / 2).toFixed(1)},${Y(v).toFixed(1)}`).join(' ');
-    return <Path key={p} d={d} stroke={k === 0 ? C.blue : C.gold} strokeWidth={2} fill="none" opacity={0.95} />;
+    const d = e.map((v, i) => `${i ? 'L' : 'M'}${(X(i) + w / 2).toFixed(1)},${Y(v).toFixed(1)}`).join(' ');
+    return <Path key={p} d={d} stroke={k === 0 ? C.blue : C.gold} strokeWidth={1.8} fill="none" opacity={0.95} />;
   });
+  // price grid: 4 round levels
+  const grid: number[] = [];
+  if (axis) {
+    const raw = (mx - mn) / 4;
+    const mag = Math.pow(10, Math.floor(Math.log10(raw)));
+    const stepV = [1, 2, 2.5, 5, 10].map((k) => k * mag).find((k) => k >= raw) || raw;
+    for (let v = Math.ceil(mn / stepV) * stepV; v <= mx; v += stepV) grid.push(v);
+  }
+  // tags: keep them apart so labels never overlap
+  const all: (Mark & { t: string; y: number })[] = (marks || []).filter((m) => m.label && m.color !== 'transparent').map((m) => ({ ...m, t: nice(m.label), y: Y(m.price) }));
+  const last = vis.length ? vis[vis.length - 1][3] : null;
+  if (lastTag && last != null) all.push({ price: last, color: C.accent, label: '_last', t: fmtAxis(last), y: Y(last) });
+  const tags = [...all].sort((a, b) => a.y - b.y);
+  for (let k = 1; k < tags.length; k++) if (tags[k].y - tags[k - 1].y < 19) tags[k].y = tags[k - 1].y + 19;
+  const maxY = top + plotH - 4;
+  if (tags.length && tags[tags.length - 1].y > maxY) {
+    tags[tags.length - 1].y = maxY;
+    for (let k = tags.length - 2; k >= 0; k--) if (tags[k + 1].y - tags[k].y < 19) tags[k].y = tags[k + 1].y - 19;
+  }
   return (
     <Svg width={width} height={height}>
-      {[0.25, 0.5, 0.75].map((f) => (
-        <Line key={f} x1={0} x2={plotW} y1={height * f} y2={height * f} stroke="#1F2846" strokeWidth={1} />
-      ))}
+      {axis
+        ? grid.map((v) => (
+            <React.Fragment key={v}>
+              <Line x1={0} x2={left + plotW + 4} y1={Y(v)} y2={Y(v)} stroke="#22262E" strokeOpacity={0.7} strokeWidth={1} />
+              <SvgText x={left + plotW + 10} y={Y(v) + 3.5} fill="#5D636F" fontSize={10} fontFamily="Inter_500Medium">{fmtAxis(v)}</SvgText>
+            </React.Fragment>
+          ))
+        : [0.25, 0.5, 0.75].map((f) => <Line key={f} x1={0} x2={plotW} y1={height * f} y2={height * f} stroke="#1C2030" strokeWidth={1} />)}
+      {times
+        ? times.map((t, i) =>
+            t ? (
+              <React.Fragment key={'t' + i}>
+                <Line x1={X(i) + w / 2} x2={X(i) + w / 2} y1={top} y2={top + plotH} stroke="#22262E" strokeOpacity={0.35} />
+                <SvgText x={X(i) + w / 2} y={height - 7} fill="#5D636F" fontSize={10} fontFamily="Inter_500Medium" textAnchor="middle">{t}</SvgText>
+              </React.Fragment>
+            ) : null,
+          )
+        : null}
       {vis.map((x, i) => {
         const [o, h, l, cl] = x;
         const up = cl >= o;
         const after = dimAfter !== undefined && i >= dimAfter;
         const col = up ? (after ? '#86EFAC' : C.candleUp) : after ? '#FDA4AF' : C.candleDown;
-        const xc = i * w + w / 2;
+        const xc = X(i) + w / 2;
         const t = Math.min(Y(o), Y(cl));
         const b = Math.max(Y(o), Y(cl));
         return (
           <React.Fragment key={i}>
-            <Line x1={xc} x2={xc} y1={Y(h)} y2={Y(l)} stroke={col} strokeWidth={1.2} />
-            <Rect x={i * w + w * 0.16} y={t} width={Math.max(1, w * 0.68)} height={Math.max(1.2, b - t)} fill={col} rx={Math.min(1.5, w * 0.15)} />
+            <Line x1={xc} x2={xc} y1={Y(h)} y2={Y(l)} stroke={col} strokeWidth={1} />
+            <Rect x={X(i) + w * 0.2} y={t} width={Math.max(1.5, w * 0.6)} height={Math.max(1.2, b - t)} fill={col} rx={Math.min(1.2, w * 0.15)} />
           </React.Fragment>
         );
       })}
       {emaLines}
-      {divider !== undefined && <Line x1={divider * w} x2={divider * w} y1={0} y2={height} stroke="#5C6A92" strokeDasharray="5,5" strokeWidth={1.2} />}
+      {divider !== undefined && <Line x1={X(divider)} x2={X(divider)} y1={0} y2={height} stroke="#5C6A92" strokeDasharray="5,5" strokeWidth={1.2} />}
       {plan &&
         ([
           [plan.entry, '#E2E8F0', 'entry'],
@@ -68,15 +120,21 @@ export function CandleChart({
             </SvgText>
           </React.Fragment>
         ))}
-      {(marks || []).map((m) => (
-        <React.Fragment key={m.label}>
-          <Line x1={0} x2={plotW} y1={Y(m.price)} y2={Y(m.price)} stroke={m.color} strokeWidth={1.6} strokeDasharray="5,4" />
-          <Rect x={plotW + 4} y={Y(m.price) - 10} width={20} height={20} rx={6} fill={m.color} />
-          <SvgText x={plotW + 14} y={Y(m.price) + 4.5} fill="#0B1020" fontSize={12} fontWeight="bold" fontFamily="Inter_600SemiBold" textAnchor="middle">
-            {m.label}
-          </SvgText>
-        </React.Fragment>
+      {all.map((m) => (
+        <Line key={'l' + m.label} x1={0} x2={left + plotW + 4} y1={Y(m.price)} y2={Y(m.price)} stroke={m.color} strokeOpacity={0.9} strokeWidth={1.2} strokeDasharray="4,4" />
       ))}
+      {tags.map((m) => {
+        const tw = tagW(m.t);
+        const dark = m.color === '#E2E8F0' || m.color === '#9AA0AC' || m.color === C.green || m.color === '#4CC9F0' || m.color === C.gold;
+        return (
+          <React.Fragment key={'g' + m.label}>
+            <Rect x={left + plotW + 4} y={m.y - 9} width={tw} height={18} rx={5} fill={m.color} />
+            <SvgText x={left + plotW + 4 + tw / 2} y={m.y + 3.8} fill={dark ? '#08090C' : '#fff'} fontSize={10.5} fontWeight="bold" fontFamily="Inter_600SemiBold" textAnchor="middle">
+              {m.t}
+            </SvgText>
+          </React.Fragment>
+        );
+      })}
     </Svg>
   );
 }

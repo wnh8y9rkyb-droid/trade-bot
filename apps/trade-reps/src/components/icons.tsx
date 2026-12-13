@@ -164,3 +164,11 @@ export function RankBadge({ size = 56, color, level }: { size?: number; color: s
     </Svg>
   );
 }
+export function User({ size = 24, color = '#fff' }: P) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24">
+      <Circle cx={12} cy={8.5} r={3.8} stroke={color} strokeWidth={1.7} fill="none" />
+      <Path d="M4.5 20c1.2-3.6 4-5.4 7.5-5.4s6.3 1.8 7.5 5.4" stroke={color} strokeWidth={1.7} fill="none" strokeLinecap="round" />
+    </Svg>
+  );
+}

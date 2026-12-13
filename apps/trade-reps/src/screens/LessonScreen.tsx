@@ -11,7 +11,8 @@ import { useStore } from '../store';
 import { Tip } from '../content/course';
 import { TipCard } from '../components/TipCard';
 
-export type LessonResult = { correct: number; total: number; ratingDelta: number; bestCombo: number; marks?: number[] };
+export type LessonResult = { correct: number; total: number; ratingDelta: number; bestCombo: number; marks?: number[]; misses?: Miss[] };
+export type Miss = { n: number; type: string; q: string; why: string };
 
 const PRAISE = ['Nice!', 'Great job!', 'Correct!', 'Sharp!', 'You got it!', 'Clean!'];
 
@@ -25,7 +26,7 @@ export default function LessonScreen({ title, puzzles, onExit, onDone, accent = 
   const [locked, setLocked] = useState(false);
   const [fb, setFb] = useState<{ ok: boolean; partial?: boolean; head: string; body: string; delta: number | null } | null>(null);
   const [replayDone, setReplayDone] = useState(false);
-  const stats = useRef({ correct: 0, delta: 0, combo: 0, best: 0, marks: [] as number[] });
+  const stats = useRef({ correct: 0, delta: 0, combo: 0, best: 0, marks: [] as number[], misses: [] as Miss[] });
   const [combo, setCombo] = useState(0);
   const sheet = useRef(new Animated.Value(0)).current;
   const comboAnim = useRef(new Animated.Value(0)).current;
@@ -49,6 +50,11 @@ export default function LessonScreen({ title, puzzles, onExit, onDone, accent = 
   const grade = (score: number, why: string, rating: number, type: string, ratingCounts = true) => {
     const ok = score >= 1;
     stats.current.marks.push(score);
+    if (score < 1) {
+      const cur: any = puzzles[i];
+      const q = String(cur.q || cur.title || (cur.kind === 'chart' ? 'Chart task' : type)).replace(/\*\*/g, '').split('\n')[0];
+      stats.current.misses.push({ n: i + 1, type, q: q.length > 90 ? q.slice(0, 88) + '…' : q, why });
+    }
     const delta = ratingCounts ? answer(type, rating, score) : null;
     if (delta !== null) stats.current.delta += delta;
     if (ok) {
@@ -99,7 +105,7 @@ export default function LessonScreen({ title, puzzles, onExit, onDone, accent = 
   const next = () => {
     haptic('tap');
     if (i + 1 >= puzzles.length) {
-      onDone({ correct: stats.current.correct, total: puzzles.length, ratingDelta: stats.current.delta, bestCombo: stats.current.best, marks: stats.current.marks });
+      onDone({ correct: stats.current.correct, total: puzzles.length, ratingDelta: stats.current.delta, bestCombo: stats.current.best, marks: stats.current.marks, misses: stats.current.misses });
       return;
     }
     setFb(null);
@@ -141,15 +147,20 @@ export default function LessonScreen({ title, puzzles, onExit, onDone, accent = 
         <Pressable onPress={onExit} hitSlop={12}>
           <Cross size={24} color={C.faint} />
         </Pressable>
-        <View style={{ flex: 1 }}>
-          <Bar value={progress} color={accent} />
+        <View style={{ flex: 1, flexDirection: 'row', gap: 4 }}>
+          {puzzles.map((_, k) => {
+            const m = stats.current.marks[k];
+            const col = m === undefined ? (k === i ? '#3A3F8F' : C.line) : m >= 1 ? C.accent : m > 0 ? C.orange : C.red;
+            return <View key={k} style={{ flex: 1, height: 5, borderRadius: 3, backgroundColor: col }} />;
+          })}
         </View>
+        <Text style={{ color: C.dim, fontFamily: F.bold, fontSize: 13 }}>{Math.min(puzzles.length, i + 1)}/{puzzles.length}</Text>
         <Animated.View style={{ opacity: comboAnim, transform: [{ scale: comboAnim.interpolate({ inputRange: [0, 1], outputRange: [0.4, 1] }) }] }}>
           <Text style={{ color: C.gold, fontFamily: F.bold, fontSize: 13 }}>{combo} in a row</Text>
         </Animated.View>
       </View>
       <ScrollView ref={scroll} contentContainerStyle={{ padding: 20, paddingBottom: 260 }} key={i}>
-        <Text style={[T.label, { color: accent, marginBottom: 8 }]}>{p.type === 'Lesson' ? title : p.type}</Text>
+        <Text style={{ color: C.accent, fontFamily: F.bold, fontSize: 11, letterSpacing: 0.7, marginBottom: 10 }}>{(p.type === 'Lesson' ? title : p.type).toUpperCase()}</Text>
         {p.kind === 'mc' && <MCView p={p} width={width} selected={sel} setSelected={setSel} locked={locked} />}
         {p.kind === 'bug' && <BugView p={p} selected={sel} setSelected={setSel} locked={locked} />}
         {p.kind === 'replay' && <ReplayView p={p} width={width} onGraded={onReplay} />}
@@ -166,19 +177,19 @@ export default function LessonScreen({ title, puzzles, onExit, onDone, accent = 
         pointerEvents={fb ? 'auto' : 'none'}
         style={{
           position: 'absolute', left: 0, right: 0, bottom: 0,
-          backgroundColor: C.card, borderTopWidth: 2, borderColor: fbColor,
-          borderTopLeftRadius: 22, borderTopRightRadius: 22,
-          padding: 20, paddingBottom: ins.bottom + 16, maxHeight: '62%',
+          backgroundColor: fb?.ok ? '#0F1E17' : fb?.partial ? '#22180D' : '#1F1114', borderTopWidth: 1, borderColor: fbColor + '59',
+          borderTopLeftRadius: 24, borderTopRightRadius: 24,
+          paddingHorizontal: 24, paddingTop: 20, paddingBottom: ins.bottom + 16, maxHeight: '62%',
           transform: [{ translateY: sheet.interpolate({ inputRange: [0, 1], outputRange: [500, 0] }) }],
         }}
       >
         {fb && (
           <>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 8 }}>
-              <View style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: fbColor, alignItems: 'center', justifyContent: 'center' }}>
-                {fb.ok ? <Check size={19} color="#0A0B0E" /> : <Cross size={17} color="#0A0B0E" />}
+              <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: fbColor, alignItems: 'center', justifyContent: 'center' }}>
+                {fb.ok ? <Check size={16} color="#06140D" /> : <Cross size={13} color="#fff" />}
               </View>
-              <Text style={{ color: fbColor, fontFamily: F.black, fontSize: 21, lineHeight: 28, flex: 1 }}>{fb.head}</Text>
+              <Text style={{ color: fbColor, fontFamily: F.bold, fontSize: 17, lineHeight: 23, letterSpacing: -0.2, flex: 1 }}>{fb.head}</Text>
               {fb.delta !== null && (
                 <Text style={{ color: fb.delta > 0 ? C.green : C.faint, fontFamily: F.bold, fontSize: 13 }}>
                   {fb.delta > 0 ? `+${fb.delta} RP` : '+0 RP'}
@@ -186,11 +197,11 @@ export default function LessonScreen({ title, puzzles, onExit, onDone, accent = 
               )}
             </View>
             <ScrollView style={{ maxHeight: 260 }} contentContainerStyle={{ paddingBottom: 6 }}>
-              <RichText style={[T.body, { fontSize: 15, lineHeight: 22, color: '#D5D8DF' }]} boldColor="#fff">
+              <RichText style={[T.body, { fontSize: 14.5, lineHeight: 21, color: C.dim }]} boldColor="#fff">
                 {fb.body}
               </RichText>
             </ScrollView>
-            <Btn label={i + 1 >= puzzles.length ? 'Finish' : 'Continue'} color={fbColor} textColor="#0A0B0E" onPress={next} style={{ marginTop: 14 }} />
+            <Btn label={i + 1 >= puzzles.length ? 'Finish' : fb.ok ? 'Continue' : 'Got it'} color={fbColor} textColor={fb.ok || fb.partial ? '#06140D' : '#fff'} onPress={next} style={{ marginTop: 14 }} />
           </>
         )}
       </Animated.View>

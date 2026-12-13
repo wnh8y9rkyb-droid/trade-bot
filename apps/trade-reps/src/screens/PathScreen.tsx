@@ -39,114 +39,68 @@ function Pulse({ color }: { color: string }) {
 export default function PathScreen({ onStart, onChest, onGuide, header, footer, pro = true }: { onStart: (l: Lesson, u: Unit) => void; onChest: (u: Unit) => void; onGuide: (u: Unit) => void; header?: React.ReactNode; footer?: React.ReactNode; pro?: boolean }) {
   const { s } = useStore();
   const nextId = nextLessonId(s.done);
-  const activeUnit = UNITS.find((x) => x.lessons.some((l) => l.id === nextId))?.id;
-  const [open, setOpen] = useState<Record<string, boolean>>(() => (activeUnit ? { [activeUnit]: true } : {}));
-  const scroll = useRef<any>(null);
-  const unitY = useRef<Record<string, number>>({});
-
-  useEffect(() => {
-    const u = UNITS.find((x) => x.lessons.some((l) => l.id === nextId));
-    const t = setTimeout(() => {
-      if (u && unitY.current[u.id] > 300) scroll.current?.scrollTo({ y: unitY.current[u.id] - 12, animated: true });
-    }, 300);
-    return () => clearTimeout(t);
-  }, []);
-
+  const [open, setOpen] = useState<string | null>(null);
   return (
-    <ScrollView ref={scroll} contentContainerStyle={{ paddingBottom: 120, paddingTop: 12 }}>
+    <ScrollView contentContainerStyle={{ paddingBottom: 120, paddingTop: 4 }}>
       {header}
-      {UNITS.map((u) => {
-        const doneN = u.lessons.filter((l) => s.done[l.id] !== undefined).length;
-        const unitDone = doneN === u.lessons.length;
-        const active = u.lessons.some((l) => l.id === nextId);
-        const claimable = unitDone && !s.chests[u.id];
-        const isOpen = !!open[u.id];
-        const locked = !pro && u.n > 1;
-        return (
-          <View key={u.id} style={{ marginHorizontal: 16, marginBottom: isOpen ? 22 : 10 }} onLayout={(e) => (unitY.current[u.id] = e.nativeEvent.layout.y)}>
-            <Pressable onPress={() => { haptic('tap'); setOpen({ ...open, [u.id]: !isOpen }); }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 14, borderRadius: 18, backgroundColor: isOpen ? 'transparent' : C.card, borderWidth: 1, borderColor: isOpen ? 'transparent' : active ? u.color : C.line, marginBottom: isOpen ? 4 : 0, marginHorizontal: isOpen ? -14 : 0 }}>
-                <View style={{ flex: 1 }}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                    <Text style={[T.label, { color: active || unitDone ? u.color : C.faint }]}>Unit {u.n} · {u.lessons.length} lessons</Text>
-
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginHorizontal: 24, marginBottom: 10 }}>
+        <Text style={{ color: C.txt, fontFamily: F.bold, fontSize: 17 }}>Your path</Text>
+        <Text style={{ color: C.faint, fontFamily: F.med, fontSize: 13 }}>{UNITS.length} units</Text>
+      </View>
+      <View style={{ marginHorizontal: 24, backgroundColor: C.card, borderRadius: 18, borderWidth: 1, borderColor: C.line, overflow: 'hidden' }}>
+        {UNITS.map((u, ui) => {
+          const doneN = u.lessons.filter((l) => s.done[l.id] !== undefined).length;
+          const unitDone = doneN === u.lessons.length;
+          const active = u.lessons.some((l) => l.id === nextId);
+          const st = unitDone ? 'done' : active ? 'now' : 'lock';
+          const claimable = unitDone && !s.chests[u.id];
+          const isOpen = open === u.id;
+          return (
+            <View key={u.id} style={{ borderTopWidth: ui ? 1 : 0, borderColor: C.line }}>
+              <Pressable onPress={() => { haptic('tap'); setOpen(isOpen ? null : u.id); }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14 }}>
+                  <View
+                    style={{
+                      width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center',
+                      backgroundColor: st === 'done' ? C.green : st === 'now' ? C.accentSoft : C.bg,
+                      borderWidth: st === 'done' ? 0 : st === 'now' ? 1.5 : 1, borderColor: st === 'now' ? C.accent : C.line,
+                    }}
+                  >
+                    {st === 'done' ? <Check size={15} color="#06140D" /> : st === 'now' ? <Text style={{ color: C.accent, fontFamily: F.bold, fontSize: 13 }}>{u.n}</Text> : <Lock size={13} />}
                   </View>
-                  <Text style={{ color: active || unitDone ? C.txt : C.dim, fontFamily: F.black, fontSize: isOpen ? 22 : 18, lineHeight: isOpen ? 29 : 24, letterSpacing: -0.4, marginTop: 2 }}>{u.title}</Text>
-                  <Text style={T.dim}>{u.sub}</Text>
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ color: st === 'lock' ? C.dim : C.txt, fontFamily: F.bold, fontSize: 15 }}>{u.title}</Text>
+                    <Text style={{ color: st === 'lock' ? C.faint : C.dim, fontFamily: F.reg, fontSize: 12.5 }}>{u.sub}</Text>
+                  </View>
+                  <Text style={{ color: st === 'now' ? C.accent : C.faint, fontFamily: F.med, fontSize: 12 }}>{doneN}/{u.lessons.length}</Text>
                 </View>
-                <Ring value={doneN / u.lessons.length} color={u.color} label={`${doneN}/${u.lessons.length}`} />
-                <Text style={{ color: C.faint, fontSize: 18, transform: [{ rotate: isOpen ? '90deg' : '0deg' }] }}>›</Text>
-              </View>
-            </Pressable>
-            {isOpen ? (
-            <View style={{ marginTop: 8 }}>
-            <Pressable onPress={() => { haptic('tap'); onGuide(u); }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 6, marginBottom: 4 }}>
-                <Book size={16} color={C.dim} />
-                <Text style={{ color: C.dim, fontFamily: F.med, fontSize: 13.5 }}>Read the 2-minute unit guide</Text>
-              </View>
-            </Pressable>
-
-            {u.lessons.map((l) => {
-              const st = s.done[l.id] !== undefined ? 'done' : l.id === nextId ? 'now' : 'lock';
-              return (
-                <View key={l.id} style={{ flexDirection: 'row', gap: 12 }}>
-                  <View style={{ width: 34, alignItems: 'center' }}>
-                    <View style={{ width: 34, height: 34, alignItems: 'center', justifyContent: 'center', marginTop: 10 }}>
-                      {st === 'now' && <Pulse color={u.color} />}
-                      <View
-                        style={{
-                          width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center',
-                          backgroundColor: st === 'lock' ? C.bg2 : u.color,
-                          borderWidth: st === 'lock' ? 1 : 0, borderColor: C.line,
-                        }}
-                      >
-                        {st === 'done' ? <Check size={16} color="#0A0B0E" /> : st === 'now' ? <Play size={13} color="#0A0B0E" /> : <Lock size={14} />}
-                      </View>
-                    </View>
-                    <View style={{ flex: 1, width: 2, backgroundColor: st === 'done' ? u.color : C.line, opacity: st === 'done' ? 0.5 : 1, marginTop: 2 }} />
-                  </View>
-                  <Pressable disabled={st === 'lock'} onPress={() => { haptic('tap'); onStart(l, u); }} style={({ pressed }) => ({ flex: 1, paddingVertical: 4, opacity: pressed ? 0.85 : 1 })}>
-                    {st === 'now' ? (
-                      <View style={{ paddingVertical: 10, flexDirection: 'row', alignItems: 'center' }}>
-                        <View style={{ flex: 1 }}>
-                          <Text style={{ color: C.txt, fontFamily: F.bold, fontSize: 16 }}>{l.title}</Text>
-                          <Text style={[T.dim, { fontSize: 13, color: u.color }]}>Up next · tap to start</Text>
-                        </View>
-                        <Text style={{ color: u.color, fontSize: 22 }}>›</Text>
-                      </View>
-                    ) : (
-                      <View style={{ paddingVertical: 10, flexDirection: 'row', alignItems: 'center' }}>
-                        <View style={{ flex: 1 }}>
-                          <Text style={{ color: st === 'lock' ? C.faint : C.txt, fontFamily: F.bold, fontSize: 16 }}>{l.title}</Text>
-                          <Text style={[T.dim, { fontSize: 13, color: st === 'lock' ? '#3F444E' : C.dim }]}>
-                            {st === 'lock' ? `${l.make.length} questions` : s.done[l.id] === -1 ? 'Skipped by level · tap to practice' : `Best ${Math.round(s.done[l.id] * 100)}% · tap to review`}
+              </Pressable>
+              {isOpen ? (
+                <View style={{ paddingLeft: 56, paddingRight: 14, paddingBottom: 10 }}>
+                  {u.lessons.map((l) => {
+                    const ls = s.done[l.id] !== undefined ? 'done' : l.id === nextId ? 'now' : 'lock';
+                    return (
+                      <Pressable key={l.id} disabled={ls === 'lock'} onPress={() => { haptic('tap'); onStart(l, u); }}>
+                        <View style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 9, gap: 10 }}>
+                          <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: ls === 'done' ? C.green : ls === 'now' ? C.accent : C.line }} />
+                          <Text style={{ flex: 1, color: ls === 'lock' ? C.faint : C.txt, fontFamily: ls === 'now' ? F.bold : F.med, fontSize: 14 }}>{l.title}</Text>
+                          <Text style={{ color: ls === 'now' ? C.accent : C.faint, fontFamily: F.med, fontSize: 12 }}>
+                            {ls === 'done' ? (s.done[l.id] === -1 ? 'Skipped' : `${Math.round(s.done[l.id] * 100)}%`) : ls === 'now' ? 'Start ›' : ''}
                           </Text>
                         </View>
-                        {st === 'done' && <Text style={{ color: C.faint, fontSize: 22 }}>›</Text>}
-                      </View>
-                    )}
+                      </Pressable>
+                    );
+                  })}
+                  <Pressable onPress={() => { haptic('tap'); onGuide(u); }}>
+                    <Text style={{ color: C.dim, fontFamily: F.med, fontSize: 13, paddingVertical: 8 }}>Read the 2-minute unit guide ›</Text>
                   </Pressable>
+                  {claimable ? <Btn label="Claim unit reward · 25 gems" small color={C.gold} textColor="#1A1406" onPress={() => onChest(u)} style={{ marginTop: 4 }} /> : null}
                 </View>
-              );
-            })}
-            {unitDone ? <View style={{ flexDirection: 'row', gap: 12 }}>
-              <View style={{ width: 34, alignItems: 'center', paddingTop: 10 }}>
-                <Chest size={28} open={!!s.chests[u.id]} color={unitDone ? C.gold : '#3F444E'} />
-              </View>
-              <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', paddingVertical: 10, gap: 10 }}>
-                <View style={{ flex: 1 }}>
-                  <Text style={{ color: unitDone ? C.txt : C.faint, fontFamily: F.bold, fontSize: 15 }}>Unit reward</Text>
-                  <Text style={[T.dim, { fontSize: 13 }]}>{s.chests[u.id] ? 'Claimed · 25 gems' : '25 gems when the unit is done'}</Text>
-                </View>
-                {claimable && <Btn label="Claim" small color={C.gold} textColor="#1A1406" onPress={() => onChest(u)} style={{ width: 96 }} />}
-              </View>
-            </View> : null}
+              ) : null}
             </View>
-            ) : null}
-          </View>
-        );
-      })}
+          );
+        })}
+      </View>
       {footer}
     </ScrollView>
   );

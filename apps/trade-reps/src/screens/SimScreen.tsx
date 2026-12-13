@@ -29,7 +29,7 @@ type Pos = { side: Side; entry: number; qty: number; stop: number | null; target
 type Closed = Pos & { exit: number; feeOut: number; pnl: number; r: number | null; why: 'stop' | 'target' | 'manual' | 'end'; closedAt: number; slipOut?: number; gap?: boolean };
 type Pending = { side: Side; limit: number; qty: number; stop: number | null; target: number | null; risk: number; coin: Coin; mode: Mode; at: number };
 type Fill = { what: string; price: number; qty: number; fee: number; slip: number; coin: Coin };
-type Sim = { balance: number; trades: Closed[]; live: Pos | null; livePending: Pending | null; replayDay: string | null; replaysToday: number; coach?: boolean; book?: boolean };
+type Sim = { balance: number; trades: Closed[]; live: Pos | null; livePending: Pending | null; replayDay: string | null; replaysToday: number; coach?: boolean; book?: boolean; ind?: boolean };
 const KEY = 'tradereps_sim_v1';
 const EMPTY: Sim = { balance: START_BAL, trades: [], live: null, livePending: null, replayDay: null, replaysToday: 0 };
 
@@ -113,7 +113,7 @@ const px2 = (v: number) => '$' + v.toLocaleString('en-US', { minimumFractionDigi
 /* ---------------- live data ---------------- */
 
 function useCandles(coin: Coin, tf: TF, on: boolean) {
-  const [d, setD] = useState<{ c: Candle[]; live: boolean }>({ c: [], live: false });
+  const [d, setD] = useState<{ c: Candle[]; live: boolean; t?: number[] }>({ c: [], live: false });
   useEffect(() => {
     if (!on) return;
     let alive = true;
@@ -122,8 +122,9 @@ function useCandles(coin: Coin, tf: TF, on: boolean) {
         const r = await fetch(`https://api.exchange.coinbase.com/products/${coin}-USD/candles?granularity=${tf}`);
         const j = await r.json();
         if (!Array.isArray(j) || j.length < 20) throw new Error('bad');
-        const c: Candle[] = j.slice(0, 70).reverse().map((x: number[]) => [x[3], x[2], x[1], x[4]]);
-        if (alive) setD({ c, live: true });
+        const rows = j.slice(0, 70).reverse();
+        const c: Candle[] = rows.map((x: number[]) => [x[3], x[2], x[1], x[4]]);
+        if (alive) setD({ c, live: true, t: rows.map((x: number[]) => x[0]) });
       } catch {
         // Offline fallback: a real past BTC chart, clearly labeled
         if (alive) setD((p) => (p.c.length ? p : { c: SEGS[3].c.slice(0, 70), live: false }));
@@ -254,7 +255,7 @@ function FillReceipt({ f, onClose }: { f: Fill; onClose: () => void }) {
 /* ---------------- order ticket ---------------- */
 
 type Ticket = { side: Side; riskPct: number; stopK: 'tight' | 'atr' | 'swing' | 'none' | 'custom'; rr: 0 | 1 | 2 | 3 | -1 };
-type OrderOut = { type: 'market' | 'limit'; limit: number | null; qty: number; stop: number | null; target: number | null; risk: number };
+type OrderOut = { side: Side; type: 'market' | 'limit'; limit: number | null; qty: number; stop: number | null; target: number | null; risk: number };
 
 const num = (v: string) => {
   const n = parseFloat(v.replace(/[$,\s]/g, ''));
@@ -278,8 +279,9 @@ function levels(c: Candle[], side: Side, price: number, t: Ticket, cs?: number |
   return { stop, target, dist };
 }
 
-function TicketCard({ c, price, balance, side, coin = 'BTC', onCancel, onConfirm, preset, coach }: { c: Candle[]; price: number; balance: number; side: Side; coin?: Coin; preset?: Ticket['stopK']; coach?: boolean; onCancel: () => void; onConfirm: (o: OrderOut) => void }) {
-  const [t, setT] = useState<Ticket>({ side, riskPct: 1, stopK: preset || 'swing', rr: 2 });
+function TicketCard({ c, price, balance, side: side0, coin = 'BTC', onCancel, onConfirm, preset, coach, startAdv }: { c: Candle[]; price: number; balance: number; side: Side; coin?: Coin; preset?: Ticket['stopK']; coach?: boolean; startAdv?: boolean; onCancel: () => void; onConfirm: (o: OrderOut) => void }) {
+  const [side, setSide] = useState<Side>(side0);
+  const [t, setT] = useState<Ticket>({ side: side0, riskPct: 1, stopK: preset || 'swing', rr: 2 });
   const [otype, setOtype] = useState<'market' | 'limit'>('market');
   const [sizeBy, setSizeBy] = useState<'risk' | 'amount'>('risk');
   const [amtPct, setAmtPct] = useState(25);
@@ -288,7 +290,7 @@ function TicketCard({ c, price, balance, side, coin = 'BTC', onCancel, onConfirm
   const [cTgt, setCTgt] = useState('');
   const [cAmt, setCAmt] = useState('');
   const [cLim, setCLim] = useState('');
-  const [adv, setAdv] = useState(false);
+  const [adv, setAdv] = useState(!!startAdv);
   const { bid, ask } = quote(price, coin);
   const ref = otype === 'limit' ? (limOff === -1 ? num(cLim) || price : side === 'long' ? price * (1 - limOff / 100) : price * (1 + limOff / 100)) : side === 'long' ? ask : bid;
   const { stop, target, dist } = levels(c, side, ref, t, num(cStop), num(cTgt));
@@ -314,6 +316,11 @@ function TicketCard({ c, price, balance, side, coin = 'BTC', onCancel, onConfirm
   const a = atr(c, 14);
   return (
     <Card style={{ marginTop: 12, borderColor: side === 'long' ? '#1F5C42' : '#5C1F27' }}>
+      {adv ? (
+        <View style={{ marginBottom: 10 }}>
+          <Seg2 value={side} onPick={setSide} opts={[{ v: 'long', t: 'Buy / Long' }, { v: 'short', t: 'Sell / Short' }]} />
+        </View>
+      ) : null}
       <Text style={{ color: side === 'long' ? C.green : C.red, fontFamily: F.black, fontSize: 18 }}>{side === 'long' ? 'Buy' : 'Sell short'} {coin}</Text>
       <Text style={[T.dim, { fontSize: 12.5, marginTop: 2 }]}>Bid {px2(bid)} · Ask {px2(ask)}</Text>
       {adv ? (
@@ -382,7 +389,7 @@ function TicketCard({ c, price, balance, side, coin = 'BTC', onCancel, onConfirm
           small
           disabled={!!err || qty <= 0}
           color={side === 'long' ? C.greenDark : C.redDark}
-          onPress={() => onConfirm({ type: otype, limit: otype === 'limit' ? ref : null, qty, stop, target, risk: dist ? qty * dist : 0 })}
+          onPress={() => onConfirm({ side, type: otype, limit: otype === 'limit' ? ref : null, qty, stop, target, risk: dist ? qty * dist : 0 })}
           style={{ flex: 2 }}
         />
       </View>
@@ -476,6 +483,113 @@ function EditLevels({ pos, price, onSave }: { pos: Pos; price: number; onSave: (
 }
 const withLevels = (p: Pos, stop: number | null, target: number | null): Pos => ({ ...p, stop, target, risk: p.risk > 0 ? p.risk : stop != null ? Math.max(0, (p.side === 'long' ? p.entry - stop : stop - p.entry) * p.qty) : 0 }); // R stays measured against your first planned risk
 
+/* ---------------- shared trade layout (Figma v2) ---------------- */
+
+const SW = Math.min(Dimensions.get('window').width, 520);
+const COINS: Record<Coin, { bg: string; s: string }> = { BTC: { bg: '#F7931A', s: '₿' }, ETH: { bg: '#627EEA', s: 'Ξ' }, SOL: { bg: '#9945FF', s: '◎' } };
+
+function AssetRow({ coin, price, chg, sub, onCoin }: { coin: Coin; price: number; chg: number; sub: string; onCoin?: () => void }) {
+  return (
+    <Pressable disabled={!onCoin} onPress={onCoin} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 14 }}>
+      <View style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: COINS[coin].bg, alignItems: 'center', justifyContent: 'center' }}>
+        <Text style={{ color: '#fff', fontFamily: F.black, fontSize: 15 }}>{COINS[coin].s}</Text>
+      </View>
+      <View style={{ flex: 1 }}>
+        <Text style={{ color: C.txt, fontFamily: F.bold, fontSize: 15 }}>{coin} / USD{onCoin ? '  ⌄' : ''}</Text>
+        <Text style={{ color: C.faint, fontFamily: F.reg, fontSize: 12 }}>{sub}</Text>
+      </View>
+      <View style={{ alignItems: 'flex-end' }}>
+        <Text style={{ color: C.txt, fontFamily: F.bold, fontSize: 20, letterSpacing: -0.3 }}>{price ? price.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '—'}</Text>
+        <Text style={{ color: chg >= 0 ? C.green : C.red, fontFamily: F.bold, fontSize: 12 }}>{chg >= 0 ? '+' : ''}{(chg * 100).toFixed(2)}% on chart</Text>
+      </View>
+    </Pressable>
+  );
+}
+
+function TfRow({ tfs, tf, onTf, ind, onInd }: { tfs: TF[]; tf: TF; onTf?: (t: TF) => void; ind: boolean; onInd: () => void }) {
+  return (
+    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 14 }}>
+      <View style={{ flexDirection: 'row', gap: 4 }}>
+        {tfs.map((x) => {
+          const on = x === tf;
+          return (
+            <Pressable key={x} disabled={!onTf} onPress={() => { haptic('tap'); onTf?.(x); }}>
+              <View style={{ paddingHorizontal: 10, paddingVertical: 5, borderRadius: 8, backgroundColor: on ? C.cardHi : 'transparent', borderWidth: 1, borderColor: on ? C.line : 'transparent' }}>
+                <Text style={{ color: on ? C.txt : C.faint, fontFamily: on ? F.bold : F.med, fontSize: 13 }}>{TF_LABEL[x]}</Text>
+              </View>
+            </Pressable>
+          );
+        })}
+      </View>
+      <Pressable onPress={() => { haptic('tap'); onInd(); }} hitSlop={8}>
+        <Text style={{ color: ind ? C.accent : C.dim, fontFamily: F.med, fontSize: 13 }}>⚙ Indicators{ind ? ' · EMA' : ''}</Text>
+      </Pressable>
+    </View>
+  );
+}
+
+function BigChart({ c, marks, times, ema: e }: { c: Candle[]; marks?: { price: number; color: string; label: string }[]; times: (string | null)[]; ema?: boolean }) {
+  return (
+    <View style={{ marginHorizontal: -16, marginTop: 10, backgroundColor: '#0B0C10' }}>
+      {c.length ? <CandleChart c={c} width={SW} height={SW < 380 ? 240 : 300} marks={marks} axis times={times} lastTag ema={e ? [20, 50] : undefined} /> : <View style={{ height: SW < 380 ? 240 : 300 }} />}
+    </View>
+  );
+}
+
+function PosCard({ pos, coin, unreal, children }: { pos: Pos; coin: Coin; unreal: number; children?: React.ReactNode }) {
+  const long = pos.side === 'long';
+  const f0 = (v: number) => v.toLocaleString('en-US', { maximumFractionDigits: v >= 1000 ? 0 : 2 });
+  return (
+    <Card style={{ marginTop: 12, paddingVertical: 12, paddingHorizontal: 14, borderRadius: 16 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        <View style={{ backgroundColor: long ? C.greenSoft : C.redSoft, borderRadius: 6, paddingHorizontal: 8, paddingVertical: 4 }}>
+          <Text style={{ color: long ? C.green : C.red, fontFamily: F.bold, fontSize: 11, letterSpacing: 0.4 }}>{long ? 'LONG' : 'SHORT'}</Text>
+        </View>
+        <View style={{ flex: 1 }}>
+          <Text style={{ color: C.txt, fontFamily: F.bold, fontSize: 14 }}>{pos.qty.toFixed(4)} {coin} · {money(pos.qty * pos.entry).replace('.00', '')}</Text>
+          <Text style={{ color: C.faint, fontFamily: F.reg, fontSize: 12 }}>Stop {pos.stop ? f0(pos.stop) : 'none'} · Target {pos.target ? f0(pos.target) : 'none'}</Text>
+        </View>
+        <View style={{ alignItems: 'flex-end' }}>
+          <Text style={{ color: unreal >= 0 ? C.green : C.red, fontFamily: F.bold, fontSize: 16 }}>{signed(unreal)}</Text>
+          <Text style={{ color: C.faint, fontFamily: F.reg, fontSize: 11 }}>after fees</Text>
+        </View>
+      </View>
+      {children}
+    </Card>
+  );
+}
+
+function BuySell({ onBuy, onSell, disabled }: { onBuy: () => void; onSell: () => void; disabled?: boolean }) {
+  return (
+    <View style={{ flexDirection: 'row', gap: 10, marginTop: 12 }}>
+      <Btn label="Buy" color={C.green} textColor="#06140D" disabled={disabled} onPress={onBuy} style={{ flex: 1 }} />
+      <Btn label="Sell" color={C.red} disabled={disabled} onPress={onSell} style={{ flex: 1 }} />
+    </View>
+  );
+}
+
+function LinkRow({ onCustomize, onMore, mid }: { onCustomize?: () => void; onMore: () => void; mid?: { t: string; go: () => void } }) {
+  const st = { color: C.dim, fontFamily: F.med, fontSize: 14 } as const;
+  return (
+    <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 14 }}>
+      <Pressable disabled={!onCustomize} onPress={onCustomize} hitSlop={8}><Text style={[st, !onCustomize && { opacity: 0 }]}>Customize order</Text></Pressable>
+      {mid ? <Pressable onPress={mid.go} hitSlop={8}><Text style={st}>{mid.t}</Text></Pressable> : null}
+      <Pressable onPress={onMore} hitSlop={8}><Text style={st}>More ···</Text></Pressable>
+    </View>
+  );
+}
+
+/** Replay charts hide the date; show times of day so the axis still reads like a real chart. */
+function replayTimes(n: number, seg: number) {
+  const q0 = (seg * 23) % 96; // start quarter-hour of the day
+  return Array.from({ length: n }).map((_, i) => ((q0 + i) % 12 === 0 && i > 1 && i < n - 2 ? `${String(Math.floor(((q0 + i) % 96) / 4)).padStart(2, '0')}:00` : null));
+}
+function liveTimes(t: number[] | undefined, n: number) {
+  if (!t || !t.length) return Array.from({ length: n }).map(() => null);
+  const every = Math.max(1, Math.round(n / 4));
+  return t.map((x, i) => (i % every === Math.floor(every / 2) ? new Date(x * 1000).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false }) : null));
+}
+
 /* ---------------- replay ---------------- */
 
 function pickSeg() {
@@ -503,7 +617,7 @@ function marksFor(pos: Pos | null, pend: Pending | null) {
   return undefined;
 }
 
-function Replay({ sim, save, pro, onPaywall, W }: { sim: Sim; save: (s: Sim) => void; pro: boolean; onPaywall: () => void; W: number }) {
+function Replay({ sim, save, pro, onPaywall, W, onMore }: { sim: Sim; save: (s: Sim) => void; pro: boolean; onPaywall: () => void; W: number; onMore: () => void }) {
   const coachOn = !!sim.coach;
   const [seg, setSeg] = useState(pickSeg);
   const [shown, setShown] = useState(START_SHOWN);
@@ -512,6 +626,7 @@ function Replay({ sim, save, pro, onPaywall, W }: { sim: Sim; save: (s: Sim) => 
   const [done, setDone] = useState<Closed | null>(null);
   const [fill, setFill] = useState<Fill | null>(null);
   const [ticket, setTicket] = useState<Side | null>(null);
+  const [advT, setAdvT] = useState(false);
   const [coach, setCoach] = useState<Side | null>(null);
   const [coached, setCoached] = useState(false);
   const [preset, setPreset] = useState<Ticket['stopK'] | undefined>();
@@ -582,15 +697,9 @@ function Replay({ sim, save, pro, onPaywall, W }: { sim: Sim; save: (s: Sim) => 
 
   return (
     <View>
-      <Card style={{ padding: 10 }}>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 4, marginBottom: 6 }}>
-          <Text style={T.label}>BTC · 15m</Text>
-          <Text style={[T.label, { color: C.dim }]}>{price ? px2(price) : ''}</Text>
-        </View>
-        <View style={{ backgroundColor: C.bg2, borderRadius: 12, padding: 4 }}>
-          <CandleChart c={vis} width={W - 48} height={200} marks={marksFor(pos, pend)} />
-        </View>
-      </Card>
+      <AssetRow coin="BTC" price={price} chg={price / vis[0][0] - 1} sub="Replay · real past chart" />
+      <TfRow tfs={[900]} tf={900} ind={!!sim.ind} onInd={() => save({ ...sim, ind: !sim.ind })} />
+      <BigChart c={vis} marks={marksFor(pos, pend)} times={replayTimes(vis.length, seg)} ema={!!sim.ind} />
       {book ? <OrderBook mid={price} coin="BTC" /> : null}
       {fill ? <FillReceipt f={fill} onClose={() => setFill(null)} /> : null}
 
@@ -621,20 +730,17 @@ function Replay({ sim, save, pro, onPaywall, W }: { sim: Sim; save: (s: Sim) => 
           </Card>
         </Pop>
       ) : pos ? (
-        <Card style={{ marginTop: 12 }}>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-            <Text style={{ color: pos.side === 'long' ? C.green : C.red, fontFamily: F.black, fontSize: 16 }}>{pos.side === 'long' ? 'LONG' : 'SHORT'} {pos.qty.toFixed(5)} BTC</Text>
-            <Text style={{ color: unreal >= 0 ? C.green : C.red, fontFamily: F.black, fontSize: 18 }}>{signed(unreal)}</Text>
-          </View>
-          <Text style={[T.dim, { marginTop: 4 }]}>Entry {px2(pos.entry)} · Stop {pos.stop ? px2(pos.stop) : 'none'} · Target {pos.target ? px2(pos.target) : 'none'}</Text>
-          <Text style={[T.dim, { marginTop: 2, fontSize: 12 }]}>P/L shown at the price you could close at now, after your entry fee.</Text>
-          <EditLevels key={`${pos.stop}-${pos.target}`} pos={pos} price={price} onSave={(a, b) => setPos(withLevels(pos, a, b))} />
+        <View>
+          <PosCard pos={pos} coin="BTC" unreal={unreal}>
+            <EditLevels key={`${pos.stop}-${pos.target}`} pos={pos} price={price} onSave={(a, b) => setPos(withLevels(pos, a, b))} />
+          </PosCard>
           <View style={{ flexDirection: 'row', gap: 10, marginTop: 12 }}>
-            <Btn small outline label={playing ? 'Pause' : 'Play'} onPress={() => setPlaying(!playing)} style={{ flex: 1 }} />
-            <Btn small outline label="Next" onPress={step} style={{ flex: 1 }} />
-            <Btn small color={C.cardHi} label="Close" onPress={() => finish(pos, price, 'manual')} style={{ flex: 1 }} />
+            <Btn outline label={playing ? 'Pause' : 'Play ▶'} onPress={() => setPlaying(!playing)} style={{ flex: 1 }} />
+            <Btn outline label="Next" onPress={step} style={{ flex: 1 }} />
+            <Btn label="Close" color={C.cardHi} onPress={() => finish(pos, price, 'manual')} style={{ flex: 1 }} />
           </View>
-        </Card>
+          <LinkRow onMore={onMore} />
+        </View>
       ) : pend ? (
         <View>
           <PendingCard o={pend} onCancel={() => { setPend(null); setPlaying(false); }} />
@@ -653,12 +759,13 @@ function Replay({ sim, save, pro, onPaywall, W }: { sim: Sim; save: (s: Sim) => 
           side={ticket}
           preset={preset}
           coach={coachOn}
+          startAdv={advT}
           onCancel={() => setTicket(null)}
           onConfirm={(o) => {
             if (o.type === 'limit' && o.limit) {
-              setPend({ side: ticket, limit: o.limit, qty: o.qty, stop: o.stop, target: o.target, risk: o.risk, coin: 'BTC', mode: 'replay', at: Date.now() });
+              setPend({ side: o.side, limit: o.limit, qty: o.qty, stop: o.stop, target: o.target, risk: o.risk, coin: 'BTC', mode: 'replay', at: Date.now() });
             } else {
-              const r = openMarket(o, ticket, price, 'BTC', 'replay');
+              const r = openMarket(o, o.side, price, 'BTC', 'replay');
               setPos(r.pos);
               setFill(r.fill);
             }
@@ -674,14 +781,12 @@ function Replay({ sim, save, pro, onPaywall, W }: { sim: Sim; save: (s: Sim) => 
           <Btn label="Unlock unlimited trading" style={{ marginTop: 12, alignSelf: 'stretch' }} onPress={onPaywall} />
         </Card>
       ) : (
-        <View style={{ marginTop: 12 }}>
-          <View style={{ flexDirection: 'row', gap: 10 }}>
-            <Btn label={`Buy ${px2(ask)}`} color={C.greenDark} onPress={() => (coached || !coachOn ? setTicket('long') : setCoach('long'))} style={{ flex: 1 }} />
-            <Btn label={`Sell ${px2(bid)}`} color={C.redDark} onPress={() => (coached || !coachOn ? setTicket('short') : setCoach('short'))} style={{ flex: 1 }} />
-          </View>
-          <Pressable disabled={ended} onPress={step} hitSlop={8} style={{ alignSelf: 'center', marginTop: 14 }}>
-            <Text style={{ color: C.dim, fontFamily: F.bold, fontSize: 14 }}>{ended ? 'Chart ended' : 'Skip to the next candle ›'}</Text>
-          </Pressable>
+        <View>
+          <BuySell
+            onBuy={() => { setAdvT(false); coached || !coachOn ? setTicket('long') : setCoach('long'); }}
+            onSell={() => { setAdvT(false); coached || !coachOn ? setTicket('short') : setCoach('short'); }}
+          />
+          <LinkRow onCustomize={() => { setAdvT(true); setTicket('long'); }} onMore={onMore} mid={ended ? undefined : { t: 'Next candle ›', go: step }} />
         </View>
       )}
     </View>
@@ -690,11 +795,12 @@ function Replay({ sim, save, pro, onPaywall, W }: { sim: Sim; save: (s: Sim) => 
 
 /* ---------------- live ---------------- */
 
-function LiveTrade({ sim, save, W }: { sim: Sim; save: (s: Sim) => void; W: number }) {
+function LiveTrade({ sim, save, W, onMore }: { sim: Sim; save: (s: Sim) => void; W: number; onMore: () => void }) {
   const [coin, setCoin] = useState<Coin>(sim.live?.coin || sim.livePending?.coin || 'BTC');
   const [tf, setTf] = useState<TF>(300);
   const d = useCandles(coin, tf, true);
   const [ticket, setTicket] = useState<Side | null>(null);
+  const [advT, setAdvT] = useState(false);
   const [fill, setFill] = useState<Fill | null>(null);
   const book = !!sim.book;
   const pos = sim.live && sim.live.coin === coin ? sim.live : null;
@@ -731,38 +837,30 @@ function LiveTrade({ sim, save, W }: { sim: Sim; save: (s: Sim) => void; W: numb
 
   return (
     <View>
-      <Seg2 value={coin} onPick={(v) => { setCoin(v); setTicket(null); }} opts={[{ v: 'BTC', t: 'BTC' }, { v: 'ETH', t: 'ETH' }, { v: 'SOL', t: 'SOL' }]} />
-      <View style={{ marginTop: 8 }}>
-        <Seg2 value={String(tf) as any} onPick={(v) => setTf(+v as TF)} opts={([60, 300, 900, 3600] as TF[]).map((x) => ({ v: String(x), t: TF_LABEL[x] })) as any} />
-      </View>
-      <Card style={{ padding: 10, marginTop: 10 }}>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 4, marginBottom: 6, alignItems: 'center' }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: d.live ? C.green : C.faint }} />
-            <Text style={T.label}>{d.live ? `Live · ${coin} / USD · ${TF_LABEL[tf]}` : d.c.length ? 'Offline · showing a past BTC chart' : 'Loading…'}</Text>
-          </View>
-          <Text style={{ color: C.txt, fontFamily: F.black, fontSize: 15 }}>{price ? px2(price) : ''}</Text>
-        </View>
-        <View style={{ backgroundColor: C.bg2, borderRadius: 12, padding: 4, minHeight: 208 }}>{d.c.length ? <CandleChart c={d.c} width={W - 48} height={200} marks={marksFor(pos, pend)} /> : null}</View>
-      </Card>
+      <AssetRow
+        coin={coin}
+        price={price}
+        chg={d.c.length ? price / d.c[0][0] - 1 : 0}
+        sub={d.live ? `Live · Coinbase · ${TF_LABEL[tf]}` : d.c.length ? 'Offline · showing a past BTC chart' : 'Loading…'}
+        onCoin={() => { setCoin(coin === 'BTC' ? 'ETH' : coin === 'ETH' ? 'SOL' : 'BTC'); setTicket(null); }}
+      />
+      <TfRow tfs={[60, 300, 900, 3600]} tf={tf} onTf={setTf} ind={!!sim.ind} onInd={() => save({ ...sim, ind: !sim.ind })} />
+      <BigChart c={d.c} marks={marksFor(pos, pend)} times={liveTimes(d.t, d.c.length)} ema={!!sim.ind} />
       {book && price ? <OrderBook mid={price} coin={coin} /> : null}
       {fill ? <FillReceipt f={fill} onClose={() => setFill(null)} /> : null}
       {pos ? (
-        <Card style={{ marginTop: 12 }}>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-            <Text style={{ color: pos.side === 'long' ? C.green : C.red, fontFamily: F.black, fontSize: 16 }}>{pos.side === 'long' ? 'LONG' : 'SHORT'} {pos.qty.toFixed(4)} {coin}</Text>
-            <Text style={{ color: unreal >= 0 ? C.green : C.red, fontFamily: F.black, fontSize: 18 }}>{signed(unreal)}</Text>
-          </View>
-          <Text style={[T.dim, { marginTop: 4 }]}>Entry {px2(pos.entry)} · Stop {pos.stop ? px2(pos.stop) : 'none'} · Target {pos.target ? px2(pos.target) : 'none'}</Text>
-          <Text style={[T.dim, { marginTop: 4, fontSize: 12 }]}>Stop and target are checked every 10 seconds while the app is open.</Text>
-          <EditLevels key={`${pos.stop}-${pos.target}`} pos={pos} price={price} onSave={(a, b) => save({ ...sim, live: withLevels(pos, a, b) })} />
-          <Btn small color={C.cardHi} label="Close trade at market" style={{ marginTop: 12 }} onPress={() => {
+        <View>
+          <PosCard pos={pos} coin={coin} unreal={unreal}>
+            <EditLevels key={`${pos.stop}-${pos.target}`} pos={pos} price={price} onSave={(a, b) => save({ ...sim, live: withLevels(pos, a, b) })} />
+          </PosCard>
+          <Btn color={C.cardHi} label="Close at market" style={{ marginTop: 12 }} onPress={() => {
             const cl = closePos(pos, price, 'manual');
             save({ ...sim, live: null, balance: sim.balance + cl.pnl, trades: [cl, ...sim.trades].slice(0, 300) });
             setFill({ what: 'Closed at market', price: cl.exit, qty: cl.qty, fee: cl.feeOut, slip: cl.slipOut || 0, coin });
             haptic(cl.pnl >= 0 ? 'good' : 'bad');
           }} />
-        </Card>
+          <LinkRow onMore={onMore} />
+        </View>
       ) : pend ? (
         <PendingCard o={pend} onCancel={() => save({ ...sim, livePending: null })} />
       ) : busy ? (
@@ -771,11 +869,11 @@ function LiveTrade({ sim, save, W }: { sim: Sim; save: (s: Sim) => void; W: numb
           <Btn small outline label={`Go to ${busy}`} style={{ marginTop: 10 }} onPress={() => setCoin(busy)} />
         </Card>
       ) : ticket && d.c.length ? (
-        <TicketCard c={d.c} price={price} balance={sim.balance} side={ticket} coin={coin} coach={!!sim.coach} onCancel={() => setTicket(null)} onConfirm={(o) => {
+        <TicketCard c={d.c} price={price} balance={sim.balance} side={ticket} coin={coin} coach={!!sim.coach} startAdv={advT} onCancel={() => setTicket(null)} onConfirm={(o) => {
           if (o.type === 'limit' && o.limit) {
-            save({ ...sim, livePending: { side: ticket, limit: o.limit, qty: o.qty, stop: o.stop, target: o.target, risk: o.risk, coin, mode: 'live', at: Date.now() } });
+            save({ ...sim, livePending: { side: o.side, limit: o.limit, qty: o.qty, stop: o.stop, target: o.target, risk: o.risk, coin, mode: 'live', at: Date.now() } });
           } else {
-            const r = openMarket(o, ticket, price, coin, 'live');
+            const r = openMarket(o, o.side, price, coin, 'live');
             save({ ...sim, live: r.pos });
             setFill(r.fill);
           }
@@ -783,9 +881,9 @@ function LiveTrade({ sim, save, W }: { sim: Sim; save: (s: Sim) => void; W: numb
           haptic('big');
         }} />
       ) : (
-        <View style={{ flexDirection: 'row', gap: 10, marginTop: 12 }}>
-          <Btn label={price ? `Buy ${px2(ask)}` : 'Buy'} color={C.greenDark} disabled={!d.c.length} onPress={() => setTicket('long')} style={{ flex: 1 }} />
-          <Btn label={price ? `Sell ${px2(bid)}` : 'Sell'} color={C.redDark} disabled={!d.c.length} onPress={() => setTicket('short')} style={{ flex: 1 }} />
+        <View>
+          <BuySell disabled={!d.c.length} onBuy={() => { setAdvT(false); setTicket('long'); }} onSell={() => { setAdvT(false); setTicket('short'); }} />
+          <LinkRow onCustomize={() => { setAdvT(true); setTicket('long'); }} onMore={onMore} />
         </View>
       )}
     </View>
@@ -1104,32 +1202,36 @@ export default function SimScreen({ pro, onPaywall, onLab }: { pro: boolean; onP
   const W = Math.min(Dimensions.get('window').width, 520);
   const pnl = sim.balance - START_BAL;
   return (
-    <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 140 }} keyboardShouldPersistTaps="handled">
-      <FadeUp>
-        <Text style={T.label}>Practice balance</Text>
-        <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 10, marginTop: 4, flexWrap: 'wrap' }}>
-          <Text style={{ color: C.txt, fontFamily: F.black, fontSize: 32, lineHeight: 40, letterSpacing: -0.6 }}>{money(sim.balance)}</Text>
-          <Text style={{ color: pnl >= 0 ? C.green : C.red, fontFamily: F.bold, fontSize: 14 }}>{signed(pnl)}</Text>
-        </View>
-      </FadeUp>
-      <View style={{ marginTop: 14, marginBottom: 14, flexDirection: 'row', gap: 10, alignItems: 'center' }}>
-        <View style={{ flex: 1 }}>
-          {mode === 'journal' ? (
-            <Pressable onPress={() => setMode('replay')} hitSlop={8}><Text style={{ color: C.dim, fontFamily: F.bold, fontSize: 15 }}>‹ Back to trading</Text></Pressable>
-          ) : (
-            <Seg2 value={mode} onPick={(v) => (v === 'live' && !pro ? onPaywall('live') : setMode(v))} opts={[{ v: 'replay', t: 'Practice' }, { v: 'live', t: 'Live', lock: !pro }]} />
-          )}
-        </View>
-        {mode !== 'journal' ? (
-          <Pressable onPress={() => { haptic('tap'); setMore(!more); }} hitSlop={8}>
-            <View style={{ height: 42, paddingHorizontal: 14, borderRadius: 12, borderWidth: 1, borderColor: more ? C.accent : C.line, justifyContent: 'center' }}>
-              <Text style={{ color: C.txt, fontFamily: F.bold, fontSize: 14 }}>{more ? 'Done' : 'More'}</Text>
+    <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: 140 }} keyboardShouldPersistTaps="handled">
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+        <View>
+          <Text style={{ color: C.dim, fontFamily: F.med, fontSize: 12 }}>Paper balance</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <Text style={{ color: C.txt, fontFamily: F.bold, fontSize: SW < 380 ? 19 : 26, lineHeight: 32, letterSpacing: -0.6 }}>{money(sim.balance)}</Text>
+            <View style={{ backgroundColor: pnl >= 0 ? C.greenSoft : C.redSoft, borderRadius: 6, paddingHorizontal: 6, paddingVertical: 3 }}>
+              <Text style={{ color: pnl >= 0 ? C.green : C.red, fontFamily: F.bold, fontSize: 11 }}>{pnl >= 0 ? '+' : ''}{((pnl / START_BAL) * 100).toFixed(2)}%</Text>
             </View>
-          </Pressable>
-        ) : null}
+          </View>
+        </View>
+        {mode === 'journal' ? (
+          <Pressable onPress={() => setMode('replay')} hitSlop={8}><Text style={{ color: C.dim, fontFamily: F.bold, fontSize: 14 }}>‹ Back</Text></Pressable>
+        ) : (
+          <View style={{ flexDirection: 'row', backgroundColor: C.card, borderWidth: 1, borderColor: C.line, borderRadius: 11, padding: 3, gap: 2 }}>
+            {(['replay', 'live'] as const).map((m) => (
+              <Pressable key={m} onPress={() => { haptic('tap'); m === 'live' && !pro ? onPaywall('live') : setMode(m); }}>
+                <View style={{ backgroundColor: mode === m ? C.cardHi : 'transparent', borderRadius: 8, paddingHorizontal: SW < 380 ? 7 : 11, paddingVertical: 6 }}>
+                  <Text style={{ color: mode === m ? C.txt : C.faint, fontFamily: mode === m ? F.bold : F.med, fontSize: 13 }}>{m === 'replay' ? 'Replay' : pro ? 'Live' : 'Live 🔒'}</Text>
+                </View>
+              </Pressable>
+            ))}
+          </View>
+        )}
       </View>
+      {mode === 'replay' ? <Replay sim={sim} save={save} pro={pro} onPaywall={() => onPaywall('trade')} W={W} onMore={() => setMore(!more)} /> : null}
+      {mode === 'live' && pro ? <LiveTrade sim={sim} save={save} W={W} onMore={() => setMore(!more)} /> : null}
+      {mode === 'journal' ? <Journal sim={sim} pro={pro} onPaywall={() => onPaywall('journal')} onReset={() => save({ ...EMPTY, replayDay: sim.replayDay, replaysToday: sim.replaysToday })} /> : null}
       {more && mode !== 'journal' ? (
-        <Card style={{ marginBottom: 14, paddingVertical: 4 }}>
+        <Card style={{ marginTop: 12, paddingVertical: 4 }}>
           {[
             { t: 'Trade journal', d: 'Your trades, win rate and stats', on: undefined as boolean | undefined, go: () => { setMode('journal'); setMore(false); } },
             { t: 'Order book', d: 'Show bids and asks under the chart', on: !!sim.book, go: () => save({ ...sim, book: !sim.book }) },
@@ -1152,9 +1254,6 @@ export default function SimScreen({ pro, onPaywall, onLab }: { pro: boolean; onP
           ))}
         </Card>
       ) : null}
-      {mode === 'replay' ? <Replay sim={sim} save={save} pro={pro} onPaywall={() => onPaywall('trade')} W={W} /> : null}
-      {mode === 'live' && pro ? <LiveTrade sim={sim} save={save} W={W} /> : null}
-      {mode === 'journal' ? <Journal sim={sim} pro={pro} onPaywall={() => onPaywall('journal')} onReset={() => save({ ...EMPTY, replayDay: sim.replayDay, replaysToday: sim.replaysToday })} /> : null}
     </ScrollView>
   );
 }

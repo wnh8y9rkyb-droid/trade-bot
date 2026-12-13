@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
+import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { C, F } from '../theme';
 import { Btn, FadeUp, T } from '../components/ui';
 import { Check, Lock } from '../components/icons';
@@ -60,105 +61,128 @@ function Plan({ on, title, price, sub, tag, onPress }: { on: boolean; title: str
   );
 }
 
+const FIX_SHORT: Record<string, string> = {
+  emotion: 'Stopping FOMO trades',
+  risk: 'Sizing every trade',
+  plan: 'Trading with a plan',
+  fees: 'Beating the fees',
+  start: 'Learning the basics',
+};
+const FEATS = ['All 5 units and every drill', 'Unlimited sim trades on real replays', 'Live BTC, ETH and SOL charts', 'Journal stats and the weekly league'];
+const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+
+function PlanRow({ on, title, price, sub, tags, onPress }: { on: boolean; title: string; price: string; sub: string; tags?: { t: string; bg: string; fg: string }[]; onPress: () => void }) {
+  return (
+    <Pressable onPress={onPress}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14, paddingHorizontal: 16, borderRadius: 16, backgroundColor: on ? '#14163A' : C.card, borderWidth: on ? 2 : 1, borderColor: on ? C.accent : C.line }}>
+        <View style={{ width: 20, height: 20, borderRadius: 10, borderWidth: on ? 6 : 1.5, borderColor: on ? C.accent : C.faint, backgroundColor: on ? '#fff' : 'transparent' }} />
+        <View style={{ flex: 1 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+            <Text style={{ color: C.txt, fontFamily: F.bold, fontSize: 16 }}>{title}</Text>
+            {(tags || []).map((g) => (
+              <View key={g.t} style={{ backgroundColor: g.bg, borderRadius: 5, paddingHorizontal: 6, paddingVertical: 2 }}>
+                <Text style={{ color: g.fg, fontFamily: F.bold, fontSize: 9.5, letterSpacing: 0.4 }}>{g.t}</Text>
+              </View>
+            ))}
+          </View>
+          <Text style={{ color: C.dim, fontFamily: F.reg, fontSize: 12, marginTop: 2 }}>{sub}</Text>
+        </View>
+        <Text style={{ color: C.txt, fontFamily: F.bold, fontSize: 16 }}>{price}</Text>
+      </View>
+    </Pressable>
+  );
+}
+
 /**
- * Paywall. In this test build no real payment happens: real billing needs the App Store build
- * (StoreKit / RevenueCat). "Not now" stays visible at the bottom, as App Store rules require.
+ * Paywall (Figma v2). In this test build no real payment happens: real billing needs the App Store build
+ * (StoreKit / RevenueCat). "Not now" stays visible, as App Store rules require.
  */
 export default function Paywall({ expired, onTrial, onBuy, onClose, name, reason }: { expired?: boolean; onTrial: () => void; onBuy: () => void; onClose: () => void; name?: string; reason?: PaywallReason }) {
   const ins = useSafeAreaInsets();
   const { s: st } = useStore();
   const pf = st.profile;
   const goal = pf?.goal ? GOAL[pf.goal] : null;
-  const fix = pf?.struggles?.[0] ? FIX[pf.struggles[0]] : null;
+  const fix = pf?.struggles?.[0] ? FIX_SHORT[pf.struggles[0]] : null;
   const trialUsed = !!st.trialStart;
   const [plan, setPlan] = useState<'yearly' | 'monthly'>('yearly');
   const yearly = plan === 'yearly';
-  const trial = yearly && !expired && !trialUsed;
+  const canTrial = !expired && !trialUsed;
+  const trial = yearly && canTrial;
   const go = () => {
     if (trial) onTrial();
-    else
-      Alert.alert('Payments open at launch', "This is a test build, so nothing is charged. You're unlocked for testing.", [{ text: 'OK', onPress: onBuy }]);
+    else Alert.alert('Payments open at launch', "This is a test build, so nothing is charged. You're unlocked for testing.", [{ text: 'OK', onPress: onBuy }]);
   };
+  const tags = [...(canTrial ? [{ t: '2-DAY TRIAL', bg: C.accent, fg: '#fff' }] : []), { t: 'SAVE 40%', bg: C.greenSoft, fg: C.green }];
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
-      <ScrollView contentContainerStyle={{ paddingTop: ins.top + 24, paddingBottom: 28, paddingHorizontal: 22 }}>
-        <FadeUp>
-          <LinearGradient colors={['#262A6B', '#121419']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ borderRadius: 22, padding: 20, borderWidth: 1, borderColor: '#2E3370' }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-              <LogoMark size={34} />
-              <Text style={{ color: C.txt, fontFamily: F.black, fontSize: 16 }}>Trade Reps Pro</Text>
-            </View>
-            <Text style={[T.h1, { marginTop: 14 }]}>{expired ? 'Your free trial ended' : name ? `${name}, your plan is ready to start` : 'Your plan is ready to start'}</Text>
-            <Text style={[T.dim, { fontSize: 15, marginTop: 6 }]}>{reason ? REASON[reason] + ' ' : ''}{expired ? 'Keep your streak, rank and full plan with Pro.' : trialUsed ? 'Unlock everything with Pro.' : 'Try everything free for 2 days.'}</Text>
-          </LinearGradient>
+      <LinearGradient colors={['#16183A', '#08090C']} locations={[0, 0.38]} style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 420 }} />
+      <Svg width="100%" height={360} style={{ position: 'absolute', top: 0 }}>
+        <Defs>
+          <RadialGradient id="glow" cx="50%" cy="40%" r="50%">
+            <Stop offset="0" stopColor="#7C83FF" stopOpacity={0.35} />
+            <Stop offset="1" stopColor="#7C83FF" stopOpacity={0} />
+          </RadialGradient>
+        </Defs>
+        <Rect x="0" y="0" width="100%" height="360" fill="url(#glow)" />
+      </Svg>
+      <ScrollView contentContainerStyle={{ paddingTop: ins.top + 16, paddingBottom: ins.bottom + 24, paddingHorizontal: 24, gap: 18 }}>
+        <Pressable onPress={() => Alert.alert('Nothing to restore', 'No purchases found on this account yet.')} hitSlop={10} style={{ alignSelf: 'flex-end' }}>
+          <Text style={{ color: C.dim, fontFamily: F.med, fontSize: 14 }}>Restore</Text>
+        </Pressable>
+        <FadeUp style={{ alignItems: 'center', gap: 6 }}>
+          <View style={{ shadowColor: '#5B61E6', shadowOpacity: 0.5, shadowRadius: 24, shadowOffset: { width: 0, height: 10 }, marginBottom: 12 }}>
+            <LogoMark size={64} />
+          </View>
+          <Text style={{ color: C.accent, fontFamily: F.bold, fontSize: 11, letterSpacing: 0.9 }}>TRADE REPS PRO</Text>
+          <Text style={[T.h1, { textAlign: 'center' }]}>{expired ? 'Your free trial ended' : name ? `${name}, your plan is ready` : 'Your plan is ready to start'}</Text>
+          {reason || expired ? <Text style={[T.dim, { textAlign: 'center', fontSize: 14 }]}>{reason ? REASON[reason] : 'Keep your streak, rank and full plan with Pro.'}</Text> : null}
         </FadeUp>
 
         {goal || fix ? (
-          <FadeUp delay={60} style={{ marginTop: 16, backgroundColor: C.card, borderRadius: 16, borderWidth: 1, borderColor: C.line, padding: 14 }}>
-            <Text style={T.label}>Built from your answers</Text>
-            {goal ? <Text style={{ color: C.txt, fontFamily: F.bold, fontSize: 15, marginTop: 6 }}>You want to {goal}.</Text> : null}
-            {fix ? <Text style={[T.dim, { marginTop: 4 }]}>{fix}.</Text> : null}
-          </FadeUp>
-        ) : null}
-        <FadeUp delay={100} style={{ gap: 12, marginTop: 20 }}>
-          {PERKS.map((p) => (
-            <View key={p} style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
-              <View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: C.greenSoft, alignItems: 'center', justifyContent: 'center' }}>
-                <Check size={13} color={C.green} />
+          <View style={{ backgroundColor: C.card, borderRadius: 16, borderWidth: 1, borderColor: C.line, padding: 14, gap: 10 }}>
+            <Text style={{ color: C.faint, fontFamily: F.bold, fontSize: 10, letterSpacing: 0.6 }}>BUILT FROM YOUR ANSWERS</Text>
+            {goal ? (
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}>
+                <Text style={{ color: C.dim, fontFamily: F.reg, fontSize: 13 }}>Goal</Text>
+                <Text style={{ color: C.txt, fontFamily: F.bold, fontSize: 13, flex: 1, textAlign: 'right' }}>{cap(goal)}</Text>
               </View>
-              <Text style={{ color: C.txt, fontFamily: F.med, fontSize: 15, flex: 1 }}>{p}</Text>
+            ) : null}
+            {fix ? (
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}>
+                <Text style={{ color: C.dim, fontFamily: F.reg, fontSize: 13 }}>First fix</Text>
+                <Text style={{ color: C.txt, fontFamily: F.bold, fontSize: 13 }}>{fix}</Text>
+              </View>
+            ) : null}
+          </View>
+        ) : null}
+
+        <View style={{ gap: 11 }}>
+          {FEATS.map((f) => (
+            <View key={f} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+              <View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: C.accentSoft, alignItems: 'center', justifyContent: 'center' }}>
+                <Check size={12} color={C.accent} />
+              </View>
+              <Text style={{ color: C.txt, fontFamily: F.med, fontSize: 15 }}>{f}</Text>
             </View>
           ))}
-        </FadeUp>
-
-        {!expired && !trialUsed ? (
-          <FadeUp delay={180} style={{ marginTop: 24, paddingLeft: 4 }}>
-            {[
-              ['Today', 'Full Pro access starts. Nothing charged.', C.accent],
-              ['In 1 day', "We'll remind you before the trial ends.", C.accent],
-              ['In 2 days', `Billed $${PRICES.yearly}/year. Cancel any time before.`, C.faint],
-            ].map(([t, d, col], i, arr) => (
-              <View key={t} style={{ flexDirection: 'row', gap: 14 }}>
-                <View style={{ alignItems: 'center' }}>
-                  <View style={{ width: 14, height: 14, borderRadius: 7, backgroundColor: col as string, marginTop: 3 }} />
-                  {i < arr.length - 1 ? <View style={{ width: 2, flex: 1, backgroundColor: C.line, marginVertical: 2 }} /> : null}
-                </View>
-                <View style={{ flex: 1, paddingBottom: i < arr.length - 1 ? 16 : 0 }}>
-                  <Text style={{ color: C.txt, fontFamily: F.bold, fontSize: 15 }}>{t}</Text>
-                  <Text style={T.dim}>{d}</Text>
-                </View>
-              </View>
-            ))}
-          </FadeUp>
-        ) : null}
-
-        <Text style={[T.dim, { textAlign: 'center', marginTop: 24, fontSize: 13 }]}>Practice with no real money. Not financial advice.</Text>
-
-        <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 18, marginTop: 26 }}>
-          {['Restore purchases', 'Terms', 'Privacy'].map((l) => (
-            <Pressable key={l} onPress={() => l === 'Restore purchases' && Alert.alert('Nothing to restore', 'No purchases found on this account yet.')}>
-              <Text style={{ color: C.faint, fontFamily: F.med, fontSize: 12.5 }}>{l}</Text>
-            </Pressable>
-          ))}
         </View>
-        <Pressable onPress={onClose} hitSlop={12} style={{ marginTop: 22, alignSelf: 'center', paddingVertical: 8, paddingHorizontal: 16 }}>
-          <Text style={{ color: C.dim, fontFamily: F.bold, fontSize: 15 }}>{expired ? 'Continue with the free plan' : 'Not now'}</Text>
-        </Pressable>
+
+        <View style={{ gap: 10 }}>
+          <PlanRow on={yearly} onPress={() => setPlan('yearly')} title="Yearly" tags={tags} price="$4.17/mo" sub={`$${PRICES.yearly} a year${canTrial ? ' after the trial' : ''}`} />
+          <PlanRow on={!yearly} onPress={() => setPlan('monthly')} title="Monthly" price={`$${PRICES.monthly}/mo`} sub="Billed monthly, cancel anytime" />
+        </View>
+
+        <View style={{ alignItems: 'center', gap: 10 }}>
+          <Btn style={{ alignSelf: 'stretch' }} label={trial ? 'Start my 2-day free trial' : yearly ? `Subscribe · $${PRICES.yearly}/year` : `Subscribe · $${PRICES.monthly}/month`} onPress={go} />
+          <Text style={{ color: C.faint, fontFamily: F.reg, fontSize: 12, textAlign: 'center' }}>
+            {trial ? `Nothing charged today. Then $${PRICES.yearly}/year. Cancel anytime in App Store settings.` : 'Cancel anytime in App Store settings.'}
+          </Text>
+          <Pressable onPress={onClose} hitSlop={12} style={{ paddingVertical: 6, paddingHorizontal: 16 }}>
+            <Text style={{ color: C.dim, fontFamily: F.med, fontSize: 14 }}>{expired ? 'Continue with the free plan' : 'Not now'}</Text>
+          </Pressable>
+        </View>
+        <Text style={{ color: C.faint, fontFamily: F.reg, fontSize: 11, textAlign: 'center' }}>Practice with no real money. Not financial advice.</Text>
       </ScrollView>
-      <View style={{ borderTopWidth: 1, borderTopColor: C.line, backgroundColor: C.bg2, paddingTop: 18, paddingHorizontal: 22, paddingBottom: ins.bottom + 12 }}>
-        <View style={{ flexDirection: 'row', gap: 10 }}>
-          <Plan on={yearly} onPress={() => setPlan('yearly')} title="Yearly" tag="SAVE 40%" price="$4.17/mo" sub={`$${PRICES.yearly}/year${expired || trialUsed ? '' : ' · 2 days free'}`} />
-          <Plan on={!yearly} onPress={() => setPlan('monthly')} title="Monthly" price={`$${PRICES.monthly}/mo`} sub="Billed monthly" />
-        </View>
-        <Btn style={{ marginTop: 12 }} label={trial ? 'Start my 2-day free trial' : yearly ? `Subscribe · $${PRICES.yearly}/year` : `Subscribe · $${PRICES.monthly}/month`} onPress={go} />
-        <Text style={[T.dim, { textAlign: 'center', fontSize: 11.5, lineHeight: 15, marginTop: 8 }]}>
-          {trial ? `2 days free, then $${PRICES.yearly}/year. ` : ''}Cancel any time in App Store settings.
-        </Text>
-      </View>
     </View>
   );
-}
-
-export function ProLock({ size = 14 }: { size?: number }) {
-  return <Lock size={size} color={C.gold} />;
 }

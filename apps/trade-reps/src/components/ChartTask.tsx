@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { C, F } from '../theme';
 import { Btn, Card, T, haptic } from './ui';
-import { CandleChart } from './charts';
+import { CandleChart, chartGutter } from './charts';
 import { Candle, ChartTaskP, SEGS, atr } from '../content/puzzles';
 
 export type ChartTaskResult = { score: number; why: string };
@@ -18,7 +18,7 @@ function scale(c: Candle[], marks: Mark[], width: number, height: number) {
   const pad = (mx - mn) * 0.06;
   mx += pad;
   mn -= pad;
-  const plotW = width - 26;
+  const plotW = width - chartGutter(marks);
   return {
     price: (y: number) => mx - ((y - 6) / (height - 12)) * (mx - mn),
     index: (x: number) => Math.floor(x / (plotW / c.length)),

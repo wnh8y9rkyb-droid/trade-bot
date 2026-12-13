@@ -19,10 +19,14 @@ import PathScreen from './src/screens/PathScreen';
 import LessonScreen, { LessonResult } from './src/screens/LessonScreen';
 import ResultScreen from './src/screens/ResultScreen';
 import { DailyTab, GymTab, ProfileTab, LeagueTab } from './src/screens/Tabs';
-import { Book, Calendar, Dumbbell, Flame, Gem, Bolt, Shield, Chest, Trophy, Chart } from './src/components/icons';
+import { Book, Calendar, Dumbbell, Flame, Gem, Bolt, Shield, Chest, Trophy, Chart, User } from './src/components/icons';
+import { LinearGradient } from 'expo-linear-gradient';
+import { CandleChart } from './src/components/charts';
+import { SEGS } from './src/content/puzzles';
 import { Bar, Btn, Pop, T, haptic } from './src/components/ui';
 import Confetti from './src/components/Confetti';
 
+const W = Math.min(require('react-native').Dimensions.get('window').width, 520);
 type Tab = 'learn' | 'trade' | 'me';
 type Session = { id: number; kind: 'lesson' | 'daily' | 'gym'; title: string; puzzles: Puzzle[]; accent: string; lessonId?: string; repeat?: boolean; tip?: Tip };
 type Route =
@@ -93,6 +97,7 @@ function Main() {
         marks={route.r.marks}
         daily={route.s.kind === 'daily'}
         upsell={route.upsell}
+        misses={route.r.misses}
         onUpsell={() => setRoute({ name: 'paywall', reason: 'unit1' })}
         onContinue={() => setRoute({ name: 'tabs' })}
       />
@@ -202,23 +207,55 @@ function NextStep({ onLesson, onDaily, onTrade, onDrills }: { onLesson: (l: Less
   const lesson = unit?.lessons.find((l) => l.id === nid);
   const dailyDone = !!s.daily[today()];
   let tag = 'Up next', title = '', sub = '', cta = '', go: () => void = () => {};
+  let meta = '', chart = false;
   if (lesson && unit && doneN === 0) {
-    tag = 'Start here'; title = lesson.title; sub = `Unit 1 · about 3 minutes`; cta = 'Start lesson'; go = () => onLesson(lesson, unit);
+    tag = 'Start here'; title = lesson.title; meta = 'Unit 1 · Lesson 1'; chart = true; cta = 'Start lesson'; go = () => onLesson(lesson, unit);
   } else if (doneN >= 2 && trades === 0) {
-    tag = 'New for you'; title = 'Place your first practice trade'; sub = 'Real chart, fake money. Buy or sell and watch what happens.'; cta = 'Open Trade'; go = onTrade;
+    tag = 'New for you'; title = 'Place your first practice trade'; sub = 'Real chart, fake money. Buy or sell and watch what happens.'; chart = true; cta = 'Open Trade'; go = onTrade;
   } else if (doneN >= 1 && !dailyDone) {
     tag = doneN < 3 ? 'New for you' : 'Today'; title = 'Daily 5'; sub = '5 quick puzzles, about 3 minutes. Keeps your streak alive.'; cta = "Start today's 5"; go = onDaily;
   } else if (lesson && unit) {
-    tag = `Unit ${unit.n} · up next`; title = lesson.title; sub = `${lesson.make.length} steps · ${unit.title}`; cta = 'Continue'; go = () => onLesson(lesson, unit);
+    tag = 'Up next'; meta = `Unit ${unit.n} · Lesson ${unit.lessons.indexOf(lesson) + 1}`; title = lesson.title; chart = true; cta = 'Start lesson'; go = () => onLesson(lesson, unit);
   } else {
     tag = 'Course complete'; title = 'Keep your edge sharp'; sub = 'Drills train one skill at a time.'; cta = 'Open Drills'; go = onDrills;
   }
+  const uDone = unit ? unit.lessons.filter((l) => s.done[l.id] !== undefined).length : 0;
+  const mini = SEGS[(doneN * 7 + 3) % SEGS.length].c.slice(28, 44);
+  const day = s.account ? Math.floor((Date.now() - s.account.at) / 86400000) + 1 : 1;
+  const wd = new Date().toLocaleDateString('en-US', { weekday: 'long' });
   return (
-    <View style={{ marginHorizontal: 16, marginBottom: 28, marginTop: 4, backgroundColor: C.card, borderRadius: 22, borderWidth: 1, borderColor: C.line, padding: 20 }}>
-      <Text style={[T.label, { color: C.accent }]}>{tag}</Text>
-      <Text style={{ color: C.txt, fontFamily: F.black, fontSize: 24, lineHeight: 30, letterSpacing: -0.4, marginTop: 6 }}>{title}</Text>
-      <Text style={[T.dim, { fontSize: 15, lineHeight: 21, marginTop: 4 }]}>{sub}</Text>
-      <Btn label={cta} onPress={go} style={{ marginTop: 18 }} />
+    <View style={{ marginHorizontal: 24, marginBottom: 22 }}>
+      <Text style={{ color: C.dim, fontFamily: F.med, fontSize: 13, marginTop: 6 }}>{wd} · Day {day} of your plan</Text>
+      <Text style={{ color: C.txt, fontFamily: F.bold, fontSize: 28, lineHeight: 34, letterSpacing: -0.7, marginTop: 4 }}>{dailyDone && doneN > 0 ? 'Nice rep today.' : 'Ready for today\u2019s rep?'}</Text>
+      <View style={{ marginTop: 18, borderRadius: 22, borderWidth: 1, borderColor: '#7C83FF59', overflow: 'hidden' }}>
+        <LinearGradient colors={['#1A1C33', '#111318']} locations={[0, 0.55]} style={{ padding: 18, paddingHorizontal: 20, gap: 12 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <View style={{ backgroundColor: C.accentSoft, borderRadius: 6, paddingHorizontal: 8, paddingVertical: 4 }}>
+              <Text style={{ color: C.accent, fontFamily: F.bold, fontSize: 11, letterSpacing: 0.4 }}>▶ {tag.toUpperCase()}</Text>
+            </View>
+            {meta ? <Text style={{ color: C.dim, fontFamily: F.med, fontSize: 13 }}>{meta}</Text> : null}
+          </View>
+          <Text style={{ color: C.txt, fontFamily: F.bold, fontSize: 22, lineHeight: 28, letterSpacing: -0.4 }}>{title}</Text>
+          {sub ? <Text style={{ color: C.dim, fontFamily: F.reg, fontSize: 14.5, lineHeight: 20, marginTop: -4 }}>{sub}</Text> : null}
+          {chart ? (
+            <View style={{ backgroundColor: C.bg, borderWidth: 1, borderColor: C.line, borderRadius: 14, paddingVertical: 8, paddingHorizontal: 10 }}>
+              <CandleChart c={mini} width={W - 48 - 40 - 22} height={64} marks={[{ price: mini[mini.length - 1][3], color: '#9AA0AC', label: 'Entry' }]} />
+            </View>
+          ) : null}
+          {unit && lesson && chart && meta ? (
+            <View style={{ gap: 8 }}>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                <Text style={{ color: C.faint, fontFamily: F.med, fontSize: 12 }}>{unit.title}</Text>
+                <Text style={{ color: C.faint, fontFamily: F.med, fontSize: 12 }}>{uDone} of {unit.lessons.length} lessons</Text>
+              </View>
+              <View style={{ height: 4, borderRadius: 2, backgroundColor: C.line }}>
+                <View style={{ height: 4, borderRadius: 2, backgroundColor: C.accent, width: `${(uDone / unit.lessons.length) * 100}%` }} />
+              </View>
+            </View>
+          ) : null}
+          <Btn label={cta} onPress={go} style={{ marginTop: 2 }} />
+        </LinearGradient>
+      </View>
     </View>
   );
 }
@@ -232,9 +269,9 @@ function MorePractice({ onOpen }: { onOpen: (w: 'daily' | 'drills' | 'league') =
     { k: 'league', t: 'Weekly league', d: 'See where you rank this week' },
   ];
   return (
-    <View style={{ marginHorizontal: 16, marginTop: 18 }}>
-      <Text style={[T.label, { marginBottom: 8 }]}>More practice</Text>
-      <View style={{ borderRadius: 18, borderWidth: 1, borderColor: C.line, overflow: 'hidden' }}>
+    <View style={{ marginHorizontal: 24, marginTop: 22 }}>
+      <Text style={{ color: C.txt, fontFamily: F.bold, fontSize: 17, marginBottom: 10 }}>More practice</Text>
+      <View style={{ borderRadius: 18, borderWidth: 1, borderColor: C.line, overflow: 'hidden', backgroundColor: C.card }}>
         {rows.map((r, i) => (
           <Pressable key={r.k} onPress={() => { haptic('tap'); onOpen(r.k); }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 14, paddingHorizontal: 16, borderTopWidth: i ? 1 : 0, borderColor: C.line }}>
@@ -279,19 +316,22 @@ function TopBar() {
   const { s } = useStore();
   const lvl = s.level === 'beginner' ? 'Beginner' : s.level === 'intermediate' ? 'Intermediate' : 'Advanced';
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 10 }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 24, paddingVertical: 10 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
         <LogoMark size={32} />
         <View>
-          <Text style={{ color: C.txt, fontFamily: F.black, fontSize: 17, lineHeight: 21, letterSpacing: -0.3 }}>Trade Reps</Text>
+          <Text style={{ color: C.txt, fontFamily: F.bold, fontSize: 17, lineHeight: 21, letterSpacing: -0.3 }}>Trade Reps</Text>
         </View>
       </View>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginRight: 44, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999, backgroundColor: C.card }}>
-        <Flame size={15} dim={!s.streak} />
-        <Text style={{ color: C.txt, fontFamily: F.bold, fontSize: 13 }}>{s.streak}</Text>
-        <View style={{ width: 1, height: 12, backgroundColor: C.line, marginHorizontal: 2 }} />
-        <Bolt size={14} />
-        <Text style={{ color: C.txt, fontFamily: F.bold, fontSize: 13 }}>{s.xp}</Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginRight: 44 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 11, paddingVertical: 6, borderRadius: 20, backgroundColor: C.card }}>
+          <Flame size={15} dim={!s.streak} />
+          <Text style={{ color: C.txt, fontFamily: F.bold, fontSize: 14 }}>{s.streak}</Text>
+        </View>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 11, paddingVertical: 6, borderRadius: 20, backgroundColor: C.card }}>
+          <Text style={{ color: C.accent, fontSize: 12 }}>◆</Text>
+          <Text style={{ color: C.txt, fontFamily: F.bold, fontSize: 14 }}>{s.xp}</Text>
+        </View>
       </View>
     </View>
   );
@@ -309,10 +349,10 @@ function TabBar({ tab, setTab, bottom }: { tab: Tab; setTab: (t: Tab) => void; b
   const items: { k: Tab; l: string; icon: (c: string) => React.ReactNode }[] = [
     { k: 'learn', l: 'Learn', icon: (c) => <Book size={23} color={c} /> },
     { k: 'trade', l: 'Trade', icon: (c) => <Chart size={23} color={c} /> },
-    { k: 'me', l: 'Profile', icon: (c) => <Shield size={23} color={c} /> },
+    { k: 'me', l: 'Profile', icon: (c) => <User size={24} color={c} /> },
   ];
   return (
-    <View style={{ flexDirection: 'row', borderTopWidth: 1, borderColor: C.line, backgroundColor: C.bg2, paddingBottom: bottom + 4, paddingTop: 8 }}>
+    <View style={{ flexDirection: 'row', borderTopWidth: 1, borderColor: C.line, backgroundColor: C.bg, paddingBottom: bottom + 4, paddingTop: 10, paddingHorizontal: 24 }}>
       {items.map((it) => {
         const on = tab === it.k;
         return (

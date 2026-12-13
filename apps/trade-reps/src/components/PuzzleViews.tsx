@@ -1,3 +1,4 @@
+import { Check, Cross } from './icons';
 import React, { useEffect, useRef, useState } from 'react';
 import { Pressable, Text, View, ScrollView } from 'react-native';
 import { C, F } from '../theme';
@@ -18,8 +19,8 @@ export function Visuals({ visuals, width }: { visuals?: Visual[]; width: number 
           );
         if (v.kind === 'candles')
           return (
-            <View key={i} style={{ backgroundColor: C.bg2, borderRadius: 16, borderWidth: 1, borderColor: C.line, padding: 10 }}>
-              <CandleChart c={v.c} width={width - 20} height={170} ema={v.ema} marks={v.marks} />
+            <View key={i} style={{ backgroundColor: C.card, borderRadius: 16, borderWidth: 1, borderColor: C.line, padding: 12 }}>
+              <CandleChart c={v.c} width={width - 24} height={150} ema={v.ema} marks={v.marks} />
               {v.caption && <Text style={[T.dim, { fontSize: 12, marginTop: 6 }]}>{v.caption}</Text>}
             </View>
           );
@@ -46,15 +47,20 @@ export function Visuals({ visuals, width }: { visuals?: Visual[]; width: number 
 
 export function Option({ label, state, onPress, index }: { label: string; state: 'idle' | 'sel' | 'right' | 'wrong' | 'off'; onPress: () => void; index: number }) {
   const col = state === 'sel' ? C.accent : state === 'right' ? C.green : state === 'wrong' ? C.red : C.line;
-  const bg = state === 'sel' ? C.accentSoft : state === 'right' ? C.greenSoft : state === 'wrong' ? C.redSoft : C.card;
+  const bg = state === 'sel' ? C.accentSoft : state === 'wrong' ? C.redSoft : C.card;
+  const strong = state === 'right' || state === 'wrong' || state === 'sel';
   const letter = 'ABCDEF'[index];
+  const badgeBg = state === 'wrong' ? C.red : state === 'right' ? C.greenSoft : state === 'sel' ? C.accent : C.cardHi;
   return (
     <Pressable onPress={onPress} disabled={state === 'off' || state === 'right' || state === 'wrong'} style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1 })}>
-      <View style={{ borderWidth: 1, borderColor: col, backgroundColor: bg, borderRadius: 14, paddingVertical: 14, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 12, opacity: state === 'off' ? 0.45 : 1 }}>
-        <View style={{ width: 26, height: 26, borderRadius: 8, backgroundColor: state === 'idle' || state === 'off' ? C.bg2 : col, alignItems: 'center', justifyContent: 'center' }}>
-          <Text style={{ color: state === 'idle' || state === 'off' ? C.dim : '#0A0B0E', fontFamily: F.bold, fontSize: 12.5 }}>{letter}</Text>
+      <View style={{ borderWidth: strong ? 1.5 : 1, borderColor: col, backgroundColor: bg, borderRadius: 14, paddingVertical: 12, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <View style={{ width: 26, height: 26, borderRadius: 8, backgroundColor: badgeBg, alignItems: 'center', justifyContent: 'center' }}>
+          {state === 'wrong' ? <Cross size={12} color="#fff" /> : state === 'right' ? <Check size={13} color={C.green} /> : (
+            <Text style={{ color: state === 'sel' ? '#fff' : C.dim, fontFamily: F.bold, fontSize: 12 }}>{letter}</Text>
+          )}
         </View>
-        <Text style={{ color: C.txt, fontFamily: F.med, fontSize: 15.5, lineHeight: 21, flex: 1 }}>{label}</Text>
+        <Text style={{ color: state === 'off' ? C.dim : C.txt, fontFamily: strong ? F.bold : F.med, fontSize: 15, lineHeight: 21, flex: 1 }}>{label}</Text>
+        {state === 'right' ? <Text style={{ color: C.green, fontFamily: F.bold, fontSize: 12 }}>Answer</Text> : null}
       </View>
     </Pressable>
   );
@@ -63,9 +69,9 @@ export function Option({ label, state, onPress, index }: { label: string; state:
 export function MCView({ p, width, selected, setSelected, locked }: { p: MC; width: number; selected: number | null; setSelected: (i: number) => void; locked: boolean }) {
   return (
     <View>
-      <RichText style={[T.body, { fontSize: 18, lineHeight: 27, fontFamily: F.med }]} boldColor="#fff">{p.q}</RichText>
+      <RichText style={[T.body, { fontSize: 20, lineHeight: 27, fontFamily: F.bold, color: C.txt, letterSpacing: -0.3 }]} boldColor="#fff">{p.q}</RichText>
       <Visuals visuals={p.visuals} width={width} />
-      <View style={{ gap: 10, marginTop: 18 }}>
+      <View style={{ gap: 8, marginTop: 16 }}>
         {p.opts.map((o, i) => {
           let st: any = selected === i ? 'sel' : 'idle';
           if (locked) st = i === p.ans ? 'right' : i === selected ? 'wrong' : 'off';

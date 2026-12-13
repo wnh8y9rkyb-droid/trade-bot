@@ -32,12 +32,12 @@ export function RichText({ children, style, boldColor }: { children: string; sty
 
 /** Flat, premium button. */
 export function Btn({
-  label, onPress, color = C.accent, dark: _dark, textColor = '#fff', disabled, style, small, outline, icon,
+  label, onPress, color = C.accentDark, dark: _dark, textColor = '#fff', disabled, style, small, outline, icon,
 }: {
   label: string; onPress?: () => void; color?: string; dark?: string; textColor?: string; disabled?: boolean; style?: ViewStyle; small?: boolean; outline?: boolean; icon?: React.ReactNode;
 }) {
   const press = useRef(new Animated.Value(0)).current;
-  const bg = disabled ? '#1A1D24' : outline ? 'transparent' : color;
+  const bg = disabled ? '#1A1D24' : outline ? C.cardHi : color;
   return (
     <Pressable
       disabled={disabled}
@@ -111,7 +111,7 @@ export function FadeUp({ children, delay = 0, style }: { children: React.ReactNo
   );
 }
 
-export function CountUp({ to, style, prefix = '', duration = 900, delay = 0 }: { to: number; style?: TextStyle; prefix?: string; duration?: number; delay?: number }) {
+export function CountUp({ to, style, prefix = '', suffix = '', duration = 900, delay = 0 }: { to: number; style?: TextStyle; prefix?: string; suffix?: string; duration?: number; delay?: number }) {
   const [v, setV] = React.useState(0);
   useEffect(() => {
     let raf: any;
@@ -128,6 +128,7 @@ export function CountUp({ to, style, prefix = '', duration = 900, delay = 0 }: {
     <Text style={style}>
       {prefix}
       {v}
+      {suffix}
     </Text>
   );
 }
