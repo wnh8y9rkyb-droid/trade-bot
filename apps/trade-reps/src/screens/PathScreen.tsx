@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Pressable, ScrollView, Text, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import { C, F } from '../theme';
@@ -36,9 +36,11 @@ function Pulse({ color }: { color: string }) {
   );
 }
 
-export default function PathScreen({ onStart, onChest, onGuide, header }: { onStart: (l: Lesson, u: Unit) => void; onChest: (u: Unit) => void; onGuide: (u: Unit) => void; header?: React.ReactNode }) {
+export default function PathScreen({ onStart, onChest, onGuide, header, pro = true }: { onStart: (l: Lesson, u: Unit) => void; onChest: (u: Unit) => void; onGuide: (u: Unit) => void; header?: React.ReactNode; pro?: boolean }) {
   const { s } = useStore();
   const nextId = nextLessonId(s.done);
+  const activeUnit = UNITS.find((x) => x.lessons.some((l) => l.id === nextId))?.id;
+  const [open, setOpen] = useState<Record<string, boolean>>(() => (activeUnit ? { [activeUnit]: true } : {}));
   const scroll = useRef<any>(null);
   const unitY = useRef<Record<string, number>>({});
 
@@ -58,19 +60,31 @@ export default function PathScreen({ onStart, onChest, onGuide, header }: { onSt
         const unitDone = doneN === u.lessons.length;
         const active = u.lessons.some((l) => l.id === nextId);
         const claimable = unitDone && !s.chests[u.id];
+        const isOpen = !!open[u.id];
+        const locked = !pro && u.n > 1;
         return (
-          <View key={u.id} style={{ marginHorizontal: 16, marginBottom: 28 }} onLayout={(e) => (unitY.current[u.id] = e.nativeEvent.layout.y)}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, marginBottom: 12 }}>
-              <View style={{ flex: 1 }}>
-                <Text style={[T.label, { color: active || unitDone ? u.color : C.faint }]}>
-                  Unit {u.n} · {u.lessons.length} lessons
-                </Text>
-                <Text style={{ color: active || unitDone ? C.txt : C.dim, fontFamily: F.black, fontSize: 22, lineHeight: 29, letterSpacing: -0.4, marginTop: 2 }}>{u.title}</Text>
-                <Text style={T.dim}>{u.sub}</Text>
+          <View key={u.id} style={{ marginHorizontal: 16, marginBottom: isOpen ? 22 : 10 }} onLayout={(e) => (unitY.current[u.id] = e.nativeEvent.layout.y)}>
+            <Pressable onPress={() => { haptic('tap'); setOpen({ ...open, [u.id]: !isOpen }); }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 14, borderRadius: 18, backgroundColor: isOpen ? 'transparent' : C.card, borderWidth: 1, borderColor: isOpen ? 'transparent' : active ? u.color : C.line, marginBottom: isOpen ? 4 : 0, marginHorizontal: isOpen ? -14 : 0 }}>
+                <View style={{ flex: 1 }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                    <Text style={[T.label, { color: active || unitDone ? u.color : C.faint }]}>Unit {u.n} · {u.lessons.length} lessons</Text>
+                    {locked ? (
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: '#2A2210', borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2 }}>
+                        <Lock size={10} color={C.gold} />
+                        <Text style={{ color: C.gold, fontFamily: F.black, fontSize: 10 }}>PRO</Text>
+                      </View>
+                    ) : null}
+                  </View>
+                  <Text style={{ color: active || unitDone ? C.txt : C.dim, fontFamily: F.black, fontSize: isOpen ? 22 : 18, lineHeight: isOpen ? 29 : 24, letterSpacing: -0.4, marginTop: 2 }}>{u.title}</Text>
+                  <Text style={T.dim}>{u.sub}</Text>
+                </View>
+                <Ring value={doneN / u.lessons.length} color={u.color} label={`${doneN}/${u.lessons.length}`} />
+                <Text style={{ color: C.faint, fontSize: 18, transform: [{ rotate: isOpen ? '90deg' : '0deg' }] }}>›</Text>
               </View>
-              <Ring value={doneN / u.lessons.length} color={u.color} label={`${doneN}/${u.lessons.length}`} />
-            </View>
-
+            </Pressable>
+            {isOpen ? (
+            <View style={{ marginTop: 8 }}>
             <Pressable onPress={() => { haptic('tap'); onGuide(u); }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, paddingHorizontal: 12, borderRadius: 12, backgroundColor: C.bg2, borderWidth: 1, borderColor: C.line, marginBottom: 8 }}>
                 <Book size={18} color={u.color} />
@@ -133,6 +147,8 @@ export default function PathScreen({ onStart, onChest, onGuide, header }: { onSt
                 {claimable && <Btn label="Claim" small color={C.gold} textColor="#1A1406" onPress={() => onChest(u)} style={{ width: 96 }} />}
               </View>
             </View>
+            </View>
+            ) : null}
           </View>
         );
       })}

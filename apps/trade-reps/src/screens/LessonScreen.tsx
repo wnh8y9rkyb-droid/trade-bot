@@ -11,7 +11,7 @@ import { useStore } from '../store';
 import { Tip } from '../content/course';
 import { TipCard } from '../components/TipCard';
 
-export type LessonResult = { correct: number; total: number; ratingDelta: number; bestCombo: number };
+export type LessonResult = { correct: number; total: number; ratingDelta: number; bestCombo: number; marks?: number[] };
 
 const PRAISE = ['Nice!', 'Great job!', 'Correct!', 'Sharp!', 'You got it!', 'Clean!'];
 
@@ -25,7 +25,7 @@ export default function LessonScreen({ title, puzzles, onExit, onDone, accent = 
   const [locked, setLocked] = useState(false);
   const [fb, setFb] = useState<{ ok: boolean; partial?: boolean; head: string; body: string; delta: number | null } | null>(null);
   const [replayDone, setReplayDone] = useState(false);
-  const stats = useRef({ correct: 0, delta: 0, combo: 0, best: 0 });
+  const stats = useRef({ correct: 0, delta: 0, combo: 0, best: 0, marks: [] as number[] });
   const [combo, setCombo] = useState(0);
   const sheet = useRef(new Animated.Value(0)).current;
   const comboAnim = useRef(new Animated.Value(0)).current;
@@ -48,6 +48,7 @@ export default function LessonScreen({ title, puzzles, onExit, onDone, accent = 
 
   const grade = (score: number, why: string, rating: number, type: string, ratingCounts = true) => {
     const ok = score >= 1;
+    stats.current.marks.push(score);
     const delta = ratingCounts ? answer(type, rating, score) : null;
     if (delta !== null) stats.current.delta += delta;
     if (ok) {
@@ -98,7 +99,7 @@ export default function LessonScreen({ title, puzzles, onExit, onDone, accent = 
   const next = () => {
     haptic('tap');
     if (i + 1 >= puzzles.length) {
-      onDone({ correct: stats.current.correct, total: puzzles.length, ratingDelta: stats.current.delta, bestCombo: stats.current.best });
+      onDone({ correct: stats.current.correct, total: puzzles.length, ratingDelta: stats.current.delta, bestCombo: stats.current.best, marks: stats.current.marks });
       return;
     }
     setFb(null);

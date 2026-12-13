@@ -5,14 +5,14 @@ import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-cont
 import { useFonts, Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold } from '@expo-google-fonts/inter';
 import { LogoMark } from './src/components/LogoMark';
 import { C, F } from './src/theme';
-import { StoreProvider, useStore, today, hasPro } from './src/store';
+import { StoreProvider, useStore, today, hasPro, trialLeft } from './src/store';
 import { Lesson, Unit, GymItem, GYM_GEN, Tip, UNITS, ALL_LESSONS } from './src/content/course';
 import { TipCard } from './src/components/TipCard';
 import { ScrollView } from 'react-native';
 import { Puzzle, setSeed, hash, genSizing, genEV, genOverfit, genBug, genReplay, genChart } from './src/content/puzzles';
 import Onboarding from './src/screens/Onboarding';
 import SignIn from './src/screens/SignIn';
-import Paywall from './src/screens/Paywall';
+import Paywall, { PaywallReason } from './src/screens/Paywall';
 import SimScreen, { ChartLab } from './src/screens/SimScreen';
 import PathScreen from './src/screens/PathScreen';
 import LessonScreen, { LessonResult } from './src/screens/LessonScreen';
@@ -27,10 +27,10 @@ type Session = { id: number; kind: 'lesson' | 'daily' | 'gym'; title: string; pu
 type Route =
   | { name: 'tabs' }
   | { name: 'session'; s: Session }
-  | { name: 'result'; s: Session; r: LessonResult; xp: number; streakUp: boolean }
+  | { name: 'result'; s: Session; r: LessonResult; xp: number; streakUp: boolean; upsell?: boolean }
   | { name: 'chest'; unit: Unit; gems: number }
   | { name: 'guide'; unit: Unit }
-  | { name: 'paywall' }
+  | { name: 'paywall'; reason?: PaywallReason }
   | { name: 'lab' };
 
 function Main() {
@@ -51,7 +51,7 @@ function Main() {
   if (expired && !expiredSeen) return <Paywall expired name={name} onTrial={startTrial} onBuy={setPro} onClose={() => setExpiredSeen(true)} />;
   if (route.name === 'lab') return <View style={{ flex: 1, backgroundColor: C.bg, paddingTop: ins.top }}><ChartLab onExit={() => setRoute({ name: 'tabs' })} /></View>;
   if (route.name === 'paywall')
-    return <Paywall expired={expired} name={name} onTrial={() => { startTrial(); setRoute({ name: 'tabs' }); }} onBuy={() => { setPro(); setRoute({ name: 'tabs' }); }} onClose={() => setRoute({ name: 'tabs' })} />;
+    return <Paywall expired={expired} reason={route.reason} name={name} onTrial={() => { startTrial(); setRoute({ name: 'tabs' }); }} onBuy={() => { setPro(); setRoute({ name: 'tabs' }); }} onClose={() => setRoute({ name: 'tabs' })} />;
 
   if (route.name === 'session') {
     const ses = route.s;
@@ -71,7 +71,10 @@ function Main() {
           let streakUp = false;
           if (ses.kind === 'daily') streakUp = finishDaily(r.correct, r.total, xp).streakUp;
           else streakUp = finishLesson(ses.kind === 'lesson' ? ses.lessonId! : 'gym', acc, xp).streakUp;
-          setRoute({ name: 'result', s: ses, r, xp, streakUp });
+          // Soft upsell once Unit 1 is fully done on the free plan
+          const u1 = UNITS[0].lessons.map((l) => l.id);
+          const upsell = !pro && ses.kind === 'lesson' && u1.includes(ses.lessonId!) && u1.every((id) => id === ses.lessonId || s.done[id] !== undefined);
+          setRoute({ name: 'result', s: ses, r, xp, streakUp, upsell });
         }}
       />
     );
@@ -85,6 +88,10 @@ function Main() {
         ratingDelta={route.r.ratingDelta}
         streakUp={route.streakUp}
         title={route.s.title}
+        marks={route.r.marks}
+        daily={route.s.kind === 'daily'}
+        upsell={route.upsell}
+        onUpsell={() => setRoute({ name: 'paywall', reason: 'unit1' })}
         onContinue={() => setRoute({ name: 'tabs' })}
       />
     );
@@ -93,7 +100,7 @@ function Main() {
 
   const startLesson = (l: Lesson, u: Unit) => {
     // Free plan: Unit 1 and the Daily 5. Everything else is Pro.
-    if (u.n > 1 && !pro) return setRoute({ name: 'paywall' });
+    if (u.n > 1 && !pro) return setRoute({ name: 'paywall', reason: 'unit' });
     setSeed(null);
     const repeat = s.done[l.id] !== undefined;
     setRoute({ name: 'session', s: { id: Date.now(), kind: 'lesson', title: l.title, puzzles: l.make.map((f) => f()), accent: u.color, lessonId: l.id, repeat, tip: l.tip } });
@@ -108,7 +115,7 @@ function Main() {
     setRoute({ name: 'session', s: { id: Date.now(), kind: 'daily', title: 'Daily 5', puzzles: ps, accent: C.accent } });
   };
   const startGym = (g: GymItem) => {
-    if (!pro) return setRoute({ name: 'paywall' });
+    if (!pro) return setRoute({ name: 'paywall', reason: 'drills' });
     setSeed(null);
     const n = g.k === 'replay' ? 2 : 5;
     setRoute({ name: 'session', s: { id: Date.now(), kind: 'gym', title: g.name, puzzles: Array.from({ length: n }).map(() => GYM_GEN[g.k]()), accent: C.accent } });
@@ -118,9 +125,9 @@ function Main() {
     <View style={{ flex: 1, backgroundColor: C.bg, paddingTop: ins.top }}>
       <TopBar />
       <View style={{ flex: 1 }}>
-        {tab === 'learn' && <PathScreen header={<LearnHeader />} onGuide={(u) => setRoute({ name: 'guide', unit: u })} onStart={startLesson} onChest={(u) => setRoute({ name: 'chest', unit: u, gems: openChest(u.id) })} />}
+        {tab === 'learn' && <PathScreen pro={pro} header={<LearnHeader onPro={() => setRoute({ name: 'paywall' })} />} onGuide={(u) => setRoute({ name: 'guide', unit: u })} onStart={startLesson} onChest={(u) => setRoute({ name: 'chest', unit: u, gems: openChest(u.id) })} />}
         {tab === 'daily' && <DailyTab onStart={startDaily} />}
-        {tab === 'trade' && <SimScreen pro={pro} onPaywall={() => setRoute({ name: 'paywall' })} onLab={() => setRoute({ name: 'lab' })} />}
+        {tab === 'trade' && <SimScreen pro={pro} onPaywall={(r) => setRoute({ name: 'paywall', reason: r || 'trade' })} onLab={() => setRoute({ name: 'lab' })} />}
         {tab === 'gym' && <GymTab onStart={startGym} />}
         {tab === 'league' && <LeagueTab />}
         {tab === 'me' && (
@@ -138,11 +145,33 @@ function Main() {
   );
 }
 
-function LearnHeader() {
+function TrialBanner({ onPro }: { onPro: () => void }) {
+  const { s } = useStore();
+  const left = trialLeft(s);
+  if (s.pro || !s.trialStart || left <= 0) return null;
+  const h = Math.floor(left / 3600000);
+  const txt = h >= 24 ? `${Math.floor(h / 24)}d ${h % 24}h` : h >= 1 ? `${h}h ${Math.floor((left % 3600000) / 60000)}m` : `${Math.max(1, Math.floor(left / 60000))}m`;
+  const ends = new Date(s.trialStart + 2 * 24 * 3600000);
+  return (
+    <Pressable onPress={onPro}>
+      <View style={{ marginHorizontal: 16, marginBottom: 12, flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: C.accentSoft, borderRadius: 14, borderWidth: 1, borderColor: C.accent, paddingVertical: 10, paddingHorizontal: 14 }}>
+        <View style={{ flex: 1 }}>
+          <Text style={{ color: C.txt, fontFamily: F.bold, fontSize: 14 }}>Pro trial · {txt} left</Text>
+          <Text style={[T.dim, { fontSize: 12.5 }]}>Ends {ends.toLocaleDateString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit' })}. Cancel any time before.</Text>
+        </View>
+        <Text style={{ color: C.accent, fontFamily: F.bold, fontSize: 13 }}>Plans</Text>
+      </View>
+    </Pressable>
+  );
+}
+
+function LearnHeader({ onPro }: { onPro: () => void }) {
   const { s } = useStore();
   const done = ALL_LESSONS.filter((l) => s.done[l.id] !== undefined).length;
   const xpToday = s.xpByDay[today()] || 0;
   return (
+    <View>
+    <TrialBanner onPro={onPro} />
     <View style={{ marginHorizontal: 16, marginBottom: 26, backgroundColor: C.card, borderRadius: 18, borderWidth: 1, borderColor: C.line, padding: 16 }}>
       <Text style={T.label}>Your progress</Text>
       <View style={{ flexDirection: 'row', marginTop: 10 }}>
@@ -160,6 +189,7 @@ function LearnHeader() {
       <View style={{ marginTop: 14 }}>
         <Bar value={Math.min(1, xpToday / 50)} color={C.gold} />
       </View>
+    </View>
     </View>
   );
 }

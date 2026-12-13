@@ -6,15 +6,39 @@ import { C, F } from '../theme';
 import { Btn, FadeUp, T } from '../components/ui';
 import { Check, Lock } from '../components/icons';
 import { LogoMark } from '../components/LogoMark';
+import { useStore } from '../store';
 
 export const PRICES = { yearly: 49.99, monthly: 6.99 };
 
 const PERKS = [
   'Your full personal plan, every unit unlocked',
-  'Unlimited strategy drills and plan replays',
-  'Backtest judging and spot-the-bug training',
-  'Streak freezes and league rewards',
+  'Unlimited paper trades on live BTC, ETH and SOL charts',
+  'Trade journal with win rate, R and fee stats',
+  'Unlimited drills: sizing, fees, backtest judging',
 ];
+const GOAL: Record<string, string> = {
+  income: 'build a side income the right way',
+  stop: 'stop losing money on bad trades',
+  understand: 'finally understand the charts',
+  prove: 'prove a strategy before risking money',
+  fulltime: 'work toward trading full-time',
+};
+const FIX: Record<string, string> = {
+  emotion: 'Unit 2 drills stop-loss discipline so FOMO trades get smaller',
+  risk: 'Position sizing reps keep any one trade from hurting you',
+  plan: 'Every sim trade makes you set a stop and target first',
+  fees: 'Fee and EV drills show which trades are worth taking',
+  start: 'Step-by-step units take you from candles to full trades',
+};
+export type PaywallReason = 'unit' | 'drills' | 'trade' | 'live' | 'journal' | 'unit1';
+const REASON: Record<PaywallReason, string> = {
+  unit: 'The next units of your plan are part of Pro.',
+  unit1: 'You finished Unit 1. The rest of your plan is part of Pro.',
+  drills: 'Unlimited drills are part of Pro.',
+  trade: "You've used today's free sim trade.",
+  live: 'Live chart trading is part of Pro.',
+  journal: 'Full journal stats are part of Pro.',
+};
 
 function Plan({ on, title, price, sub, tag, onPress }: { on: boolean; title: string; price: string; sub: string; tag?: string; onPress: () => void }) {
   return (
@@ -40,11 +64,16 @@ function Plan({ on, title, price, sub, tag, onPress }: { on: boolean; title: str
  * Paywall. In this test build no real payment happens: real billing needs the App Store build
  * (StoreKit / RevenueCat). "Not now" stays visible at the bottom, as App Store rules require.
  */
-export default function Paywall({ expired, onTrial, onBuy, onClose, name }: { expired?: boolean; onTrial: () => void; onBuy: () => void; onClose: () => void; name?: string }) {
+export default function Paywall({ expired, onTrial, onBuy, onClose, name, reason }: { expired?: boolean; onTrial: () => void; onBuy: () => void; onClose: () => void; name?: string; reason?: PaywallReason }) {
   const ins = useSafeAreaInsets();
+  const { s: st } = useStore();
+  const pf = st.profile;
+  const goal = pf?.goal ? GOAL[pf.goal] : null;
+  const fix = pf?.struggles?.[0] ? FIX[pf.struggles[0]] : null;
+  const trialUsed = !!st.trialStart;
   const [plan, setPlan] = useState<'yearly' | 'monthly'>('yearly');
   const yearly = plan === 'yearly';
-  const trial = yearly && !expired;
+  const trial = yearly && !expired && !trialUsed;
   const go = () => {
     if (trial) onTrial();
     else
@@ -60,10 +89,17 @@ export default function Paywall({ expired, onTrial, onBuy, onClose, name }: { ex
               <Text style={{ color: C.txt, fontFamily: F.black, fontSize: 16 }}>Trade Reps Pro</Text>
             </View>
             <Text style={[T.h1, { marginTop: 14 }]}>{expired ? 'Your free trial ended' : name ? `${name}, your plan is ready to start` : 'Your plan is ready to start'}</Text>
-            <Text style={[T.dim, { fontSize: 15, marginTop: 6 }]}>{expired ? 'Keep your streak, rank and full plan with Pro.' : 'Try everything free for 2 days.'}</Text>
+            <Text style={[T.dim, { fontSize: 15, marginTop: 6 }]}>{reason ? REASON[reason] + ' ' : ''}{expired ? 'Keep your streak, rank and full plan with Pro.' : trialUsed ? 'Unlock everything with Pro.' : 'Try everything free for 2 days.'}</Text>
           </LinearGradient>
         </FadeUp>
 
+        {goal || fix ? (
+          <FadeUp delay={60} style={{ marginTop: 16, backgroundColor: C.card, borderRadius: 16, borderWidth: 1, borderColor: C.line, padding: 14 }}>
+            <Text style={T.label}>Built from your answers</Text>
+            {goal ? <Text style={{ color: C.txt, fontFamily: F.bold, fontSize: 15, marginTop: 6 }}>You want to {goal}.</Text> : null}
+            {fix ? <Text style={[T.dim, { marginTop: 4 }]}>{fix}.</Text> : null}
+          </FadeUp>
+        ) : null}
         <FadeUp delay={100} style={{ gap: 12, marginTop: 20 }}>
           {PERKS.map((p) => (
             <View key={p} style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
@@ -75,7 +111,7 @@ export default function Paywall({ expired, onTrial, onBuy, onClose, name }: { ex
           ))}
         </FadeUp>
 
-        {!expired ? (
+        {!expired && !trialUsed ? (
           <FadeUp delay={180} style={{ marginTop: 24, paddingLeft: 4 }}>
             {[
               ['Today', 'Full Pro access starts. Nothing charged.', C.accent],
@@ -111,7 +147,7 @@ export default function Paywall({ expired, onTrial, onBuy, onClose, name }: { ex
       </ScrollView>
       <View style={{ borderTopWidth: 1, borderTopColor: C.line, backgroundColor: C.bg2, paddingTop: 18, paddingHorizontal: 22, paddingBottom: ins.bottom + 12 }}>
         <View style={{ flexDirection: 'row', gap: 10 }}>
-          <Plan on={yearly} onPress={() => setPlan('yearly')} title="Yearly" tag="SAVE 40%" price="$4.17/mo" sub={`$${PRICES.yearly}/year${expired ? '' : ' · 2 days free'}`} />
+          <Plan on={yearly} onPress={() => setPlan('yearly')} title="Yearly" tag="SAVE 40%" price="$4.17/mo" sub={`$${PRICES.yearly}/year${expired || trialUsed ? '' : ' · 2 days free'}`} />
           <Plan on={!yearly} onPress={() => setPlan('monthly')} title="Monthly" price={`$${PRICES.monthly}/mo`} sub="Billed monthly" />
         </View>
         <Btn style={{ marginTop: 12 }} label={trial ? 'Start my 2-day free trial' : yearly ? `Subscribe · $${PRICES.yearly}/year` : `Subscribe · $${PRICES.monthly}/month`} onPress={go} />
