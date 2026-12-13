@@ -1,0 +1,76 @@
+name: Publish Trade Reps to Expo
+
+on:
+  push:
+    paths:
+      - 'apps/trade-reps/**'
+      - '.github/workflows/trade-reps-publish.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: trade-reps-publish-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/trade-reps
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/trade-reps/package-lock.json
+
+      - name: Check the Expo token is set
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          if [ -z "$EXPO_TOKEN" ]; then echo "::error::Add a repository secret named EXPO_TOKEN"; exit 1; fi
+
+      - uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+
+      - run: npm ci
+
+      - name: Type check
+        run: npx tsc --noEmit
+
+      - name: Link to the Expo project
+        run: |
+          eas init --non-interactive --force
+          node -e "
+            const fs=require('fs');const j=JSON.parse(fs.readFileSync('app.json'));
+            const id=j.expo.extra.eas.projectId;
+            j.expo.updates={url:'https://u.expo.dev/'+id};
+            fs.writeFileSync('app.json',JSON.stringify(j,null,2));
+            fs.writeFileSync('/tmp/project_id',id);
+            console.log('projectId',id);"
+
+      - name: Publish update
+        run: |
+          MSG="$(git log -1 --pretty=%s | head -c 200)"
+          eas update --branch main --message "$MSG" --non-interactive --json > /tmp/update.json
+          cat /tmp/update.json
+
+      - name: Share the Expo Go link
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          PID=$(cat /tmp/project_id)
+          GROUP=$(node -e "const u=JSON.parse(require('fs').readFileSync('/tmp/update.json'));console.log((Array.isArray(u)?u[0]:u).group)")
+          LINK=$(curl -fsSL "https://qr.expo.dev/eas-update?projectId=$PID&groupId=$GROUP&format=url" || echo "exp://u.expo.dev/$PID/group/$GROUP")
+          QR="https://qr.expo.dev/eas-update?projectId=$PID&groupId=$GROUP"
+          PAGE="https://expo.dev/accounts/monkey-blast300s-team/projects/monkey-blast300/updates/$GROUP"
+          BODY=$(printf 'Trade Reps update published.\n\nOpen in Expo Go: %s\nQR code: %s\nExpo page: %s\n' "$LINK" "$QR" "$PAGE")
+          echo "$BODY" >> "$GITHUB_STEP_SUMMARY"
+          gh api repos/${{ github.repository }}/commits/${{ github.sha }}/comments -f body="$BODY"
