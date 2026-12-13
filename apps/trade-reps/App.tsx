@@ -2,8 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Alert, Animated, Platform, Pressable, Text, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useFonts, Inter_400Regular, Inter_500Medium, Inter_600SemiBold } from '@expo-google-fonts/inter';
-import { SpaceGrotesk_600SemiBold, SpaceGrotesk_700Bold } from '@expo-google-fonts/space-grotesk';
+import { useFonts, Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold } from '@expo-google-fonts/inter';
 import { LogoMark } from './src/components/LogoMark';
 import { C, F } from './src/theme';
 import { StoreProvider, useStore, today } from './src/store';
@@ -254,7 +253,7 @@ function ChestScreen({ unit, gems, onDone }: { unit: Unit; gems: number; onDone:
 }
 
 export default function App() {
-  const [loaded] = useFonts({ Inter_400Regular, Inter_500Medium, Inter_600SemiBold, SpaceGrotesk_600SemiBold, SpaceGrotesk_700Bold });
+  const [loaded] = useFonts({ Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold });
   return (
     <SafeAreaProvider>
       <StoreProvider>

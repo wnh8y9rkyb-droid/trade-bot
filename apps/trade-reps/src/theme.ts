@@ -33,8 +33,8 @@ export const F = {
   reg: 'Inter_400Regular',
   med: 'Inter_500Medium',
   bold: 'Inter_600SemiBold',
-  black: 'SpaceGrotesk_700Bold',
-  head: 'SpaceGrotesk_600SemiBold',
+  black: 'Inter_700Bold',
+  head: 'Inter_600SemiBold',
 };
 
 export const RANKS: { name: string; min: number; color: string }[] = [
