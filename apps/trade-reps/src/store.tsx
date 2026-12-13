@@ -6,7 +6,11 @@ export type Level = 'beginner' | 'intermediate' | 'advanced';
 export type State = {
   level: Level | null;
   xp: number;
-  rating: number;
+  rating: number; // rank points: only go up, earned by right answers
+  v?: number;
+  league: number; // tier index
+  leagueWeek: string | null;
+  leagueResult: { week: string; place: number; moved: number } | null;
   solved: number;
   streak: number;
   bestStreak: number;
@@ -22,7 +26,8 @@ export type State = {
 };
 
 const DEFAULT: State = {
-  level: null, xp: 0, rating: 800, solved: 0, streak: 0, bestStreak: 0, lastDay: null, xpByDay: {}, done: {}, chests: {}, gems: 0, freezes: 0, freezeUsed: null, daily: {}, byType: {},
+  v: 2, league: 0, leagueWeek: null, leagueResult: null,
+  level: null, xp: 0, rating: 0, solved: 0, streak: 0, bestStreak: 0, lastDay: null, xpByDay: {}, done: {}, chests: {}, gems: 0, freezes: 0, freezeUsed: null, daily: {}, byType: {},
 };
 const KEY = 'tradereps_v1';
 
@@ -59,6 +64,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       .then((v) => {
         if (v) {
           const loaded = { ...DEFAULT, ...JSON.parse(v) } as State;
+          if (loaded.v !== 2) {
+            loaded.v = 2;
+            loaded.rating = 0; // switched from Elo to rank points
+          }
+          settleLeague(loaded);
           // streak breaks if a day was missed
           if (loaded.lastDay && loaded.lastDay !== today() && loaded.lastDay !== yesterday()) {
             const d2 = new Date();
@@ -96,16 +106,17 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   const answer = useCallback((type: string, pr: number, score: number) => {
     const cur = ref.current;
-    const exp = 1 / (1 + Math.pow(10, (pr - cur.rating) / 400));
-    const d = 24 * (score - exp);
+    // Rank points: right answers earn points scaled by difficulty; wrong answers earn nothing.
+    const d = score >= 1 ? Math.round(10 * (pr / 1000)) : 0;
     const bt = { ...cur.byType };
     const t = bt[type] || { n: 0, right: 0 };
     bt[type] = { n: t.n + 1, right: t.right + (score >= 1 ? 1 : 0) };
-    commit({ ...cur, rating: Math.max(100, cur.rating + d), solved: cur.solved + 1, byType: bt });
+    commit({ ...cur, rating: cur.rating + d, solved: cur.solved + 1, byType: bt });
     return d;
   }, [commit]);
 
-  const bump = (cur: State, xp: number) => {
+  const bump = (cur0: State, xp: number) => {
+    let cur = cur0;
     const t = today();
     let streak = cur.streak;
     let streakUp = false;
@@ -113,6 +124,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       streak = cur.lastDay === yesterday() ? cur.streak + 1 : 1;
       streakUp = true;
     }
+    if (!cur.leagueWeek) cur = { ...cur, leagueWeek: weekKey() };
     return {
       next: { ...cur, xp: cur.xp + xp, streak, bestStreak: Math.max(cur.bestStreak, streak), lastDay: t, xpByDay: { ...cur.xpByDay, [t]: (cur.xpByDay[t] || 0) + xp } },
       streakUp,
@@ -154,6 +166,19 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const reset = useCallback(() => commit(DEFAULT), [commit]);
 
   return <StoreCtx.Provider value={{ s, ready, setLevel, answer, finishLesson, finishDaily, openChest, buyFreeze, reset }}>{children}</StoreCtx.Provider>;
+}
+
+import { weekKey, standings } from './league';
+function settleLeague(st: State) {
+  const wk = weekKey();
+  if (st.leagueWeek && st.leagueWeek !== wk) {
+    const board = standings(st, st.leagueWeek, 1);
+    const place = board.findIndex((r) => r.me) + 1;
+    const moved = place <= 5 ? 1 : place > 25 && st.league > 0 ? -1 : 0;
+    st.league = Math.max(0, Math.min(4, st.league + moved));
+    st.leagueResult = { week: st.leagueWeek, place, moved };
+  }
+  st.leagueWeek = wk;
 }
 
 export const useStore = () => useContext(StoreCtx);

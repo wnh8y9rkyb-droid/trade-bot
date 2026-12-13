@@ -8,6 +8,7 @@ import { CandleChart } from '../components/charts';
 import { GYM, GymItem } from '../content/course';
 import { SEGS } from '../content/puzzles';
 import { today, useStore } from '../store';
+import { TIERS, standings, weekEnds, weekKey } from '../league';
 import { LiveMarketCard, RiskCalculator } from '../components/LiveMarket';
 import { Chest } from '../components/icons';
 
@@ -146,11 +147,11 @@ export function ProfileTab({ onChangeLevel, onReset }: { onChangeLevel: () => vo
         <Card style={{ alignItems: 'center', paddingVertical: 22 }}>
           <RankBadge color={cur.color} level={rk} size={96} />
           <Text style={[T.h1, { marginTop: 10 }]}>{cur.name}</Text>
-          <Text style={T.dim}>Rating {Math.round(s.rating)}</Text>
+          <Text style={T.dim}>{Math.round(s.rating)} rank points</Text>
           <View style={{ alignSelf: 'stretch', marginTop: 16 }}>
             <Bar value={prog} color={cur.color} height={14} />
             <Text style={[T.dim, { marginTop: 6, textAlign: 'center' }]}>
-              {nxt ? `${Math.max(0, Math.ceil(nxt.min - s.rating))} rating to ${nxt.name}` : 'Top rank reached'}
+              {nxt ? `${Math.max(0, Math.ceil(nxt.min - s.rating))} RP to ${nxt.name}` : 'Top rank reached'}
             </Text>
           </View>
         </Card>
@@ -192,10 +193,10 @@ export function ProfileTab({ onChangeLevel, onReset }: { onChangeLevel: () => vo
             <View key={r.name} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8, opacity: i <= rk ? 1 : 0.45 }}>
               <RankBadge color={r.color} level={i} size={34} />
               <Text style={{ color: i === rk ? r.color : C.txt, fontFamily: F.bold, fontSize: 15.5, flex: 1 }}>{r.name}</Text>
-              <Text style={T.dim}>{r.min}+</Text>
+              <Text style={T.dim}>{r.min} RP</Text>
             </View>
           ))}
-          <Text style={[T.dim, { fontSize: 12, marginTop: 6 }]}>Your rank measures decision skill in practice puzzles. It does not mean you will make money trading.</Text>
+          <Text style={[T.dim, { fontSize: 12, marginTop: 6 }]}>Rank points only come from right answers, scaled by difficulty. Wrong answers earn 0. Your rank measures decision skill in practice, not trading profits.</Text>
         </Card>
       </FadeUp>
       {types.length > 0 && (
@@ -239,4 +240,76 @@ function Stat({ icon, v, l }: { icon: React.ReactNode; v: number; l: string }) {
       <Text style={[T.dim, { fontSize: 12 }]}>{l}</Text>
     </View>
   );
+}
+
+export function LeagueTab() {
+  const { s } = useStore();
+  const tier = TIERS[s.league];
+  const rows = standings(s);
+  const me = rows.findIndex((r) => r.me);
+  const lastWk = (() => { const d = new Date(); d.setDate(d.getDate() - 7); return weekKey(d); })();
+  const res = s.leagueResult && s.leagueResult.week === lastWk ? s.leagueResult : null;
+  return (
+    <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 120, gap: 14 }}>
+      <FadeUp>
+        <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 10, marginBottom: 6 }}>
+          {TIERS.map((t, i) => (
+            <View key={t.name} style={{ opacity: i === s.league ? 1 : i < s.league ? 0.55 : 0.25, transform: [{ scale: i === s.league ? 1.15 : 1 }] }}>
+              <RankBadge color={t.color} level={i} size={i === s.league ? 50 : 38} />
+            </View>
+          ))}
+        </View>
+        <Text style={[T.h1, { textAlign: 'center' }]}>{tier.name} League</Text>
+        <Text style={[T.dim, { textAlign: 'center' }]}>Top 5 move up{s.league > 0 ? ', bottom 5 move down' : ''} · ends in {weekEnds()}</Text>
+      </FadeUp>
+      {res && (
+        <Card style={{ borderColor: res.moved > 0 ? C.green : res.moved < 0 ? C.red : C.line }}>
+          <Text style={{ color: C.txt, fontFamily: F.bold, fontSize: 15 }}>
+            Last week you finished #{res.place}. {res.moved > 0 ? `Promoted to ${tier.name}!` : res.moved < 0 ? `Moved down to ${tier.name}.` : `You stay in ${tier.name}.`}
+          </Text>
+        </Card>
+      )}
+      <Card style={{ padding: 0, overflow: 'hidden' }}>
+        {rows.map((r, i) => {
+          const zoneUp = i === 4;
+          const zoneDown = s.league > 0 && i === 24;
+          return (
+            <View key={r.name}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingVertical: 11, backgroundColor: r.me ? C.accentSoft : 'transparent' }}>
+                <Text style={{ width: 24, color: i < 5 ? C.green : s.league > 0 && i >= 25 ? C.red : C.faint, fontFamily: F.bold, fontSize: 14, textAlign: 'center' }}>{i + 1}</Text>
+                <View style={{ width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: r.me ? C.accent : avatarColor(r.name) }}>
+                  <Text style={{ color: '#0A0B0E', fontFamily: F.bold, fontSize: 13 }}>{r.name[0].toUpperCase()}</Text>
+                </View>
+                <Text style={{ flex: 1, color: r.me ? C.txt : C.dim, fontFamily: r.me ? F.bold : F.med, fontSize: 15 }}>{r.name}</Text>
+                <Text style={{ color: r.me ? C.txt : C.dim, fontFamily: F.bold, fontSize: 14 }}>{r.xp} XP</Text>
+              </View>
+              {zoneUp && <Zone label="Promotion zone" color={C.green} />}
+              {zoneDown && <Zone label="Demotion zone" color={C.red} />}
+              {!zoneUp && !zoneDown && i < rows.length - 1 && <View style={{ height: 1, backgroundColor: C.line, marginLeft: 50 }} />}
+            </View>
+          );
+        })}
+      </Card>
+      <Text style={[T.dim, { fontSize: 12.5, textAlign: 'center' }]}>
+        You are #{me + 1} this week. League XP only comes from right answers. Rivals are simulated practice opponents until online leagues launch; your score is real.
+      </Text>
+    </ScrollView>
+  );
+}
+
+function Zone({ label, color }: { label: string; color: string }) {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, paddingVertical: 6 }}>
+      <View style={{ flex: 1, height: 1, backgroundColor: color, opacity: 0.4 }} />
+      <Text style={{ color, fontFamily: F.bold, fontSize: 11, letterSpacing: 0.8, textTransform: 'uppercase' }}>{label}</Text>
+      <View style={{ flex: 1, height: 1, backgroundColor: color, opacity: 0.4 }} />
+    </View>
+  );
+}
+
+const AV = ['#4CC9F0', '#B48CFF', '#F2C14E', '#2FD98A', '#FF9F43', '#3DD6D0', '#FF8FA3'];
+function avatarColor(n: string) {
+  let h = 0;
+  for (const c of n) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  return AV[h % AV.length];
 }

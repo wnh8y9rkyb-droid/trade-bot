@@ -111,8 +111,8 @@ export default function ResultScreen({ xp, correct, total, ratingDelta, streakUp
       <FadeUp delay={400} style={{ marginTop: 28 }}>
         <View style={{ backgroundColor: C.card, borderRadius: 18, borderWidth: 1, borderColor: C.line }}>
           <Row label="XP earned" right={<View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><Bolt size={16} /><CountUp to={xp} prefix="+" style={rowNum} delay={500} /></View>} />
-          <Row label="Rating change" right={<Text style={[rowNum, { color: ratingDelta >= 0 ? C.green : C.red }]}>{ratingDelta >= 0 ? '+' : ''}{ratingDelta.toFixed(0)}</Text>} />
-          <Row label="Current rating" right={<Text style={rowNum}>{Math.round(s.rating)}</Text>} last />
+          <Row label="Rank points earned" right={<Text style={[rowNum, { color: ratingDelta > 0 ? C.green : C.faint }]}>+{Math.round(ratingDelta)} RP</Text>} />
+          <Row label="Total rank points" right={<Text style={rowNum}>{Math.round(s.rating)} RP</Text>} last />
         </View>
       </FadeUp>
       {rankUp && (

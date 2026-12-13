@@ -14,12 +14,12 @@ import WelcomeScreen from './src/screens/WelcomeScreen';
 import PathScreen from './src/screens/PathScreen';
 import LessonScreen, { LessonResult } from './src/screens/LessonScreen';
 import ResultScreen from './src/screens/ResultScreen';
-import { DailyTab, GymTab, ProfileTab } from './src/screens/Tabs';
-import { Book, Calendar, Dumbbell, Flame, Gem, Bolt, Shield, Chest } from './src/components/icons';
+import { DailyTab, GymTab, ProfileTab, LeagueTab } from './src/screens/Tabs';
+import { Book, Calendar, Dumbbell, Flame, Gem, Bolt, Shield, Chest, Trophy } from './src/components/icons';
 import { Bar, Btn, Pop, T, haptic } from './src/components/ui';
 import Confetti from './src/components/Confetti';
 
-type Tab = 'learn' | 'daily' | 'gym' | 'me';
+type Tab = 'learn' | 'daily' | 'gym' | 'league' | 'me';
 type Session = { id: number; kind: 'lesson' | 'daily' | 'gym'; title: string; puzzles: Puzzle[]; accent: string; lessonId?: string; repeat?: boolean; tip?: Tip };
 type Route =
   | { name: 'tabs' }
@@ -99,12 +99,13 @@ function Main() {
         {tab === 'learn' && <PathScreen header={<LearnHeader />} onGuide={(u) => setRoute({ name: 'guide', unit: u })} onStart={startLesson} onChest={(u) => setRoute({ name: 'chest', unit: u, gems: openChest(u.id) })} />}
         {tab === 'daily' && <DailyTab onStart={startDaily} />}
         {tab === 'gym' && <GymTab onStart={startGym} />}
+        {tab === 'league' && <LeagueTab />}
         {tab === 'me' && (
           <ProfileTab
             onChangeLevel={() => setLevel(null)}
             onReset={() => {
               if (Platform.OS === 'web') reset();
-              else Alert.alert('Reset progress?', 'This clears your XP, streak, rating and lessons on this phone.', [{ text: 'Cancel', style: 'cancel' }, { text: 'Reset', style: 'destructive', onPress: reset }]);
+              else Alert.alert('Reset progress?', 'This clears your XP, streak, rank points and lessons on this phone.', [{ text: 'Cancel', style: 'cancel' }, { text: 'Reset', style: 'destructive', onPress: reset }]);
             }}
           />
         )}
@@ -197,6 +198,7 @@ function TabBar({ tab, setTab, bottom }: { tab: Tab; setTab: (t: Tab) => void; b
     { k: 'learn', l: 'Learn', icon: (c) => <Book size={23} color={c} /> },
     { k: 'daily', l: 'Daily', icon: (c) => <Calendar size={23} color={c} /> },
     { k: 'gym', l: 'Practice', icon: (c) => <Dumbbell size={23} color={c} /> },
+    { k: 'league', l: 'League', icon: (c) => <Trophy size={23} color={c} /> },
     { k: 'me', l: 'Profile', icon: (c) => <Shield size={23} color={c} /> },
   ];
   return (

@@ -172,9 +172,8 @@ export default function LessonScreen({ title, puzzles, onExit, onDone, accent = 
               </View>
               <Text style={{ color: fbColor, fontFamily: F.black, fontSize: 21, lineHeight: 28, flex: 1 }}>{fb.head}</Text>
               {fb.delta !== null && (
-                <Text style={{ color: fb.delta >= 0 ? C.green : C.red, fontFamily: F.bold, fontSize: 13 }}>
-                  {fb.delta >= 0 ? '+' : ''}
-                  {fb.delta.toFixed(0)} rating
+                <Text style={{ color: fb.delta > 0 ? C.green : C.faint, fontFamily: F.bold, fontSize: 13 }}>
+                  {fb.delta > 0 ? `+${fb.delta} RP` : '+0 RP'}
                 </Text>
               )}
             </View>
