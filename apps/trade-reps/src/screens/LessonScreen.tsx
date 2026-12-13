@@ -1,3 +1,4 @@
+import ChartTaskView, { ChartTaskResult } from '../components/ChartTask';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Dimensions, Easing, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -70,13 +71,18 @@ export default function LessonScreen({ title, puzzles, onExit, onDone, accent = 
   };
 
   const check = () => {
-    if (sel === null || p.kind === 'replay') return;
+    if (sel === null || p.kind === 'replay' || p.kind === 'chart') return;
     if (p.kind === 'mc') {
       const score = p.partial ? p.partial(sel) : sel === p.ans ? 1 : 0;
       grade(score, p.why, p.rating, p.type);
     } else {
       grade(sel === p.bug ? 1 : 0, p.why, p.rating, p.type);
     }
+  };
+
+  const onChart = (r: ChartTaskResult) => {
+    grade(r.score, r.why, p.rating, p.type);
+    setTimeout(() => scroll.current?.scrollToEnd({ animated: true }), 50);
   };
 
   const onReplay = (r: ReplayResult) => {
@@ -120,7 +126,7 @@ export default function LessonScreen({ title, puzzles, onExit, onDone, accent = 
         <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 140 }}>
           <Text style={[T.label, { color: accent, marginBottom: 10 }]}>Key idea · {title}</Text>
           <TipCard tip={tip} accent={accent} />
-          <Text style={[T.dim, { marginTop: 16, textAlign: 'center' }]}>{puzzles.length} questions next. XP is based on how many you get right.</Text>
+          <Text style={[T.dim, { marginTop: 16, textAlign: 'center' }]}>{puzzles.length} steps next, including hands-on chart practice. XP is based on how many you get right.</Text>
         </ScrollView>
         <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, padding: 20, paddingBottom: ins.bottom + 16, borderTopWidth: 1, borderColor: C.line, backgroundColor: C.bg }}>
           <Btn label="Got it, start" onPress={() => setIntro(false)} />
@@ -146,9 +152,10 @@ export default function LessonScreen({ title, puzzles, onExit, onDone, accent = 
         {p.kind === 'mc' && <MCView p={p} width={width} selected={sel} setSelected={setSel} locked={locked} />}
         {p.kind === 'bug' && <BugView p={p} selected={sel} setSelected={setSel} locked={locked} />}
         {p.kind === 'replay' && <ReplayView p={p} width={width} onGraded={onReplay} />}
+        {p.kind === 'chart' && <ChartTaskView p={p} width={width} onGraded={onChart} />}
       </ScrollView>
 
-      {p.kind !== 'replay' && !fb && (
+      {p.kind !== 'replay' && p.kind !== 'chart' && !fb && (
         <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, padding: 20, paddingBottom: ins.bottom + 16, borderTopWidth: 1, borderColor: C.line, backgroundColor: C.bg }}>
           <Btn label="Check" disabled={sel === null} onPress={check} />
         </View>

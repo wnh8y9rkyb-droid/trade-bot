@@ -1,4 +1,4 @@
-import { Puzzle, mc, genSizing, genEV, genOverfit, genBug, genReplay, genTrend, stopQ, SEGS } from './puzzles';
+import { Puzzle, mc, genSizing, genEV, genOverfit, genBug, genReplay, genTrend, stopQ, SEGS, genChart } from './puzzles';
 
 export type Tip = { title: string; points: string[] };
 export type Lesson = { id: string; title: string; make: (() => Puzzle)[]; tip?: Tip };
@@ -13,7 +13,7 @@ export const UNITS: Unit[] = [
   {
     id: 'u1', n: 1, title: 'Read the chart', sub: 'Candles, timeframes, long and short', color: '#7C83FF', dark: '#5B61E6',
     lessons: [
-      { id: 'u1l1', title: 'What a candle tells you', make: [
+      { id: 'u1l1', title: 'What a candle tells you', make: [genChart('green'), genChart('red'), 
         mc('A candle is green. What does that mean?', ['It closed higher than it opened', 'More people bought than sold', 'The price will go up next', 'The volume was high'], 0,
           'Green only means the close was above the open for that time period. It says nothing about what comes next.', [{ kind: 'candle', o: 100, h: 112, l: 94, c: 108 }]),
         mc('What does the top of the thin line (the wick) show?', ['The highest price in that period', 'Where it closed', 'The average price', 'The next target'], 0,
@@ -27,7 +27,7 @@ export const UNITS: Unit[] = [
             [{ kind: 'candle', o, h, l, c }])();
         },
       ] },
-      { id: 'u1l2', title: 'Timeframes', make: [
+      { id: 'u1l2', title: 'Timeframes', make: [genChart('support'), 
         mc('Which timeframe has the most random noise?', ['1 minute', '1 hour', 'Daily', 'Weekly'], 0, 'The shorter the timeframe, the more each candle is just random wiggle. That is why fast trading is so hard.'),
         mc('Crypto trades 24/7. A daily candle covers…', ['24 hours', '8 hours of market time', 'The US session only', '6.5 hours'], 0, 'Unlike stocks, crypto never closes, so a daily candle is a full 24 hours.'),
         mc('The same 3% move on a 1-hour chart vs a 1-minute chart…', ['Takes fewer candles on the 1-hour chart', 'Is bigger on the 1-hour chart', 'Is smaller on the 1-hour chart', 'Only shows on the 1-minute chart'], 0,
@@ -35,7 +35,7 @@ export const UNITS: Unit[] = [
         mc('You see a scary red candle on the 1-minute chart. What should you check first?', ['The bigger timeframe, to see if it even matters', 'Sell everything right away', 'Buy because it is cheap now', 'Nothing, red always means down'], 0,
           'Zoom out. A big candle on the 1-minute chart is often a tiny wiggle on the 1-hour chart. Decide which timeframe your plan lives on and judge moves on that one.'),
       ] },
-      { id: 'u1l3', title: 'Long and short', make: [
+      { id: 'u1l3', title: 'Long and short', make: [genChart('resistance'), 
         mc('"Going long" BTC means…', ['You buy and profit if price rises', 'You hold it for a long time', 'You profit if price falls', 'You use a long stop'], 0, 'Long = you own it and want the price to go up. It has nothing to do with how long you hold.'),
         mc('"Going short" means…', ['You profit if price falls', 'You hold for a short time', 'You buy a small amount', 'You sell everything you own'], 0, 'Short = you profit when price drops. On most spot exchanges beginners can only go long, which is fine.'),
         mc('A market order…', ['Fills right away at the best available price', 'Waits for your exact price', 'Never pays fees', 'Only works at market open'], 0,
@@ -48,7 +48,7 @@ export const UNITS: Unit[] = [
   {
     id: 'u2', n: 2, title: 'Protect your money', sub: 'Stops and position sizing', color: '#4CC9F0', dark: '#2A9CC2',
     lessons: [
-      { id: 'u2l1', title: 'Your first stop-loss', make: [
+      { id: 'u2l1', title: 'Your first stop-loss', make: [genChart('stop'), 
         stopQ,
         mc('Why use a stop-loss at all?', ['To cap how much one trade can lose', 'To make trades win more often', 'Because exchanges require it', 'To pay lower fees'], 0,
           'A stop decides your maximum loss before you enter. Without one, one bad trade can wipe out weeks of wins.'),
@@ -56,12 +56,12 @@ export const UNITS: Unit[] = [
           'Moving your stop further away is how small losses become huge ones. Decide before the trade, then stick to it.'),
         stopQ,
       ] },
-      { id: 'u2l2', title: 'Risk 1 to 2%', make: [
+      { id: 'u2l2', title: 'Risk 1 to 2%', make: [genChart('target'), 
         mc('Your account is $1,000. Risking 1% per trade means…', ['You lose at most $10 if the stop hits', 'You buy $10 of BTC', 'You make 1% per trade', 'You trade once a day'], 0,
           'Risk is what you lose if the stop hits, not how much you buy. $1,000 × 1% = $10.'),
         genSizing, genSizing,
       ] },
-      { id: 'u2l3', title: 'Sizing drills', make: [genSizing, genSizing, genSizing, genSizing, genSizing] },
+      { id: 'u2l3', title: 'Sizing drills', make: [genSizing, genSizing, genSizing, genSizing, genSizing, genChart('trade')] },
     ],
   },
   {
@@ -70,7 +70,7 @@ export const UNITS: Unit[] = [
       { id: 'u3l1', title: 'Fees eat small wins', make: [
         mc('An exchange charges 0.1% per side. What does one full trade (in and out) cost?', ['0.2%', '0.1%', '0.05%', 'Nothing if you win'], 0, 'You pay on the way in and on the way out: 0.1% + 0.1% = 0.2%, win or lose.'),
         genEV, genEV,
-      ] },
+       genChart('trade')] },
       { id: 'u3l2', title: 'Break-even win rate', make: [genEV, genEV, genEV, genEV] },
       { id: 'u3l3', title: 'Why guessing fails', make: [
         mc('We tested 20 candlestick patterns on months of real BTC 15-minute data. They predicted the next move…', ['About 50/50, like a coin flip', 'About 70% of the time', 'About 90% of the time', 'Only on weekends'], 0,
@@ -81,7 +81,7 @@ export const UNITS: Unit[] = [
           'Flip a coin 5 times and 1 in 32 people get 5 heads. You need hundreds of trades before results mean much.'),
         mc('A signal group says their calls win 80% of the time. What do you need to know before believing it?', ['How big the losses are vs the wins, after fees, over many trades', 'How many members the group has', 'If the leader drives a nice car', 'Nothing, 80% is great'], 0,
           'Win rate alone means nothing. Win 80% of the time for +1% and lose 20% for −6%, and you lose money. Always ask for average win, average loss, fees and sample size.'),
-      ] },
+       genChart('trade')] },
     ],
   },
   {
@@ -89,15 +89,15 @@ export const UNITS: Unit[] = [
     lessons: [
       { id: 'u4l1', title: 'Is this backtest real?', make: [genOverfit, genOverfit, genOverfit, genOverfit] },
       { id: 'u4l2', title: 'Spot the cheating code', make: [genBug, genBug, genBug, genBug] },
-      { id: 'u4l3', title: 'Mixed review', make: [genOverfit, genBug, genEV, genOverfit] },
+      { id: 'u4l3', title: 'Mixed review', make: [genOverfit, genBug, genEV, genOverfit, genChart('trade')] },
     ],
   },
   {
     id: 'u5', n: 5, title: 'Plan your trades', sub: 'Real candles, graded on the plan', color: '#2FD98A', dark: '#1FAF6E',
     lessons: [
-      { id: 'u5l1', title: 'Trend filter drill', make: [genTrend, genTrend, genTrend, genTrend] },
-      { id: 'u5l2', title: 'Plan replay', make: [genReplay, genSizing, genReplay] },
-      { id: 'u5l3', title: 'Final exam', make: [genReplay, genOverfit, genBug, genEV, genTrend] },
+      { id: 'u5l1', title: 'Trend filter drill', make: [genTrend, genTrend, genTrend, genTrend, genChart('trade')] },
+      { id: 'u5l2', title: 'Plan replay', make: [genReplay, genSizing, genReplay, genChart('trade')] },
+      { id: 'u5l3', title: 'Final exam', make: [genReplay, genOverfit, genBug, genEV, genTrend, genChart('trade')] },
     ],
   },
 ];

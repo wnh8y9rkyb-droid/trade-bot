@@ -9,19 +9,20 @@ import { StoreProvider, useStore, today, hasPro } from './src/store';
 import { Lesson, Unit, GymItem, GYM_GEN, Tip, UNITS, ALL_LESSONS } from './src/content/course';
 import { TipCard } from './src/components/TipCard';
 import { ScrollView } from 'react-native';
-import { Puzzle, setSeed, hash, genSizing, genEV, genOverfit, genBug, genReplay } from './src/content/puzzles';
+import { Puzzle, setSeed, hash, genSizing, genEV, genOverfit, genBug, genReplay, genChart } from './src/content/puzzles';
 import Onboarding from './src/screens/Onboarding';
 import SignIn from './src/screens/SignIn';
 import Paywall from './src/screens/Paywall';
+import SimScreen, { ChartLab } from './src/screens/SimScreen';
 import PathScreen from './src/screens/PathScreen';
 import LessonScreen, { LessonResult } from './src/screens/LessonScreen';
 import ResultScreen from './src/screens/ResultScreen';
 import { DailyTab, GymTab, ProfileTab, LeagueTab } from './src/screens/Tabs';
-import { Book, Calendar, Dumbbell, Flame, Gem, Bolt, Shield, Chest, Trophy } from './src/components/icons';
+import { Book, Calendar, Dumbbell, Flame, Gem, Bolt, Shield, Chest, Trophy, Chart } from './src/components/icons';
 import { Bar, Btn, Pop, T, haptic } from './src/components/ui';
 import Confetti from './src/components/Confetti';
 
-type Tab = 'learn' | 'daily' | 'gym' | 'league' | 'me';
+type Tab = 'learn' | 'daily' | 'trade' | 'gym' | 'league' | 'me';
 type Session = { id: number; kind: 'lesson' | 'daily' | 'gym'; title: string; puzzles: Puzzle[]; accent: string; lessonId?: string; repeat?: boolean; tip?: Tip };
 type Route =
   | { name: 'tabs' }
@@ -29,7 +30,8 @@ type Route =
   | { name: 'result'; s: Session; r: LessonResult; xp: number; streakUp: boolean }
   | { name: 'chest'; unit: Unit; gems: number }
   | { name: 'guide'; unit: Unit }
-  | { name: 'paywall' };
+  | { name: 'paywall' }
+  | { name: 'lab' };
 
 function Main() {
   const { s, ready, setLevel, finishLesson, finishDaily, openChest, reset, setProfile, signIn, startTrial, setPro, skipPaywall } = useStore();
@@ -47,6 +49,7 @@ function Main() {
   if (!s.paywallSeen) return <Paywall name={name} onTrial={startTrial} onBuy={setPro} onClose={skipPaywall} />;
   const expired = !!s.trialStart && !pro;
   if (expired && !expiredSeen) return <Paywall expired name={name} onTrial={startTrial} onBuy={setPro} onClose={() => setExpiredSeen(true)} />;
+  if (route.name === 'lab') return <View style={{ flex: 1, backgroundColor: C.bg, paddingTop: ins.top }}><ChartLab onExit={() => setRoute({ name: 'tabs' })} /></View>;
   if (route.name === 'paywall')
     return <Paywall expired={expired} name={name} onTrial={() => { startTrial(); setRoute({ name: 'tabs' }); }} onBuy={() => { setPro(); setRoute({ name: 'tabs' }); }} onClose={() => setRoute({ name: 'tabs' })} />;
 
@@ -97,7 +100,10 @@ function Main() {
   };
   const startDaily = () => {
     setSeed(hash('daily-' + today()));
-    const ps = [genSizing(), genEV(), genOverfit(), genBug(), genReplay()];
+    // Spaced repeat: one hands-on chart task every day, harder by level
+    const beginnerTasks = ['support', 'stop', 'target', 'resistance'] as const;
+    const chartTask = s.level === 'beginner' ? genChart(beginnerTasks[hash(today()) % beginnerTasks.length])() : genChart('trade')();
+    const ps = [genSizing(), genEV(), chartTask, genOverfit(), s.level === 'advanced' ? genReplay() : genBug()];
     setSeed(null);
     setRoute({ name: 'session', s: { id: Date.now(), kind: 'daily', title: 'Daily 5', puzzles: ps, accent: C.accent } });
   };
@@ -114,6 +120,7 @@ function Main() {
       <View style={{ flex: 1 }}>
         {tab === 'learn' && <PathScreen header={<LearnHeader />} onGuide={(u) => setRoute({ name: 'guide', unit: u })} onStart={startLesson} onChest={(u) => setRoute({ name: 'chest', unit: u, gems: openChest(u.id) })} />}
         {tab === 'daily' && <DailyTab onStart={startDaily} />}
+        {tab === 'trade' && <SimScreen pro={pro} onPaywall={() => setRoute({ name: 'paywall' })} onLab={() => setRoute({ name: 'lab' })} />}
         {tab === 'gym' && <GymTab onStart={startGym} />}
         {tab === 'league' && <LeagueTab />}
         {tab === 'me' && (
@@ -213,7 +220,8 @@ function TabBar({ tab, setTab, bottom }: { tab: Tab; setTab: (t: Tab) => void; b
   const items: { k: Tab; l: string; icon: (c: string) => React.ReactNode }[] = [
     { k: 'learn', l: 'Learn', icon: (c) => <Book size={23} color={c} /> },
     { k: 'daily', l: 'Daily', icon: (c) => <Calendar size={23} color={c} /> },
-    { k: 'gym', l: 'Practice', icon: (c) => <Dumbbell size={23} color={c} /> },
+    { k: 'trade', l: 'Trade', icon: (c) => <Chart size={23} color={c} /> },
+    { k: 'gym', l: 'Drills', icon: (c) => <Dumbbell size={23} color={c} /> },
     { k: 'league', l: 'League', icon: (c) => <Trophy size={23} color={c} /> },
     { k: 'me', l: 'Profile', icon: (c) => <Shield size={23} color={c} /> },
   ];

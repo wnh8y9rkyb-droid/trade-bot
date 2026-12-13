@@ -36,7 +36,7 @@ export function DailyTab({ onStart }: { onStart: () => void }) {
             </View>
             <Text style={{ color: C.txt, fontFamily: F.black, fontSize: 30, lineHeight: 38, letterSpacing: -0.6, marginTop: 8 }}>Daily 5</Text>
             <Text style={[T.dim, { fontSize: 15, lineHeight: 22, marginTop: 2 }]}>
-              Same 5 puzzles for everyone today: sizing, fees, a backtest verdict, a code bug and a plan replay on real BTC candles.
+              5 puzzles today: sizing, fees, a hands-on chart task, a backtest verdict and one more, all on real BTC data.
             </Text>
             <View style={{ marginTop: 16 }}>
               {doneToday ? (

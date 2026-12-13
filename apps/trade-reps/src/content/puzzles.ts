@@ -23,7 +23,8 @@ export type MC = {
 };
 export type Bug = { kind: 'bug'; type: string; rating: number; title: string; code: string[]; bug: number; why: string };
 export type Replay = { kind: 'replay'; type: string; rating: number; seg: Seg };
-export type Puzzle = MC | Bug | Replay;
+export type ChartTaskP = { kind: 'chart'; type: string; rating: number; task: 'green' | 'red' | 'support' | 'resistance' | 'stop' | 'target' | 'trade'; seg: number };
+export type Puzzle = MC | Bug | Replay | ChartTaskP;
 
 // ---------- random ----------
 export function mulberry(a: number) {
@@ -382,3 +383,22 @@ const C_GOLD = '#FFC800';
 const C_BLUE = '#1CB0F6';
 
 export const GEN = { sizing: genSizing, ev: genEV, overfit: genOverfit, bug: genBug, replay: genReplay, trend: genTrend, crash: genCrash };
+
+// ---------- hands-on chart tasks ----------
+function midRangeSegs() {
+  return SEGS.map((sg, i) => ({ i, c: sg.c.slice(0, 45) }))
+    .filter(({ c }) => {
+      const hi = Math.max(...c.map((x) => x[1])), lo = Math.min(...c.map((x) => x[2]));
+      const p = (c[c.length - 1][3] - lo) / (hi - lo);
+      return p > 0.3 && p < 0.75;
+    })
+    .map((x) => x.i);
+}
+const MID = midRangeSegs();
+export function genChart(task: ChartTaskP['task']): () => ChartTaskP {
+  return () => {
+    const pool = task === 'green' || task === 'red' || task === 'trade' ? SEGS.map((_, i) => i) : MID.length ? MID : [0];
+    const rating = { green: 700, red: 700, support: 900, resistance: 900, stop: 1000, target: 1000, trade: 1200 }[task];
+    return { kind: 'chart', type: 'Chart skills', rating, task, seg: pool[Math.floor(R() * pool.length)] };
+  };
+}
