@@ -1,23 +1,26 @@
 import React from 'react';
-import Svg, { Rect as SRect, Line as SLine, Defs as SDefs, LinearGradient as SLG, Stop as SStop } from 'react-native-svg';
+import Svg, { Rect, Line, Defs, LinearGradient, Stop } from 'react-native-svg';
 
+/** Official Trade Reps mark: three rising candles on an indigo tile. */
 export function LogoMark({ size = 30 }: { size?: number }) {
+  const c = (x: number, y1: number, y2: number, by: number, bh: number) => (
+    <React.Fragment key={x}>
+      <Line x1={x} x2={x} y1={y1} y2={y2} stroke="#fff" strokeWidth={3.5} strokeLinecap="round" />
+      <Rect x={x - 6} y={by} width={12} height={bh} rx={3} fill="#fff" />
+    </React.Fragment>
+  );
   return (
-    <Svg width={size} height={size} viewBox="0 0 32 32">
-      <SDefs>
-        <SLG id="lg" x1="0" y1="0" x2="1" y2="1">
-          <SStop offset="0" stopColor="#9AA0FF" />
-          <SStop offset="1" stopColor="#5B61E6" />
-        </SLG>
-      </SDefs>
-      <SRect width={32} height={32} rx={9} fill="url(#lg)" />
-      <SLine x1={10} x2={10} y1={12} y2={24} stroke="#fff" strokeWidth={1.6} strokeLinecap="round" />
-      <SRect x={8} y={15} width={4} height={6} rx={1} fill="#fff" />
-      <SLine x1={16} x2={16} y1={8} y2={21} stroke="#fff" strokeWidth={1.6} strokeLinecap="round" />
-      <SRect x={14} y={10} width={4} height={8} rx={1} fill="#fff" />
-      <SLine x1={22} x2={22} y1={6} y2={17} stroke="#fff" strokeWidth={1.6} strokeLinecap="round" />
-      <SRect x={20} y={8} width={4} height={6} rx={1} fill="#fff" />
+    <Svg width={size} height={size} viewBox="0 0 100 100">
+      <Defs>
+        <LinearGradient id="lm" x1="0" y1="0" x2="1" y2="1">
+          <Stop offset="0" stopColor="#9AA0FF" />
+          <Stop offset="1" stopColor="#4F55D9" />
+        </LinearGradient>
+      </Defs>
+      <Rect width={100} height={100} rx={23} fill="url(#lm)" />
+      {c(30, 44, 78, 52, 18)}
+      {c(50, 32, 68, 38, 22)}
+      {c(70, 20, 58, 26, 22)}
     </Svg>
   );
 }
-
