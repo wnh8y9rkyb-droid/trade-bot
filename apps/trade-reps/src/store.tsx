@@ -3,7 +3,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { ALL_LESSONS, LEVEL_START, UNITS } from './content/course';
 
 export type Level = 'beginner' | 'intermediate' | 'advanced';
-export type Profile = { coins: string[]; style: string; strategies: string[]; struggles: string[]; minutes: number };
+export type Profile = { coins: string[]; style: string; strategies: string[]; struggles: string[]; minutes: number; goal?: string; future?: string; regret?: string };
 export type Account = { name: string; email: string; via: 'email' | 'apple' | 'google'; at: number };
 export type State = {
   profile?: Profile | null;

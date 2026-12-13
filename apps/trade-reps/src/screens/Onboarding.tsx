@@ -10,57 +10,56 @@ import { Check } from '../components/icons';
 import WelcomeHero from './WelcomeScreen';
 
 type Q = { k: keyof Answers; title: string; sub?: string; multi?: boolean; opts: { v: string; t: string; d?: string }[] };
-type Answers = { coins: string[]; style: string[]; strategies: string[]; level: string[]; struggles: string[]; minutes: string[] };
+type Answers = { level: string[]; goal: string[]; regret: string[]; struggles: string[]; future: string[]; minutes: string[] };
 
 const QS: Q[] = [
   {
-    k: 'coins', multi: true, title: 'What do you want to trade?', sub: 'Pick all that apply.',
+    k: 'level', title: 'How much trading experience do you have?', sub: "We'll start you in the right place.",
     opts: [
-      { v: 'btc', t: 'Bitcoin' }, { v: 'eth', t: 'Ethereum' }, { v: 'sol', t: 'Solana' },
-      { v: 'alts', t: 'Altcoins and meme coins' }, { v: 'all', t: 'A bit of everything' },
+      { v: 'beginner', t: "I'm brand new", d: "Never placed a trade, or just a few" },
+      { v: 'intermediate', t: 'I know the basics', d: "I've traded, but not with a real plan" },
+      { v: 'advanced', t: 'I trade already', d: 'I want to sharpen and test my edge' },
     ],
   },
   {
-    k: 'style', title: 'How do you want to trade?', sub: 'This sets which timeframes you practice on.',
+    k: 'goal', title: 'What do you want trading to do for you?', sub: 'Pick the one that matters most.',
     opts: [
-      { v: 'scalp', t: 'Scalping', d: 'In and out within minutes' },
-      { v: 'day', t: 'Day trading', d: 'Trades that close the same day' },
-      { v: 'swing', t: 'Swing trading', d: 'Hold for days to weeks' },
-      { v: 'long', t: 'Long-term investing', d: 'Buy and hold for months' },
-      { v: 'unsure', t: "I'm not sure yet", d: "We'll help you find your style" },
+      { v: 'income', t: 'Build a side income someday', d: 'Grow slowly, the right way' },
+      { v: 'stop', t: 'Stop losing money on bad trades' },
+      { v: 'understand', t: 'Finally understand the charts' },
+      { v: 'prove', t: 'Prove a strategy before I risk money' },
+      { v: 'fulltime', t: 'Become a full-time trader one day' },
     ],
   },
   {
-    k: 'strategies', multi: true, title: 'Which strategies interest you?', sub: 'Pick all that apply.',
+    k: 'regret', title: 'Have you ever lost money on a trade you regret?', sub: "No judgment. Almost every trader has.",
     opts: [
-      { v: 'trend', t: 'Trend following', d: 'Moving averages, riding the trend' },
-      { v: 'breakout', t: 'Breakouts', d: 'Buying when price breaks a level' },
-      { v: 'dip', t: 'Buying the dip', d: 'Crash bounces and pullbacks' },
-      { v: 'sr', t: 'Support and resistance', d: 'Trading key price levels' },
-      { v: 'candles', t: 'Candlestick patterns', d: 'Reading what each candle says' },
-      { v: 'unsure', t: 'Not sure yet' },
+      { v: 'often', t: 'Yes, more than once' },
+      { v: 'once', t: 'Once or twice' },
+      { v: 'not_yet', t: "Not yet, and I'd like to keep it that way" },
     ],
   },
   {
-    k: 'level', title: 'How much do you know about trading?',
+    k: 'struggles', multi: true, title: 'What usually gets in your way?', sub: 'Pick all that apply. Your plan works on these first.',
     opts: [
-      { v: 'beginner', t: "I'm new to trading", d: 'Start from candles and stop-losses' },
-      { v: 'intermediate', t: 'I know the basics', d: 'Skip to fees, the math and strategy drills' },
-      { v: 'advanced', t: 'I trade already', d: 'Jump to backtest judging and plan replays' },
-    ],
-  },
-  {
-    k: 'struggles', multi: true, title: "What's holding you back?", sub: 'Be honest. Your plan focuses here first.',
-    opts: [
-      { v: 'risk', t: 'Sizing and risk', d: 'How much to put in each trade' },
-      { v: 'fees', t: 'Fees eat my profits' },
-      { v: 'emotion', t: 'Emotional trades', d: 'FOMO, revenge trades, panic sells' },
-      { v: 'testing', t: "I don't know if my strategy works" },
+      { v: 'emotion', t: 'FOMO and emotional trades', d: 'Chasing pumps, revenge trades, panic sells' },
+      { v: 'risk', t: 'Putting too much into one trade' },
+      { v: 'plan', t: 'Trading without a plan' },
+      { v: 'fees', t: 'Fees eating my profits' },
       { v: 'start', t: "I don't know where to start" },
     ],
   },
   {
-    k: 'minutes', title: 'How much time can you train each day?',
+    k: 'future', title: 'Who do you want to be in 6 months?', sub: 'This is the trader your plan is built to grow.',
+    opts: [
+      { v: 'calm', t: 'Calm and disciplined', d: 'I follow my plan, even when it is hard' },
+      { v: 'numbers', t: 'Someone who knows their numbers', d: 'Risk, fees and odds on every trade' },
+      { v: 'tested', t: 'Someone with a tested strategy', d: 'Proven on data before real money' },
+      { v: 'confident', t: 'Confident enough to start small', d: 'Ready for a first careful real trade' },
+    ],
+  },
+  {
+    k: 'minutes', title: 'How much time will you give your future self each day?',
     opts: [
       { v: '5', t: '5 minutes', d: 'Casual' }, { v: '10', t: '10 minutes', d: 'Regular' },
       { v: '20', t: '20 minutes', d: 'Serious' }, { v: '30', t: '30 minutes', d: 'All in' },
@@ -68,9 +67,9 @@ const QS: Q[] = [
   },
 ];
 
-const STRAT_NAME: Record<string, string> = { trend: 'Trend filter drills', breakout: 'Breakout plan replays', dip: 'Crash-bounce sizing', sr: 'Level-based plan replays', candles: 'Candle reading', unsure: 'Strategy sampler' };
-const FOCUS_NAME: Record<string, string> = { risk: 'Position sizing', fees: 'Fees and break-even math', emotion: 'Plan-first replays', testing: 'Judging backtests', start: 'Chart basics' };
-const STYLE_NAME: Record<string, string> = { scalp: 'Scalper', day: 'Day trader', swing: 'Swing trader', long: 'Long-term investor', unsure: 'Explorer' };
+const FOCUS_NAME: Record<string, string> = { risk: 'Position sizing', fees: 'Fees and break-even math', emotion: 'Plan-first replays', plan: 'Writing a trade plan', start: 'Chart basics' };
+const GOAL_NAME: Record<string, string> = { income: 'Build a side income', stop: 'Stop losing on bad trades', understand: 'Understand the charts', prove: 'Prove a strategy first', fulltime: 'Go full-time one day' };
+const FUTURE_NAME: Record<string, string> = { calm: 'Calm and disciplined', numbers: 'Knows their numbers', tested: 'Has a tested strategy', confident: 'Ready to start small' };
 
 function Option({ on, multi, t, d, onPress }: { on: boolean; multi?: boolean; t: string; d?: string; onPress: () => void }) {
   return (
@@ -93,7 +92,7 @@ function Option({ on, multi, t, d, onPress }: { on: boolean; multi?: boolean; t:
 }
 
 function Building({ onDone }: { onDone: () => void }) {
-  const STEPS = ['Reading your answers', 'Matching drills to your strategies', 'Picking your starting point', 'Setting your daily goal'];
+  const STEPS = ['Reading your answers', 'Finding what holds you back', 'Picking your starting point', 'Building your daily habit'];
   const [pct, setPct] = useState(0);
   const spin = useRef(new Animated.Value(0)).current;
   useEffect(() => {
@@ -144,13 +143,12 @@ function PlanReveal({ a, onNext }: { a: Answers; onNext: () => void }) {
   const lvl = (a.level[0] || 'beginner') as Level;
   const start = UNITS[LEVEL_START[lvl]] || UNITS[0];
   const focus = a.struggles.map((x) => FOCUS_NAME[x]).filter(Boolean);
-  const drills = (a.strategies.length ? a.strategies : ['unsure']).map((x) => STRAT_NAME[x]);
   const rows: [string, string][] = [
-    ['Your style', STYLE_NAME[a.style[0]] || 'Explorer'],
+    ['Your goal', GOAL_NAME[a.goal[0]] || 'Trade with a plan'],
+    ['In 6 months', FUTURE_NAME[a.future[0]] || 'Calm and disciplined'],
     ['Start at', `Unit ${start.n}: ${start.title}`],
     ['Focus first', focus.length ? focus.slice(0, 2).join(', ') : 'Chart basics'],
-    ['Strategy drills', drills.slice(0, 2).join(', ')],
-    ['Daily goal', `${a.minutes[0] || 10} min a day + Daily 5`],
+    ['Daily habit', `${a.minutes[0] || 10} min a day + Daily 5`],
   ];
   return (
     <View style={{ flex: 1, paddingBottom: ins.bottom + 20 }}>
@@ -162,7 +160,7 @@ function PlanReveal({ a, onNext }: { a: Answers; onNext: () => void }) {
         </Pop>
         <FadeUp delay={100}>
           <Text style={[T.h1, { marginTop: 18 }]}>Your plan is ready</Text>
-          <Text style={[T.dim, { fontSize: 15, marginTop: 6 }]}>Built from your answers. You can change it any time.</Text>
+          <Text style={[T.dim, { fontSize: 15, marginTop: 6 }]}>Built around the trader you want to become. You can change it any time.</Text>
         </FadeUp>
         <FadeUp delay={250}>
           <Card style={{ marginTop: 22, padding: 0 }}>
@@ -188,7 +186,7 @@ function PlanReveal({ a, onNext }: { a: Answers; onNext: () => void }) {
 export default function Onboarding({ onDone }: { onDone: (p: Profile, l: Level) => void }) {
   const ins = useSafeAreaInsets();
   const [step, setStep] = useState(-1); // -1 hero, 0..QS-1 questions, QS = building, QS+1 = reveal
-  const [a, setA] = useState<Answers>({ coins: [], style: [], strategies: [], level: [], struggles: [], minutes: [] });
+  const [a, setA] = useState<Answers>({ level: [], goal: [], regret: [], struggles: [], future: [], minutes: [] });
   if (step === -1) return <WelcomeHero onStart={() => setStep(0)} />;
   if (step === QS.length) return <View style={{ flex: 1, backgroundColor: C.bg, paddingTop: ins.top }}><Building onDone={() => setStep(QS.length + 1)} /></View>;
   if (step === QS.length + 1)
@@ -198,7 +196,7 @@ export default function Onboarding({ onDone }: { onDone: (p: Profile, l: Level) 
           a={a}
           onNext={() =>
             onDone(
-              { coins: a.coins, style: a.style[0] || 'unsure', strategies: a.strategies, struggles: a.struggles, minutes: +(a.minutes[0] || 10) },
+              { coins: [], style: 'unsure', strategies: [], struggles: a.struggles, minutes: +(a.minutes[0] || 10), goal: a.goal[0], future: a.future[0], regret: a.regret[0] },
               (a.level[0] || 'beginner') as Level,
             )
           }
