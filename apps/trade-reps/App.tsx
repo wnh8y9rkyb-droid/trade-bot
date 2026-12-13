@@ -5,7 +5,8 @@ import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-cont
 import { useFonts, Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold } from '@expo-google-fonts/inter';
 import { LogoMark } from './src/components/LogoMark';
 import { C, F } from './src/theme';
-import { StoreProvider, useStore, today, hasPro, trialLeft } from './src/store';
+import { StoreProvider, useStore, today, hasPro, trialLeft, nextLessonId } from './src/store';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Lesson, Unit, GymItem, GYM_GEN, Tip, UNITS, ALL_LESSONS } from './src/content/course';
 import { TipCard } from './src/components/TipCard';
 import { ScrollView } from 'react-native';
@@ -22,7 +23,7 @@ import { Book, Calendar, Dumbbell, Flame, Gem, Bolt, Shield, Chest, Trophy, Char
 import { Bar, Btn, Pop, T, haptic } from './src/components/ui';
 import Confetti from './src/components/Confetti';
 
-type Tab = 'learn' | 'daily' | 'trade' | 'gym' | 'league' | 'me';
+type Tab = 'learn' | 'trade' | 'me';
 type Session = { id: number; kind: 'lesson' | 'daily' | 'gym'; title: string; puzzles: Puzzle[]; accent: string; lessonId?: string; repeat?: boolean; tip?: Tip };
 type Route =
   | { name: 'tabs' }
@@ -31,7 +32,8 @@ type Route =
   | { name: 'chest'; unit: Unit; gems: number }
   | { name: 'guide'; unit: Unit }
   | { name: 'paywall'; reason?: PaywallReason }
-  | { name: 'lab' };
+  | { name: 'lab' }
+  | { name: 'sub'; which: 'daily' | 'drills' | 'league' };
 
 function Main() {
   const { s, ready, setLevel, finishLesson, finishDaily, openChest, reset, setProfile, signIn, startTrial, setPro, skipPaywall } = useStore();
@@ -121,15 +123,37 @@ function Main() {
     setRoute({ name: 'session', s: { id: Date.now(), kind: 'gym', title: g.name, puzzles: Array.from({ length: n }).map(() => GYM_GEN[g.k]()), accent: C.accent } });
   };
 
+  if (route.name === 'sub') {
+    const back = () => setRoute({ name: 'tabs' });
+    return (
+      <View style={{ flex: 1, backgroundColor: C.bg, paddingTop: ins.top }}>
+        <Pressable onPress={back} hitSlop={10} style={{ paddingHorizontal: 16, paddingVertical: 12 }}>
+          <Text style={{ color: C.dim, fontFamily: F.bold, fontSize: 15 }}>‹ Back</Text>
+        </Pressable>
+        <View style={{ flex: 1 }}>
+          {route.which === 'daily' && <DailyTab onStart={startDaily} />}
+          {route.which === 'drills' && <GymTab onStart={startGym} />}
+          {route.which === 'league' && <LeagueTab />}
+        </View>
+      </View>
+    );
+  }
   return (
     <View style={{ flex: 1, backgroundColor: C.bg, paddingTop: ins.top }}>
-      <TopBar />
+      {tab === 'learn' ? <TopBar /> : <View style={{ height: 8 }} />}
       <View style={{ flex: 1 }}>
-        {tab === 'learn' && <PathScreen pro={pro} header={<LearnHeader onPro={() => setRoute({ name: 'paywall' })} />} onGuide={(u) => setRoute({ name: 'guide', unit: u })} onStart={startLesson} onChest={(u) => setRoute({ name: 'chest', unit: u, gems: openChest(u.id) })} />}
-        {tab === 'daily' && <DailyTab onStart={startDaily} />}
+        {tab === 'learn' && (
+          <PathScreen
+            pro={pro}
+            header={<NextStep onLesson={startLesson} onDaily={startDaily} onTrade={() => setTab('trade')} onDrills={() => setRoute({ name: 'sub', which: 'drills' })} />}
+            footer={<MorePractice onOpen={(w) => setRoute({ name: 'sub', which: w })} />}
+            onGuide={(u) => setRoute({ name: 'guide', unit: u })}
+            onStart={startLesson}
+            onChest={(u) => setRoute({ name: 'chest', unit: u, gems: openChest(u.id) })}
+          />
+        )}
         {tab === 'trade' && <SimScreen pro={pro} onPaywall={(r) => setRoute({ name: 'paywall', reason: r || 'trade' })} onLab={() => setRoute({ name: 'lab' })} />}
-        {tab === 'gym' && <GymTab onStart={startGym} />}
-        {tab === 'league' && <LeagueTab />}
+        {tab === 'me' && <TrialBanner onPro={() => setRoute({ name: 'paywall' })} />}
         {tab === 'me' && (
           <ProfileTab
             onChangeLevel={() => setLevel(null)}
@@ -154,7 +178,7 @@ function TrialBanner({ onPro }: { onPro: () => void }) {
   const ends = new Date(s.trialStart + 2 * 24 * 3600000);
   return (
     <Pressable onPress={onPro}>
-      <View style={{ marginHorizontal: 16, marginBottom: 12, flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: C.accentSoft, borderRadius: 14, borderWidth: 1, borderColor: C.accent, paddingVertical: 10, paddingHorizontal: 14 }}>
+      <View style={{ marginHorizontal: 16, marginTop: 8, marginBottom: 4, flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: C.accentSoft, borderRadius: 14, borderWidth: 1, borderColor: C.accent, paddingVertical: 10, paddingHorizontal: 14 }}>
         <View style={{ flex: 1 }}>
           <Text style={{ color: C.txt, fontFamily: F.bold, fontSize: 14 }}>Pro trial · {txt} left</Text>
           <Text style={[T.dim, { fontSize: 12.5 }]}>Ends {ends.toLocaleDateString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit' })}. Cancel any time before.</Text>
@@ -165,31 +189,64 @@ function TrialBanner({ onPro }: { onPro: () => void }) {
   );
 }
 
-function LearnHeader({ onPro }: { onPro: () => void }) {
+/** The one main action on Learn. It also introduces features as you level up. */
+function NextStep({ onLesson, onDaily, onTrade, onDrills }: { onLesson: (l: Lesson, u: Unit) => void; onDaily: () => void; onTrade: () => void; onDrills: () => void }) {
   const { s } = useStore();
-  const done = ALL_LESSONS.filter((l) => s.done[l.id] !== undefined).length;
-  const xpToday = s.xpByDay[today()] || 0;
+  const [trades, setTrades] = useState<number | null>(null);
+  useEffect(() => {
+    AsyncStorage.getItem('tradereps_sim_v1').then((v) => setTrades(v ? (JSON.parse(v).trades || []).length : 0)).catch(() => setTrades(0));
+  }, []);
+  const doneN = ALL_LESSONS.filter((l) => s.done[l.id] !== undefined).length;
+  const nid = nextLessonId(s.done);
+  const unit = UNITS.find((u) => u.lessons.some((l) => l.id === nid));
+  const lesson = unit?.lessons.find((l) => l.id === nid);
+  const dailyDone = !!s.daily[today()];
+  let tag = 'Up next', title = '', sub = '', cta = '', go: () => void = () => {};
+  if (lesson && unit && doneN === 0) {
+    tag = 'Start here'; title = lesson.title; sub = `Unit 1 · about 3 minutes`; cta = 'Start lesson'; go = () => onLesson(lesson, unit);
+  } else if (doneN >= 2 && trades === 0) {
+    tag = 'New for you'; title = 'Place your first practice trade'; sub = 'Real chart, fake money. Buy or sell and watch what happens.'; cta = 'Open Trade'; go = onTrade;
+  } else if (doneN >= 1 && !dailyDone) {
+    tag = doneN < 3 ? 'New for you' : 'Today'; title = 'Daily 5'; sub = '5 quick puzzles, about 3 minutes. Keeps your streak alive.'; cta = "Start today's 5"; go = onDaily;
+  } else if (lesson && unit) {
+    tag = `Unit ${unit.n} · up next`; title = lesson.title; sub = `${lesson.make.length} steps · ${unit.title}`; cta = 'Continue'; go = () => onLesson(lesson, unit);
+  } else {
+    tag = 'Course complete'; title = 'Keep your edge sharp'; sub = 'Drills train one skill at a time.'; cta = 'Open Drills'; go = onDrills;
+  }
   return (
-    <View>
-    <TrialBanner onPro={onPro} />
-    <View style={{ marginHorizontal: 16, marginBottom: 26, backgroundColor: C.card, borderRadius: 18, borderWidth: 1, borderColor: C.line, padding: 16 }}>
-      <Text style={T.label}>Your progress</Text>
-      <View style={{ flexDirection: 'row', marginTop: 10 }}>
-        {[
-          ['Lessons', `${done}/${ALL_LESSONS.length}`],
-          ['Today', `${Math.min(50, xpToday)}/50 XP`],
-          ['Streak', `${s.streak} ${s.streak === 1 ? 'day' : 'days'}`],
-        ].map(([k, v], i) => (
-          <View key={k} style={{ flex: 1, paddingLeft: i ? 14 : 0, borderLeftWidth: i ? 1 : 0, borderColor: C.line }}>
-            <Text style={{ color: C.txt, fontFamily: F.black, fontSize: 19 }}>{v}</Text>
-            <Text style={[T.dim, { fontSize: 12.5 }]}>{k}</Text>
-          </View>
+    <View style={{ marginHorizontal: 16, marginBottom: 28, marginTop: 4, backgroundColor: C.card, borderRadius: 22, borderWidth: 1, borderColor: C.line, padding: 20 }}>
+      <Text style={[T.label, { color: C.accent }]}>{tag}</Text>
+      <Text style={{ color: C.txt, fontFamily: F.black, fontSize: 24, lineHeight: 30, letterSpacing: -0.4, marginTop: 6 }}>{title}</Text>
+      <Text style={[T.dim, { fontSize: 15, lineHeight: 21, marginTop: 4 }]}>{sub}</Text>
+      <Btn label={cta} onPress={go} style={{ marginTop: 18 }} />
+    </View>
+  );
+}
+
+function MorePractice({ onOpen }: { onOpen: (w: 'daily' | 'drills' | 'league') => void }) {
+  const { s } = useStore();
+  const dd = s.daily[today()];
+  const rows: { k: 'daily' | 'drills' | 'league'; t: string; d: string }[] = [
+    { k: 'daily', t: 'Daily 5', d: dd ? `Done today · ${dd.score}/${dd.total}` : '5 puzzles a day' },
+    { k: 'drills', t: 'Drills', d: 'Practice one skill at a time' },
+    { k: 'league', t: 'Weekly league', d: 'See where you rank this week' },
+  ];
+  return (
+    <View style={{ marginHorizontal: 16, marginTop: 18 }}>
+      <Text style={[T.label, { marginBottom: 8 }]}>More practice</Text>
+      <View style={{ borderRadius: 18, borderWidth: 1, borderColor: C.line, overflow: 'hidden' }}>
+        {rows.map((r, i) => (
+          <Pressable key={r.k} onPress={() => { haptic('tap'); onOpen(r.k); }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 14, paddingHorizontal: 16, borderTopWidth: i ? 1 : 0, borderColor: C.line }}>
+              <View style={{ flex: 1 }}>
+                <Text style={{ color: C.txt, fontFamily: F.bold, fontSize: 15.5 }}>{r.t}</Text>
+                <Text style={[T.dim, { fontSize: 13 }]}>{r.d}</Text>
+              </View>
+              <Text style={{ color: C.faint, fontSize: 20 }}>›</Text>
+            </View>
+          </Pressable>
         ))}
       </View>
-      <View style={{ marginTop: 14 }}>
-        <Bar value={Math.min(1, xpToday / 50)} color={C.gold} />
-      </View>
-    </View>
     </View>
   );
 }
@@ -227,12 +284,14 @@ function TopBar() {
         <LogoMark size={32} />
         <View>
           <Text style={{ color: C.txt, fontFamily: F.black, fontSize: 17, lineHeight: 21, letterSpacing: -0.3 }}>Trade Reps</Text>
-          <Text style={{ color: C.faint, fontFamily: F.med, fontSize: 11.5, lineHeight: 15 }}>{lvl} track</Text>
         </View>
       </View>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginRight: 44 }}>
-        <Chip icon={<Flame size={16} dim={!s.streak} />} v={s.streak} />
-        <Chip icon={<Bolt size={15} />} v={s.xp} />
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginRight: 44, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999, backgroundColor: C.card }}>
+        <Flame size={15} dim={!s.streak} />
+        <Text style={{ color: C.txt, fontFamily: F.bold, fontSize: 13 }}>{s.streak}</Text>
+        <View style={{ width: 1, height: 12, backgroundColor: C.line, marginHorizontal: 2 }} />
+        <Bolt size={14} />
+        <Text style={{ color: C.txt, fontFamily: F.bold, fontSize: 13 }}>{s.xp}</Text>
       </View>
     </View>
   );
@@ -249,10 +308,7 @@ function Chip({ icon, v }: { icon: React.ReactNode; v: number; color?: string })
 function TabBar({ tab, setTab, bottom }: { tab: Tab; setTab: (t: Tab) => void; bottom: number }) {
   const items: { k: Tab; l: string; icon: (c: string) => React.ReactNode }[] = [
     { k: 'learn', l: 'Learn', icon: (c) => <Book size={23} color={c} /> },
-    { k: 'daily', l: 'Daily', icon: (c) => <Calendar size={23} color={c} /> },
     { k: 'trade', l: 'Trade', icon: (c) => <Chart size={23} color={c} /> },
-    { k: 'gym', l: 'Drills', icon: (c) => <Dumbbell size={23} color={c} /> },
-    { k: 'league', l: 'League', icon: (c) => <Trophy size={23} color={c} /> },
     { k: 'me', l: 'Profile', icon: (c) => <Shield size={23} color={c} /> },
   ];
   return (

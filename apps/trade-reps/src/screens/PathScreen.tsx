@@ -36,7 +36,7 @@ function Pulse({ color }: { color: string }) {
   );
 }
 
-export default function PathScreen({ onStart, onChest, onGuide, header, pro = true }: { onStart: (l: Lesson, u: Unit) => void; onChest: (u: Unit) => void; onGuide: (u: Unit) => void; header?: React.ReactNode; pro?: boolean }) {
+export default function PathScreen({ onStart, onChest, onGuide, header, footer, pro = true }: { onStart: (l: Lesson, u: Unit) => void; onChest: (u: Unit) => void; onGuide: (u: Unit) => void; header?: React.ReactNode; footer?: React.ReactNode; pro?: boolean }) {
   const { s } = useStore();
   const nextId = nextLessonId(s.done);
   const activeUnit = UNITS.find((x) => x.lessons.some((l) => l.id === nextId))?.id;
@@ -69,12 +69,7 @@ export default function PathScreen({ onStart, onChest, onGuide, header, pro = tr
                 <View style={{ flex: 1 }}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                     <Text style={[T.label, { color: active || unitDone ? u.color : C.faint }]}>Unit {u.n} · {u.lessons.length} lessons</Text>
-                    {locked ? (
-                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: '#2A2210', borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2 }}>
-                        <Lock size={10} color={C.gold} />
-                        <Text style={{ color: C.gold, fontFamily: F.black, fontSize: 10 }}>PRO</Text>
-                      </View>
-                    ) : null}
+
                   </View>
                   <Text style={{ color: active || unitDone ? C.txt : C.dim, fontFamily: F.black, fontSize: isOpen ? 22 : 18, lineHeight: isOpen ? 29 : 24, letterSpacing: -0.4, marginTop: 2 }}>{u.title}</Text>
                   <Text style={T.dim}>{u.sub}</Text>
@@ -86,10 +81,9 @@ export default function PathScreen({ onStart, onChest, onGuide, header, pro = tr
             {isOpen ? (
             <View style={{ marginTop: 8 }}>
             <Pressable onPress={() => { haptic('tap'); onGuide(u); }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, paddingHorizontal: 12, borderRadius: 12, backgroundColor: C.bg2, borderWidth: 1, borderColor: C.line, marginBottom: 8 }}>
-                <Book size={18} color={u.color} />
-                <Text style={{ color: C.dim, fontFamily: F.med, fontSize: 14, flex: 1 }}>Unit guide: the key ideas in 2 minutes</Text>
-                <Text style={{ color: u.color, fontFamily: F.bold, fontSize: 14 }}>Read</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 6, marginBottom: 4 }}>
+                <Book size={16} color={C.dim} />
+                <Text style={{ color: C.dim, fontFamily: F.med, fontSize: 13.5 }}>Read the 2-minute unit guide</Text>
               </View>
             </Pressable>
 
@@ -98,7 +92,7 @@ export default function PathScreen({ onStart, onChest, onGuide, header, pro = tr
               return (
                 <View key={l.id} style={{ flexDirection: 'row', gap: 12 }}>
                   <View style={{ width: 34, alignItems: 'center' }}>
-                    <View style={{ width: 34, height: 34, alignItems: 'center', justifyContent: 'center', marginTop: st === 'now' ? 18 : 10 }}>
+                    <View style={{ width: 34, height: 34, alignItems: 'center', justifyContent: 'center', marginTop: 10 }}>
                       {st === 'now' && <Pulse color={u.color} />}
                       <View
                         style={{
@@ -114,11 +108,12 @@ export default function PathScreen({ onStart, onChest, onGuide, header, pro = tr
                   </View>
                   <Pressable disabled={st === 'lock'} onPress={() => { haptic('tap'); onStart(l, u); }} style={({ pressed }) => ({ flex: 1, paddingVertical: 4, opacity: pressed ? 0.85 : 1 })}>
                     {st === 'now' ? (
-                      <View style={{ backgroundColor: C.card, borderRadius: 16, borderWidth: 1, borderColor: u.color, padding: 14, marginVertical: 4 }}>
-                        <Text style={[T.label, { color: u.color }]}>Up next</Text>
-                        <Text style={{ color: C.txt, fontFamily: F.head, fontSize: 18, marginTop: 4 }}>{l.title}</Text>
-                        <Text style={[T.dim, { marginTop: 2 }]}>{l.make.length} questions · up to 20 XP for right answers</Text>
-                        <Btn label="Start lesson" color={u.color} textColor="#0A0B0E" small onPress={() => onStart(l, u)} style={{ marginTop: 12 }} />
+                      <View style={{ paddingVertical: 10, flexDirection: 'row', alignItems: 'center' }}>
+                        <View style={{ flex: 1 }}>
+                          <Text style={{ color: C.txt, fontFamily: F.bold, fontSize: 16 }}>{l.title}</Text>
+                          <Text style={[T.dim, { fontSize: 13, color: u.color }]}>Up next · tap to start</Text>
+                        </View>
+                        <Text style={{ color: u.color, fontSize: 22 }}>›</Text>
                       </View>
                     ) : (
                       <View style={{ paddingVertical: 10, flexDirection: 'row', alignItems: 'center' }}>
@@ -135,7 +130,7 @@ export default function PathScreen({ onStart, onChest, onGuide, header, pro = tr
                 </View>
               );
             })}
-            <View style={{ flexDirection: 'row', gap: 12 }}>
+            {unitDone ? <View style={{ flexDirection: 'row', gap: 12 }}>
               <View style={{ width: 34, alignItems: 'center', paddingTop: 10 }}>
                 <Chest size={28} open={!!s.chests[u.id]} color={unitDone ? C.gold : '#3F444E'} />
               </View>
@@ -146,16 +141,13 @@ export default function PathScreen({ onStart, onChest, onGuide, header, pro = tr
                 </View>
                 {claimable && <Btn label="Claim" small color={C.gold} textColor="#1A1406" onPress={() => onChest(u)} style={{ width: 96 }} />}
               </View>
-            </View>
+            </View> : null}
             </View>
             ) : null}
           </View>
         );
       })}
-      <View style={{ alignItems: 'center', marginTop: 4, gap: 8, paddingHorizontal: 40 }}>
-        <Trophy size={40} color={UNITS.every((u) => u.lessons.every((l) => s.done[l.id] !== undefined)) ? C.gold : '#3F444E'} />
-        <Text style={[T.dim, { textAlign: 'center' }]}>Finish all 5 units to earn the course trophy. New units are added over time.</Text>
-      </View>
+      {footer}
     </ScrollView>
   );
 }

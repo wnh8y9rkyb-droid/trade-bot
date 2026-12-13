@@ -99,7 +99,7 @@ export function GymTab({ onStart }: { onStart: (g: GymItem) => void }) {
   return (
     <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 140, gap: 12 }}>
       <FadeUp>
-        <Text style={T.h1}>Practice</Text>
+        <Text style={T.h1}>Drills</Text>
         <Text style={[T.dim, { marginTop: 4, fontSize: 15 }]}>
           Drill one skill at a time with the strategy gym. Each label says how that idea did on data it was never tuned on. None of them is proven to make money.
         </Text>
