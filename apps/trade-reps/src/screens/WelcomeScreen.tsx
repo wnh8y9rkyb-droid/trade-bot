@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, Dimensions, Easing, Pressable, Text, View } from 'react-native';
+import { Animated, Dimensions, Easing, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Rect, Line } from 'react-native-svg';
 import { C, F } from '../theme';
@@ -25,9 +25,9 @@ function Logo() {
   ];
   return (
     <Animated.View style={{ transform: [{ translateY: a.interpolate({ inputRange: [0, 1], outputRange: [0, -8] }) }] }}>
-      <View style={{ width: 150, height: 150, borderRadius: 42, backgroundColor: C.greenDark, paddingBottom: 8 }}>
-        <View style={{ flex: 1, borderRadius: 42, backgroundColor: C.green, alignItems: 'center', justifyContent: 'center' }}>
-          <Svg width={100} height={100} viewBox="0 0 100 120">
+      <View style={{ width: 112, height: 112, borderRadius: 32, backgroundColor: C.greenDark, paddingBottom: 8 }}>
+        <View style={{ flex: 1, borderRadius: 32, backgroundColor: C.green, alignItems: 'center', justifyContent: 'center' }}>
+          <Svg width={76} height={76} viewBox="0 0 100 120">
             {bars.map(([o, h, l, c, up], i) => {
               const x = 12 + i * 22;
               const Y = (v: number) => 120 - v;
@@ -58,18 +58,32 @@ export default function WelcomeScreen({ onPick }: { onPick: (l: Level) => void }
   if (step === 0)
     return (
       <View style={{ flex: 1, backgroundColor: C.bg, paddingTop: ins.top, paddingBottom: ins.bottom + 20, paddingHorizontal: 24 }}>
-        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+        <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 20 }} showsVerticalScrollIndicator={false}>
           <Logo />
           <FadeUp delay={150}>
-            <Text style={[T.h1, { fontSize: 38, textAlign: 'center', marginTop: 28 }]}>Trade Reps</Text>
+            <Text style={[T.h1, { fontSize: 36, lineHeight: 48, textAlign: 'center', marginTop: 20 }]}>Trade Reps</Text>
           </FadeUp>
           <FadeUp delay={300}>
             <Text style={[T.dim, { fontSize: 17, lineHeight: 24, textAlign: 'center', marginTop: 8, maxWidth: 320 }]}>
               Daily practice for crypto traders. Train the skills you control: sizing, stops, fees and testing.
             </Text>
           </FadeUp>
-        </View>
-        <FadeUp delay={450}>
+          <View style={{ alignSelf: 'stretch', gap: 10, marginTop: 22 }}>
+            {[
+              ['15', 'lessons in 5 units, from first candle to judging backtests'],
+              ['5', 'new puzzles every day, built from real BTC price data'],
+              ['7', 'ranks to climb, from Paper Hands to Market Wizard'],
+            ].map(([n, t], i) => (
+              <FadeUp key={n + t} delay={420 + i * 120}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: C.card, borderRadius: 16, borderWidth: 2, borderColor: C.line, paddingVertical: 12, paddingHorizontal: 14 }}>
+                  <Text style={{ color: C.green, fontFamily: F.black, fontSize: 24, lineHeight: 32, width: 34, textAlign: 'center' }}>{n}</Text>
+                  <Text style={[T.body, { flex: 1, fontSize: 15 }]}>{t}</Text>
+                </View>
+              </FadeUp>
+            ))}
+          </View>
+        </ScrollView>
+        <FadeUp delay={800} style={{ paddingTop: 12 }}>
           <Btn label="Get started" onPress={() => setStep(1)} />
           <Text style={[T.dim, { textAlign: 'center', marginTop: 14, fontSize: 12 }]}>Practice only. No real money, not financial advice.</Text>
         </FadeUp>

@@ -145,8 +145,8 @@ export function CountUp({ to, style, prefix = '', duration = 900, delay = 0 }: {
 }
 
 export const T = StyleSheet.create({
-  h1: { color: C.txt, fontFamily: F.black, fontSize: 28, lineHeight: 34 },
-  h2: { color: C.txt, fontFamily: F.black, fontSize: 21, lineHeight: 27 },
+  h1: { color: C.txt, fontFamily: F.black, fontSize: 28, lineHeight: 38 },
+  h2: { color: C.txt, fontFamily: F.black, fontSize: 21, lineHeight: 29 },
   body: { color: C.txt, fontFamily: F.reg, fontSize: 16, lineHeight: 23 },
   dim: { color: C.dim, fontFamily: F.reg, fontSize: 14, lineHeight: 20 },
   label: { color: C.dim, fontFamily: F.black, fontSize: 12, letterSpacing: 1.2, textTransform: 'uppercase' },

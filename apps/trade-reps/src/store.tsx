@@ -15,12 +15,14 @@ export type State = {
   done: Record<string, number>; // lessonId -> best accuracy 0..1 (or -1 = tested out)
   chests: Record<string, boolean>;
   gems: number;
+  freezes: number;
+  freezeUsed: string | null;
   daily: Record<string, { score: number; total: number }>;
   byType: Record<string, { n: number; right: number }>;
 };
 
 const DEFAULT: State = {
-  level: null, xp: 0, rating: 800, solved: 0, streak: 0, bestStreak: 0, lastDay: null, xpByDay: {}, done: {}, chests: {}, gems: 0, daily: {}, byType: {},
+  level: null, xp: 0, rating: 800, solved: 0, streak: 0, bestStreak: 0, lastDay: null, xpByDay: {}, done: {}, chests: {}, gems: 0, freezes: 0, freezeUsed: null, daily: {}, byType: {},
 };
 const KEY = 'tradereps_v1';
 
@@ -41,6 +43,7 @@ type Ctx = {
   finishLesson: (id: string, accuracy: number, xp: number) => { streakUp: boolean };
   finishDaily: (score: number, total: number, xp: number) => { streakUp: boolean };
   openChest: (unitId: string) => number;
+  buyFreeze: () => boolean;
   reset: () => void;
 };
 const StoreCtx = createContext<Ctx>(null as any);
@@ -57,7 +60,15 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         if (v) {
           const loaded = { ...DEFAULT, ...JSON.parse(v) } as State;
           // streak breaks if a day was missed
-          if (loaded.lastDay && loaded.lastDay !== today() && loaded.lastDay !== yesterday()) loaded.streak = 0;
+          if (loaded.lastDay && loaded.lastDay !== today() && loaded.lastDay !== yesterday()) {
+            const d2 = new Date();
+            d2.setDate(d2.getDate() - 2);
+            if (loaded.lastDay === today(d2) && loaded.freezes > 0 && loaded.streak > 0) {
+              loaded.freezes -= 1;
+              loaded.lastDay = yesterday();
+              loaded.freezeUsed = today();
+            } else loaded.streak = 0;
+          }
           setS(loaded);
         }
       })
@@ -111,7 +122,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const finishLesson = useCallback((id: string, acc: number, xp: number) => {
     const cur = ref.current;
     const { next, streakUp } = bump(cur, xp);
-    next.done = { ...cur.done, [id]: Math.max(acc, cur.done[id] ?? 0) };
+    if (id !== 'gym') next.done = { ...cur.done, [id]: Math.max(acc, cur.done[id] ?? 0) };
+    if (acc === 1) next.gems = cur.gems + 5;
     commit(next);
     return { streakUp };
   }, [commit]);
@@ -132,9 +144,16 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     return g;
   }, [commit]);
 
+  const buyFreeze = useCallback(() => {
+    const cur = ref.current;
+    if (cur.gems < 50 || cur.freezes >= 2) return false;
+    commit({ ...cur, gems: cur.gems - 50, freezes: cur.freezes + 1 });
+    return true;
+  }, [commit]);
+
   const reset = useCallback(() => commit(DEFAULT), [commit]);
 
-  return <StoreCtx.Provider value={{ s, ready, setLevel, answer, finishLesson, finishDaily, openChest, reset }}>{children}</StoreCtx.Provider>;
+  return <StoreCtx.Provider value={{ s, ready, setLevel, answer, finishLesson, finishDaily, openChest, buyFreeze, reset }}>{children}</StoreCtx.Provider>;
 }
 
 export const useStore = () => useContext(StoreCtx);

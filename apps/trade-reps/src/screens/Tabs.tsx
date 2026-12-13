@@ -8,6 +8,8 @@ import { CandleChart } from '../components/charts';
 import { GYM, GymItem } from '../content/course';
 import { SEGS } from '../content/puzzles';
 import { today, useStore } from '../store';
+import { LiveMarketCard, RiskCalculator } from '../components/LiveMarket';
+import { Chest } from '../components/icons';
 
 const W = Math.min(Dimensions.get('window').width, 520);
 
@@ -23,8 +25,8 @@ export function DailyTab({ onStart }: { onStart: () => void }) {
   return (
     <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 140, gap: 14 }}>
       <FadeUp>
-        <View style={{ backgroundColor: '#B8408F', borderRadius: 24, paddingBottom: 6 }}>
-          <LinearGradient colors={['#FF6AD5', '#CE82FF']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ borderRadius: 24, padding: 20 }}>
+        <View style={{ backgroundColor: '#3B2A8F', borderRadius: 24, paddingBottom: 6 }}>
+          <LinearGradient colors={['#7C5CFF', '#4F46E5']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ borderRadius: 24, padding: 20 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
               <Calendar size={26} />
               <Text style={{ color: '#fff', fontFamily: F.black, fontSize: 14, letterSpacing: 1, textTransform: 'uppercase' }}>
@@ -45,7 +47,7 @@ export function DailyTab({ onStart }: { onStart: () => void }) {
                   <Text style={{ color: '#fff', fontFamily: F.bold }}>New set tomorrow</Text>
                 </View>
               ) : (
-                <Btn label="Start today's 5" color="#fff" dark="rgba(0,0,0,0.25)" textColor="#B8408F" onPress={onStart} />
+                <Btn label="Start today's 5" color="#fff" dark="rgba(0,0,0,0.25)" textColor="#4F46E5" onPress={onStart} />
               )}
             </View>
           </LinearGradient>
@@ -101,6 +103,9 @@ export function GymTab({ onStart }: { onStart: (g: GymItem) => void }) {
           Drill one skill at a time. Each label says how that idea did on data it was never tuned on. None of them is proven to make money.
         </Text>
       </FadeUp>
+      <FadeUp delay={60}>
+        <LiveMarketCard />
+      </FadeUp>
       {GYM.map((g, i) => {
         const tone = g.tone === 'good' ? { bg: '#16301A', fg: '#86EFAC' } : g.tone === 'warn' ? { bg: '#33260E', fg: '#FCD34D' } : { bg: C.blueSoft, fg: '#93D9FF' };
         return (
@@ -122,12 +127,14 @@ export function GymTab({ onStart }: { onStart: (g: GymItem) => void }) {
           </FadeUp>
         );
       })}
+      <Text style={[T.label, { marginTop: 10 }]}>Tools</Text>
+      <RiskCalculator />
     </ScrollView>
   );
 }
 
 export function ProfileTab({ onChangeLevel, onReset }: { onChangeLevel: () => void; onReset: () => void }) {
-  const { s } = useStore();
+  const { s, buyFreeze } = useStore();
   const rk = rankIndex(s.rating);
   const cur = RANKS[rk];
   const nxt = RANKS[rk + 1];
@@ -154,6 +161,31 @@ export function ProfileTab({ onChangeLevel, onReset }: { onChangeLevel: () => vo
           <Stat icon={<Bolt size={26} />} v={s.xp} l="Total XP" />
           <Stat icon={<Gem size={26} />} v={s.gems} l="Gems" />
         </View>
+      </FadeUp>
+      <FadeUp delay={110}>
+        <Card>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <View style={{ width: 48, height: 48, borderRadius: 14, backgroundColor: C.blueSoft, alignItems: 'center', justifyContent: 'center' }}>
+              <Flame size={30} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={{ color: C.txt, fontFamily: F.black, fontSize: 17 }}>Streak freeze</Text>
+              <Text style={T.dim}>Covers one missed day so your streak survives. You have {s.freezes}/2.</Text>
+            </View>
+          </View>
+          <Btn
+            label={s.freezes >= 2 ? 'Fully stocked' : `Get one · 50 gems`}
+            small
+            color={C.blue}
+            dark={C.blueDark}
+            disabled={s.gems < 50 || s.freezes >= 2}
+            onPress={() => { if (buyFreeze()) haptic('good'); }}
+            style={{ marginTop: 12 }}
+            icon={<Gem size={18} />}
+          />
+          <Text style={[T.dim, { fontSize: 12, marginTop: 8 }]}>Earn gems with perfect lessons (+5) and unit chests (+25).</Text>
+          {s.freezeUsed === today() && <Text style={{ color: C.blue, fontFamily: F.bold, marginTop: 6 }}>A freeze saved your streak yesterday.</Text>}
+        </Card>
       </FadeUp>
       <FadeUp delay={140}>
         <Card>

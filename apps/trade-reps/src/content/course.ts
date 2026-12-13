@@ -1,6 +1,7 @@
 import { Puzzle, mc, genSizing, genEV, genOverfit, genBug, genReplay, genTrend, stopQ, SEGS } from './puzzles';
 
-export type Lesson = { id: string; title: string; make: (() => Puzzle)[] };
+export type Tip = { title: string; points: string[] };
+export type Lesson = { id: string; title: string; make: (() => Puzzle)[]; tip?: Tip };
 export type Unit = { id: string; n: number; title: string; sub: string; color: string; dark: string; lessons: Lesson[] };
 
 const realCandle = () => {
@@ -31,12 +32,16 @@ export const UNITS: Unit[] = [
         mc('Crypto trades 24/7. A daily candle covers…', ['24 hours', '8 hours of market time', 'The US session only', '6.5 hours'], 0, 'Unlike stocks, crypto never closes, so a daily candle is a full 24 hours.'),
         mc('The same 3% move on a 1-hour chart vs a 1-minute chart…', ['Takes fewer candles on the 1-hour chart', 'Is bigger on the 1-hour chart', 'Is smaller on the 1-hour chart', 'Only shows on the 1-minute chart'], 0,
           'The move is the same size; the 1-hour chart just packs it into fewer, bigger candles.'),
+        mc('You see a scary red candle on the 1-minute chart. What should you check first?', ['The bigger timeframe, to see if it even matters', 'Sell everything right away', 'Buy because it is cheap now', 'Nothing, red always means down'], 0,
+          'Zoom out. A big candle on the 1-minute chart is often a tiny wiggle on the 1-hour chart. Decide which timeframe your plan lives on and judge moves on that one.'),
       ] },
       { id: 'u1l3', title: 'Long and short', make: [
         mc('"Going long" BTC means…', ['You buy and profit if price rises', 'You hold it for a long time', 'You profit if price falls', 'You use a long stop'], 0, 'Long = you own it and want the price to go up. It has nothing to do with how long you hold.'),
         mc('"Going short" means…', ['You profit if price falls', 'You hold for a short time', 'You buy a small amount', 'You sell everything you own'], 0, 'Short = you profit when price drops. On most spot exchanges beginners can only go long, which is fine.'),
         mc('A market order…', ['Fills right away at the best available price', 'Waits for your exact price', 'Never pays fees', 'Only works at market open'], 0,
           'Market orders fill now, at whatever price is available, and usually pay the higher "taker" fee. Limit orders wait for your price.'),
+        mc('You place a limit buy for BTC at $90,000 while it trades at $92,000. What happens?', ['It waits and only fills if price drops to $90,000', 'It fills now at $92,000', 'It fills now at $90,000', 'The exchange rejects it'], 0,
+          'A limit order only fills at your price or better. If price never comes down, it never fills, and that is fine: you missed a trade, not money.'),
       ] },
     ],
   },
@@ -56,7 +61,7 @@ export const UNITS: Unit[] = [
           'Risk is what you lose if the stop hits, not how much you buy. $1,000 × 1% = $10.'),
         genSizing, genSizing,
       ] },
-      { id: 'u2l3', title: 'Sizing drills', make: [genSizing, genSizing, genSizing, genSizing] },
+      { id: 'u2l3', title: 'Sizing drills', make: [genSizing, genSizing, genSizing, genSizing, genSizing] },
     ],
   },
   {
@@ -66,7 +71,7 @@ export const UNITS: Unit[] = [
         mc('An exchange charges 0.1% per side. What does one full trade (in and out) cost?', ['0.2%', '0.1%', '0.05%', 'Nothing if you win'], 0, 'You pay on the way in and on the way out: 0.1% + 0.1% = 0.2%, win or lose.'),
         genEV, genEV,
       ] },
-      { id: 'u3l2', title: 'Break-even win rate', make: [genEV, genEV, genEV] },
+      { id: 'u3l2', title: 'Break-even win rate', make: [genEV, genEV, genEV, genEV] },
       { id: 'u3l3', title: 'Why guessing fails', make: [
         mc('We tested 20 candlestick patterns on months of real BTC 15-minute data. They predicted the next move…', ['About 50/50, like a coin flip', 'About 70% of the time', 'About 90% of the time', 'Only on weekends'], 0,
           'Short-term direction is close to random. That is why this app trains decisions you control (size, stops, fees, testing) instead of guessing candles.'),
@@ -74,26 +79,95 @@ export const UNITS: Unit[] = [
           'You cannot control the next candle. You can always control how much you risk and whether you follow your plan.'),
         mc('A friend guessed right 5 trades in a row. That proves…', ['Nothing yet: 5 trades is a tiny sample', 'They found a real edge', 'They should go all in', 'The market is easy'], 0,
           'Flip a coin 5 times and 1 in 32 people get 5 heads. You need hundreds of trades before results mean much.'),
+        mc('A signal group says their calls win 80% of the time. What do you need to know before believing it?', ['How big the losses are vs the wins, after fees, over many trades', 'How many members the group has', 'If the leader drives a nice car', 'Nothing, 80% is great'], 0,
+          'Win rate alone means nothing. Win 80% of the time for +1% and lose 20% for −6%, and you lose money. Always ask for average win, average loss, fees and sample size.'),
       ] },
     ],
   },
   {
     id: 'u4', n: 4, title: 'Test like a pro', sub: 'Overfit or real? Spot the cheat', color: '#CE82FF', dark: '#9A55D0',
     lessons: [
-      { id: 'u4l1', title: 'Is this backtest real?', make: [genOverfit, genOverfit, genOverfit] },
-      { id: 'u4l2', title: 'Spot the cheating code', make: [genBug, genBug, genBug] },
+      { id: 'u4l1', title: 'Is this backtest real?', make: [genOverfit, genOverfit, genOverfit, genOverfit] },
+      { id: 'u4l2', title: 'Spot the cheating code', make: [genBug, genBug, genBug, genBug] },
       { id: 'u4l3', title: 'Mixed review', make: [genOverfit, genBug, genEV, genOverfit] },
     ],
   },
   {
     id: 'u5', n: 5, title: 'Plan your trades', sub: 'Real candles, graded on the plan', color: '#FF4B4B', dark: '#C93030',
     lessons: [
-      { id: 'u5l1', title: 'Trend filter drill', make: [genTrend, genTrend, genTrend] },
-      { id: 'u5l2', title: 'Plan replay', make: [genReplay, genSizing] },
+      { id: 'u5l1', title: 'Trend filter drill', make: [genTrend, genTrend, genTrend, genTrend] },
+      { id: 'u5l2', title: 'Plan replay', make: [genReplay, genSizing, genReplay] },
       { id: 'u5l3', title: 'Final exam', make: [genReplay, genOverfit, genBug, genEV, genTrend] },
     ],
   },
 ];
+
+export const TIPS: Record<string, Tip> = {
+  u1l1: { title: 'A candle is a summary', points: [
+    'Each candle shows four prices for one period: open, high, low and close.',
+    'Green means it closed above where it opened. Red means it closed below.',
+    'The thin lines (wicks) show the highest and lowest prices traded.',
+    'A candle describes the past. On its own it does not predict the next one.'] },
+  u1l2: { title: 'Pick your timeframe', points: [
+    'The same market looks different on 1-minute, 1-hour and daily charts.',
+    'Shorter timeframes are mostly random noise, and fees hit harder because moves are smaller.',
+    'Crypto trades 24/7, so a daily candle is a full 24 hours.',
+    'Decide which timeframe your plan uses before you trade, and judge moves on that one.'] },
+  u1l3: { title: 'Long, short and order types', points: [
+    'Long: you buy and profit if price goes up.',
+    'Short: you profit if price goes down. Most beginners only need long.',
+    'Market order: fills now at the best available price, usually with the higher fee.',
+    'Limit order: waits for your price. It may never fill, which costs you nothing.'] },
+  u2l1: { title: 'Decide your exit before you enter', points: [
+    'A stop-loss is the price where you admit the idea was wrong and get out.',
+    'Put it where normal wiggles will not reach it, like just below a recent low.',
+    'Too tight and random noise stops you out. Too wide and you must trade tiny.',
+    'Never move a stop further away once you are in a trade.'] },
+  u2l2: { title: 'The 1 to 2% rule', points: [
+    'Risk is what you lose if the stop hits, not how much you buy.',
+    'Most pros risk 1 to 2% of the account per trade, so a losing streak is survivable.',
+    'Position size = (account × risk %) ÷ stop distance %.',
+    'Example: $1,000 × 1% = $10 risk. With a 2% stop, buy $500 of BTC.'] },
+  u2l3: { title: 'Sizing until it is automatic', points: [
+    'Same formula every time: risk dollars ÷ stop distance.',
+    'A wider stop means a smaller position. A tighter stop means a bigger one.',
+    'If the answer is bigger than your account, you need leverage. Lower your risk or skip.'] },
+  u3l1: { title: 'Fees come out of every trade', points: [
+    'Exchanges charge a fee when you buy and again when you sell.',
+    'At 0.1% per side, every round trip costs 0.2%, win or lose.',
+    'If your average win is small, fees can eat the whole edge.'] },
+  u3l2: { title: 'Break-even win rate', points: [
+    'Win rate alone tells you nothing. Size of wins vs losses matters just as much.',
+    'Break-even win rate = average loss ÷ (average win + average loss), with fees added to the loss and removed from the win.',
+    'Expected value per trade = win% × avg win − loss% × avg loss, after fees. Positive is the goal.'] },
+  u3l3: { title: 'Control what you can', points: [
+    'We tested 20 popular candlestick patterns on months of real BTC data: about 50/50.',
+    'Short-term direction is close to random, so guessing it is not a skill you can train.',
+    'Sizing, stops, fees and honest testing are skills you can train. That is what this app drills.'] },
+  u4l1: { title: 'Most backtests lie a little', points: [
+    'Try enough ideas and one will look amazing by pure luck. That is overfitting.',
+    'The real test is data the strategy never saw while it was being built.',
+    'Few settings, hundreds of trades, fees included, and similar results on unseen data: that earns a paper test.',
+    'Only a live paper run that matches the backtest earns small real money.'] },
+  u4l2: { title: 'Common backtest cheats', points: [
+    'Lookahead: using a price you could not have known yet at trade time.',
+    'No fees or slippage: real fills are always a bit worse.',
+    'Survivorship: testing only on coins that still exist today.',
+    'Reporting the best of many tries on the same data used to pick it.'] },
+  u4l3: { title: 'Put it together', points: [
+    'Mixed questions from fees, testing and code. Take your time: you are graded on getting it right, not speed.'] },
+  u5l1: { title: 'Rules, not feelings', points: [
+    'A strategy is a checklist. Every rule must pass before you enter.',
+    'Trend filter: EMA 20 above EMA 50, BTC above its 200 EMA, and fees small next to the target.',
+    'Skipping a trade that fails a rule is a win for your process.'] },
+  u5l2: { title: 'Plan, then watch', points: [
+    'Pick direction, risk, stop and target before you see what happens.',
+    'Good plans: risk 1 to 2%, stop outside normal noise, target at least 1.5× the risk, little or no leverage.',
+    'You are graded on the plan. A good plan can lose and a bad plan can win; over hundreds of trades, the plan wins.'] },
+  u5l3: { title: 'Final exam', points: [
+    'Everything from the course in one session. Pass it and you have the core skills most new traders skip.'] },
+};
+UNITS.forEach((u) => u.lessons.forEach((l) => (l.tip = TIPS[l.id])));
 
 export const ALL_LESSONS = UNITS.flatMap((u) => u.lessons.map((l) => ({ ...l, unit: u })));
 

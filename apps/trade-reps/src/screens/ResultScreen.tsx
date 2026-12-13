@@ -38,7 +38,7 @@ export default function ResultScreen({ xp, correct, total, ratingDelta, streakUp
           <Animated.View style={{ transform: [{ scale: flame.interpolate({ inputRange: [0, 1], outputRange: [0.3, 1] }) }, { rotate: flame.interpolate({ inputRange: [0, 0.5, 1], outputRange: ['-12deg', '8deg', '0deg'] }) }] }}>
             <Flame size={150} />
           </Animated.View>
-          <CountUp to={s.streak} style={{ color: C.orange, fontFamily: F.black, fontSize: 84, marginTop: 4 }} duration={700} delay={250} />
+          <CountUp to={s.streak} style={{ color: C.orange, fontFamily: F.black, fontSize: 84, lineHeight: 104, marginTop: 4 }} duration={700} delay={250} />
           <Text style={[T.h1, { color: C.orange, marginTop: -6 }]}>day streak!</Text>
           <FadeUp delay={500}>
             <Text style={[T.dim, { textAlign: 'center', marginTop: 12, fontSize: 16 }]}>
@@ -76,7 +76,7 @@ export default function ResultScreen({ xp, correct, total, ratingDelta, streakUp
           ))}
         </View>
         <FadeUp delay={150}>
-          <Text style={[T.h1, { color: C.gold, textAlign: 'center', marginTop: 18, fontSize: 32 }]}>{head}</Text>
+          <Text style={[T.h1, { color: C.gold, textAlign: 'center', marginTop: 18, fontSize: 32, lineHeight: 42 }]}>{head}</Text>
           <Text style={[T.dim, { textAlign: 'center', marginTop: 4, fontSize: 16 }]}>{title}</Text>
         </FadeUp>
       </View>

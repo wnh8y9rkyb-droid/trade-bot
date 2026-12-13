@@ -5,7 +5,9 @@ import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-cont
 import { useFonts, Nunito_600SemiBold, Nunito_800ExtraBold, Nunito_900Black } from '@expo-google-fonts/nunito';
 import { C, F } from './src/theme';
 import { StoreProvider, useStore, today } from './src/store';
-import { Lesson, Unit, GymItem, GYM_GEN } from './src/content/course';
+import { Lesson, Unit, GymItem, GYM_GEN, Tip, UNITS, ALL_LESSONS } from './src/content/course';
+import { TipCard } from './src/components/TipCard';
+import { ScrollView } from 'react-native';
 import { Puzzle, setSeed, hash, genSizing, genEV, genOverfit, genBug, genReplay } from './src/content/puzzles';
 import WelcomeScreen from './src/screens/WelcomeScreen';
 import PathScreen from './src/screens/PathScreen';
@@ -13,16 +15,17 @@ import LessonScreen, { LessonResult } from './src/screens/LessonScreen';
 import ResultScreen from './src/screens/ResultScreen';
 import { DailyTab, GymTab, ProfileTab } from './src/screens/Tabs';
 import { Book, Calendar, Dumbbell, Flame, Gem, Bolt, Shield, Chest } from './src/components/icons';
-import { Btn, Pop, T, haptic } from './src/components/ui';
+import { Bar, Btn, Pop, T, haptic } from './src/components/ui';
 import Confetti from './src/components/Confetti';
 
 type Tab = 'learn' | 'daily' | 'gym' | 'me';
-type Session = { id: number; kind: 'lesson' | 'daily' | 'gym'; title: string; puzzles: Puzzle[]; accent: string; lessonId?: string; repeat?: boolean };
+type Session = { id: number; kind: 'lesson' | 'daily' | 'gym'; title: string; puzzles: Puzzle[]; accent: string; lessonId?: string; repeat?: boolean; tip?: Tip };
 type Route =
   | { name: 'tabs' }
   | { name: 'session'; s: Session }
   | { name: 'result'; s: Session; r: LessonResult; xp: number; streakUp: boolean }
-  | { name: 'chest'; unit: Unit; gems: number };
+  | { name: 'chest'; unit: Unit; gems: number }
+  | { name: 'guide'; unit: Unit };
 
 function Main() {
   const { s, ready, setLevel, finishLesson, finishDaily, openChest, reset } = useStore();
@@ -41,20 +44,16 @@ function Main() {
         title={ses.title}
         puzzles={ses.puzzles}
         accent={ses.accent}
+        tip={ses.tip}
         onExit={() => setRoute({ name: 'tabs' })}
         onDone={(r) => {
-          let xp: number;
+          // XP is earned only for right answers: max XP x share correct
+          const acc = r.total ? r.correct / r.total : 0;
+          const max = ses.kind === 'daily' ? 30 : ses.kind === 'gym' ? 15 : ses.repeat ? 10 : 20;
+          const xp = Math.round(max * acc);
           let streakUp = false;
-          if (ses.kind === 'daily') {
-            xp = 20 + r.correct * 3;
-            streakUp = finishDaily(r.correct, r.total, xp).streakUp;
-          } else if (ses.kind === 'lesson') {
-            xp = ses.repeat ? 5 : 10 + r.correct * 2 + (r.correct === r.total ? 5 : 0);
-            streakUp = finishLesson(ses.lessonId!, r.correct / r.total, xp).streakUp;
-          } else {
-            xp = 5 + r.correct * 2;
-            streakUp = finishLesson('gym', 0, xp).streakUp;
-          }
+          if (ses.kind === 'daily') streakUp = finishDaily(r.correct, r.total, xp).streakUp;
+          else streakUp = finishLesson(ses.kind === 'lesson' ? ses.lessonId! : 'gym', acc, xp).streakUp;
           setRoute({ name: 'result', s: ses, r, xp, streakUp });
         }}
       />
@@ -72,18 +71,19 @@ function Main() {
         onContinue={() => setRoute({ name: 'tabs' })}
       />
     );
+  if (route.name === 'guide') return <GuideScreen unit={route.unit} onClose={() => setRoute({ name: 'tabs' })} />;
   if (route.name === 'chest') return <ChestScreen unit={route.unit} gems={route.gems} onDone={() => setRoute({ name: 'tabs' })} />;
 
   const startLesson = (l: Lesson, u: Unit) => {
     setSeed(null);
     const repeat = s.done[l.id] !== undefined;
-    setRoute({ name: 'session', s: { id: Date.now(), kind: 'lesson', title: l.title, puzzles: l.make.map((f) => f()), accent: u.color, lessonId: l.id, repeat } });
+    setRoute({ name: 'session', s: { id: Date.now(), kind: 'lesson', title: l.title, puzzles: l.make.map((f) => f()), accent: u.color, lessonId: l.id, repeat, tip: l.tip } });
   };
   const startDaily = () => {
     setSeed(hash('daily-' + today()));
     const ps = [genSizing(), genEV(), genOverfit(), genBug(), genReplay()];
     setSeed(null);
-    setRoute({ name: 'session', s: { id: Date.now(), kind: 'daily', title: 'Daily 5', puzzles: ps, accent: C.purple } });
+    setRoute({ name: 'session', s: { id: Date.now(), kind: 'daily', title: 'Daily 5', puzzles: ps, accent: '#7C5CFF' } });
   };
   const startGym = (g: GymItem) => {
     setSeed(null);
@@ -95,7 +95,7 @@ function Main() {
     <View style={{ flex: 1, backgroundColor: C.bg, paddingTop: ins.top }}>
       <TopBar />
       <View style={{ flex: 1 }}>
-        {tab === 'learn' && <PathScreen onStart={startLesson} onChest={(u) => setRoute({ name: 'chest', unit: u, gems: openChest(u.id) })} />}
+        {tab === 'learn' && <PathScreen header={<LearnHeader />} onGuide={(u) => setRoute({ name: 'guide', unit: u })} onStart={startLesson} onChest={(u) => setRoute({ name: 'chest', unit: u, gems: openChest(u.id) })} />}
         {tab === 'daily' && <DailyTab onStart={startDaily} />}
         {tab === 'gym' && <GymTab onStart={startGym} />}
         {tab === 'me' && (
@@ -113,14 +113,71 @@ function Main() {
   );
 }
 
+function LearnHeader() {
+  const { s } = useStore();
+  const done = ALL_LESSONS.filter((l) => s.done[l.id] !== undefined).length;
+  const xpToday = s.xpByDay[today()] || 0;
+  return (
+    <View style={{ flexDirection: 'row', gap: 10, marginHorizontal: 16, marginBottom: 16 }}>
+      <View style={{ flex: 1, backgroundColor: C.card, borderRadius: 16, borderWidth: 2, borderColor: C.line, padding: 12 }}>
+        <Text style={T.label}>Course</Text>
+        <Text style={{ color: C.txt, fontFamily: F.black, fontSize: 17, marginVertical: 4 }}>{done}/{ALL_LESSONS.length} lessons</Text>
+        <Bar value={done / ALL_LESSONS.length} height={10} />
+      </View>
+      <View style={{ flex: 1, backgroundColor: C.card, borderRadius: 16, borderWidth: 2, borderColor: C.line, padding: 12 }}>
+        <Text style={T.label}>Daily goal</Text>
+        <Text style={{ color: C.txt, fontFamily: F.black, fontSize: 17, marginVertical: 4 }}>{Math.min(50, xpToday)}/50 XP</Text>
+        <Bar value={Math.min(1, xpToday / 50)} height={10} color={C.gold} />
+      </View>
+    </View>
+  );
+}
+
+function GuideScreen({ unit, onClose }: { unit: Unit; onClose: () => void }) {
+  const ins = useSafeAreaInsets();
+  return (
+    <View style={{ flex: 1, backgroundColor: C.bg, paddingTop: ins.top }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingVertical: 12, borderBottomWidth: 2, borderColor: C.line }}>
+        <Text style={[T.label, { color: unit.color }]}>Unit {unit.n} guidebook</Text>
+        <Pressable onPress={onClose} hitSlop={12}>
+          <Text style={{ color: C.blue, fontFamily: F.black, fontSize: 15 }}>DONE</Text>
+        </Pressable>
+      </View>
+      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: ins.bottom + 40, gap: 14 }}>
+        <Text style={T.h1}>{unit.title}</Text>
+        <Text style={[T.dim, { fontSize: 15, marginTop: -8 }]}>{unit.sub}. Read this any time, before or after the lessons.</Text>
+        {unit.lessons.map((l, i) => l.tip && (
+          <View key={l.id} style={{ gap: 6 }}>
+            <Text style={[T.label, { color: C.faint }]}>Lesson {i + 1} · {l.title}</Text>
+            <TipCard tip={l.tip} accent={unit.color} animate={false} />
+          </View>
+        ))}
+      </ScrollView>
+    </View>
+  );
+}
+
+function LogoMark({ size = 30 }: { size?: number }) {
+  return (
+    <View style={{ width: size, height: size, borderRadius: size * 0.3, backgroundColor: C.green, alignItems: 'center', justifyContent: 'flex-end', flexDirection: 'row', gap: size * 0.07, paddingHorizontal: size * 0.2, paddingBottom: size * 0.22, borderBottomWidth: 3, borderColor: C.greenDark }}>
+      {[0.3, 0.45, 0.38, 0.6].map((h, i) => (
+        <View key={i} style={{ width: size * 0.1, height: size * h, borderRadius: 2, backgroundColor: '#fff', opacity: i === 2 ? 0.6 : 1 }} />
+      ))}
+    </View>
+  );
+}
+
 function TopBar() {
   const { s } = useStore();
   const lvl = s.level === 'beginner' ? 'Beginner' : s.level === 'intermediate' ? 'Intermediate' : 'Advanced';
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 18, paddingVertical: 10, borderBottomWidth: 2, borderColor: C.line }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: C.card, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 6 }}>
-        <Shield size={16} color={C.green} />
-        <Text style={{ color: C.txt, fontFamily: F.black, fontSize: 13 }}>{lvl}</Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <LogoMark size={30} />
+        <View>
+          <Text style={{ color: C.txt, fontFamily: F.black, fontSize: 16, lineHeight: 20 }}>Trade Reps</Text>
+          <Text style={{ color: C.faint, fontFamily: F.bold, fontSize: 11, lineHeight: 14 }}>{lvl}</Text>
+        </View>
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
         <Chip icon={<Flame size={22} dim={!s.streak} />} v={s.streak} color={s.streak ? C.orange : C.faint} />

@@ -7,12 +7,15 @@ import { Bar, Btn, RichText, T, haptic } from '../components/ui';
 import { BugView, MCView, ReplayResult, ReplayView } from '../components/PuzzleViews';
 import { Check, Cross } from '../components/icons';
 import { useStore } from '../store';
+import { Tip } from '../content/course';
+import { TipCard } from '../components/TipCard';
 
 export type LessonResult = { correct: number; total: number; ratingDelta: number; bestCombo: number };
 
 const PRAISE = ['Nice!', 'Great job!', 'Correct!', 'Sharp!', 'You got it!', 'Clean!'];
 
-export default function LessonScreen({ title, puzzles, onExit, onDone, accent = C.green }: { title: string; puzzles: Puzzle[]; onExit: () => void; onDone: (r: LessonResult) => void; accent?: string }) {
+export default function LessonScreen({ title, puzzles, onExit, onDone, accent = C.green, tip }: { title: string; puzzles: Puzzle[]; onExit: () => void; onDone: (r: LessonResult) => void; accent?: string; tip?: Tip }) {
+  const [intro, setIntro] = useState(!!tip);
   const ins = useSafeAreaInsets();
   const width = Math.min(Dimensions.get('window').width, 520) - 40;
   const { answer } = useStore();
@@ -102,6 +105,28 @@ export default function LessonScreen({ title, puzzles, onExit, onDone, accent = 
 
   const progress = (i + (locked ? 1 : 0)) / puzzles.length;
   const fbColor = fb?.ok ? C.green : fb?.partial ? C.orange : C.red;
+
+  if (intro && tip)
+    return (
+      <View style={{ flex: 1, backgroundColor: C.bg, paddingTop: ins.top }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 20, paddingVertical: 12 }}>
+          <Pressable onPress={onExit} hitSlop={12}>
+            <Cross size={26} color={C.faint} />
+          </Pressable>
+          <View style={{ flex: 1 }}>
+            <Bar value={0} color={accent} />
+          </View>
+        </View>
+        <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 140 }}>
+          <Text style={[T.label, { color: accent, marginBottom: 10 }]}>Key idea · {title}</Text>
+          <TipCard tip={tip} accent={accent} />
+          <Text style={[T.dim, { marginTop: 16, textAlign: 'center' }]}>{puzzles.length} questions next. XP is based on how many you get right.</Text>
+        </ScrollView>
+        <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, padding: 20, paddingBottom: ins.bottom + 16, borderTopWidth: 2, borderColor: C.line, backgroundColor: C.bg }}>
+          <Btn label="Got it, start" color={accent} dark="rgba(0,0,0,0.35)" onPress={() => setIntro(false)} />
+        </View>
+      </View>
+    );
 
   return (
     <View style={{ flex: 1, backgroundColor: C.bg, paddingTop: ins.top }}>

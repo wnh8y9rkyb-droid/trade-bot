@@ -103,7 +103,7 @@ export function BugView({ p, selected, setSelected, locked }: { p: Bug; selected
   );
 }
 
-function Stepper({ label, value, onChange, min, max, step, fmt, hint }: { label: string; value: number; onChange: (v: number) => void; min: number; max: number; step: number; fmt: (v: number) => string; hint?: string }) {
+export function Stepper({ label, value, onChange, min, max, step, fmt, hint }: { label: string; value: number; onChange: (v: number) => void; min: number; max: number; step: number; fmt: (v: number) => string; hint?: string }) {
   const set = (v: number) => {
     haptic('tap');
     onChange(Math.min(max, Math.max(min, +v.toFixed(2))));
