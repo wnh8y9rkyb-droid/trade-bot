@@ -1,11 +1,11 @@
 {
- "updated": "2026-12-13T23:59:20+00:00",
+ "updated": "2026-12-14T00:01:22+00:00",
  "bankroll": 400.0,
- "balance": 279.92,
- "pnl": -120.08,
- "bets": 344,
- "win_pct": 25.3,
- "breakeven_pct": 26.7,
+ "balance": 276.43,
+ "pnl": -123.57,
+ "bets": 346,
+ "win_pct": 25.1,
+ "breakeven_pct": 26.8,
  "active": [
   "ALL:CVL",
   "ALL:CVLX3",
@@ -14,20 +14,20 @@
  ],
  "last_bet": {
   "strategy": "ALL:J330",
-  "ticker": "KXETH15M-26DEC131845-45",
-  "open": "2026-12-13T23:30:00Z",
-  "side": "yes",
-  "price": 0.34,
-  "contracts": 5,
+  "ticker": "KXETH15M-26DEC131900-00",
+  "open": "2026-12-13T23:45:00Z",
+  "side": "no",
+  "price": 0.37,
+  "contracts": 4,
   "fee": null,
-  "cost": 1.78,
-  "result": "no",
+  "cost": 1.55,
+  "result": "yes",
   "won": false,
-  "pnl": -1.78,
-  "why": "min 10: chart says yes worth 0.43, ask 0.32; bought min 11 at 0.34, held to end (first signal of 3 coins, 2% of $88.55)"
+  "pnl": -1.55,
+  "why": "min 8: chart says no worth 0.43, ask 0.32; bought min 9 at 0.37, held to end (first signal of 3 coins, 2% of $86.77)"
  },
- "bets_today_utc": 120,
- "pnl_today_utc": -240.95,
+ "bets_today_utc": 0,
+ "pnl_today_utc": 0,
  "strategies": {
   "ALL:CVLX3": {
    "bets": 118,
@@ -52,23 +52,23 @@
    "weeks_green": "1/1"
   },
   "ALL:J300": {
-   "bets": 85,
-   "win_pct": 31.8,
-   "breakeven_pct": 28.5,
-   "pnl": -0.68,
+   "bets": 86,
+   "win_pct": 31.4,
+   "breakeven_pct": 28.6,
+   "pnl": -2.62,
    "bankroll": 100.0,
-   "balance": 99.32,
+   "balance": 97.38,
    "retired": false,
    "days_green": "0/3",
    "weeks_green": "0/1"
   },
   "ALL:J330": {
-   "bets": 81,
-   "win_pct": 29.6,
-   "breakeven_pct": 29.1,
-   "pnl": -13.23,
+   "bets": 82,
+   "win_pct": 29.3,
+   "breakeven_pct": 29.2,
+   "pnl": -14.78,
    "bankroll": 100.0,
-   "balance": 86.77,
+   "balance": 85.22,
    "retired": false,
    "days_green": "0/3",
    "weeks_green": "0/1"
@@ -77,8 +77,8 @@
  "ticker": {
   "ALL:CVL": "LLLLLLLWLW",
   "ALL:CVLX3": "LLLLLLWLLL",
-  "ALL:J300": "LWLLWWLWWL",
-  "ALL:J330": "LWLLWWLWWL"
+  "ALL:J300": "WLLWWLWWLL",
+  "ALL:J330": "WLLWWLWWLL"
  },
  "recent": "",
  "model": {
@@ -86,10 +86,10 @@
   "b": 1.834
  },
  "notes": [
-  "KXBTC15M: no new settled windows",
-  "KXETH15M: no new settled windows",
-  "KXSOL15M: no new settled windows",
-  "market statuses seen: {}",
+  "KXBTC15M: 1 windows",
+  "KXETH15M: 1 windows",
+  "KXSOL15M: 1 windows",
+  "market statuses seen: {'/markets:finalized': 3}",
   "learning: kept {'a': -0.0552, 'b': 1.834} (new fit not better on unseen windows)"
  ]
 }
