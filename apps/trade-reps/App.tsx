@@ -28,6 +28,7 @@ import Confetti from './src/components/Confetti';
 import { freshSet } from './src/content/fresh';
 import WeekPlan from './src/screens/WeekPlan';
 import LaunchIntro from './src/components/LaunchIntro';
+import { PAYMENTS_LIVE, isProActive } from './src/payments';
 import { dueKeys, makerFor } from './src/content/review';
 import { BANK } from './src/content/bank';
 // One or two extra reps from the unit's question bank, so every run of a lesson is a bit different
@@ -49,7 +50,7 @@ type Route =
   | { name: 'sub'; which: 'daily' | 'drills' | 'league' };
 
 function Main() {
-  const { s, ready, setLevel, applyReview, deleteAccount, finishLesson, finishDaily, openChest, reset, setProfile, signIn, startTrial, setPro, skipPaywall } = useStore();
+  const { s, ready, setLevel, applyReview, deleteAccount, syncPro, finishLesson, finishDaily, openChest, reset, setProfile, signIn, startTrial, setPro, skipPaywall } = useStore();
   const [tab, setTab] = useState<Tab>('learn');
   const [route, setRoute] = useState<Route>({ name: 'tabs' });
   const [expiredSeen, setExpiredSeen] = useState(false);
@@ -59,6 +60,8 @@ function Main() {
   const [permTick, setPermTick] = useState(0);
   const ins = useSafeAreaInsets();
   useEffect(() => { loadCfg().then(setRcfg); }, []);
+  // Real payments: keep Pro in step with the App Store subscription
+  useEffect(() => { if (ready && PAYMENTS_LIVE) isProActive().then((v) => { if (v !== null) syncPro(v); }); }, [ready]);
   // Rebuild local reminders whenever practice, streak or trial state changes
   useEffect(() => {
     if (ready) syncReminders(s, rcfg);

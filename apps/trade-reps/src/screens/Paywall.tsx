@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -8,6 +8,7 @@ import { Btn, FadeUp, T } from '../components/ui';
 import { Check, Lock } from '../components/icons';
 import { LogoMark } from '../components/LogoMark';
 import { useStore } from '../store';
+import { PAYMENTS_LIVE, Prices, buy, getPrices, restore } from '../payments';
 import { LegalDoc, LegalLinks } from './Legal';
 
 export const PRICES = { yearly: 49.99, monthly: 6.99 };
@@ -109,9 +110,30 @@ export default function Paywall({ expired, onTrial, onBuy, onClose, name, reason
   const yearly = plan === 'yearly';
   const canTrial = !expired && !trialUsed;
   const trial = yearly && canTrial;
-  const go = () => {
-    if (trial) onTrial();
-    else Alert.alert('Payments open at launch', "This is a test build, so nothing is charged. You're unlocked for testing.", [{ text: 'OK', onPress: onBuy }]);
+  // Real App Store prices when payments are live; fallback text otherwise
+  const [px, setPx] = useState<Prices | null>(null);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { if (PAYMENTS_LIVE) getPrices().then(setPx); }, []);
+  const Y = px?.yearly || `$${PRICES.yearly}`, M = px?.monthly || `$${PRICES.monthly}`, YM = px?.yearlyPerMonth || '$4.17';
+  const go = async () => {
+    if (!PAYMENTS_LIVE) {
+      if (trial) onTrial();
+      else Alert.alert('Payments open at launch', "This is a test build, so nothing is charged. You're unlocked for testing.", [{ text: 'OK', onPress: onBuy }]);
+      return;
+    }
+    setBusy(true);
+    const r = await buy(plan);
+    setBusy(false);
+    if (r === 'ok') { if (trial) onTrial(); onBuy(); }
+    else if (r === 'error') Alert.alert('Purchase did not go through', 'Nothing was charged. Please try again in a moment.');
+  };
+  const doRestore = async () => {
+    if (!PAYMENTS_LIVE) return Alert.alert('Nothing to restore', 'No purchases found on this account yet.');
+    setBusy(true);
+    const ok = await restore();
+    setBusy(false);
+    if (ok) onBuy();
+    else Alert.alert('Nothing to restore', 'No active Trade Reps subscription was found for this Apple ID.');
   };
   const tags = [...(canTrial ? [{ t: '2-DAY TRIAL', bg: C.accent, fg: '#fff' }] : []), { t: 'SAVE 40%', bg: C.greenSoft, fg: C.green }];
   return (
@@ -127,7 +149,7 @@ export default function Paywall({ expired, onTrial, onBuy, onClose, name, reason
         <Rect x="0" y="0" width="100%" height="360" fill="url(#glow)" />
       </Svg>
       <ScrollView contentContainerStyle={{ paddingTop: ins.top + 16, paddingBottom: ins.bottom + 24, paddingHorizontal: 24, gap: 18 }}>
-        <Pressable onPress={() => Alert.alert('Nothing to restore', 'No purchases found on this account yet.')} hitSlop={10} style={{ alignSelf: 'flex-end' }}>
+        <Pressable onPress={doRestore} hitSlop={10} style={{ alignSelf: 'flex-end' }}>
           <Text style={{ color: C.dim, fontFamily: F.med, fontSize: 14 }}>Restore</Text>
         </Pressable>
         <FadeUp style={{ alignItems: 'center', gap: 6 }}>
@@ -169,14 +191,14 @@ export default function Paywall({ expired, onTrial, onBuy, onClose, name, reason
         </View>
 
         <View style={{ gap: 10 }}>
-          <PlanRow on={yearly} onPress={() => setPlan('yearly')} title="Yearly" tags={tags} price="$4.17/mo" sub={`$${PRICES.yearly} a year${canTrial ? ' after the trial' : ''}`} />
-          <PlanRow on={!yearly} onPress={() => setPlan('monthly')} title="Monthly" price={`$${PRICES.monthly}/mo`} sub="Billed monthly, cancel anytime" />
+          <PlanRow on={yearly} onPress={() => setPlan('yearly')} title="Yearly" tags={tags} price={`${YM}/mo`} sub={`${Y} a year${canTrial ? ' after the trial' : ''}`} />
+          <PlanRow on={!yearly} onPress={() => setPlan('monthly')} title="Monthly" price={`${M}/mo`} sub="Billed monthly, cancel anytime" />
         </View>
 
         <View style={{ alignItems: 'center', gap: 10 }}>
-          <Btn style={{ alignSelf: 'stretch' }} label={trial ? 'Start my 2-day free trial' : yearly ? `Subscribe · $${PRICES.yearly}/year` : `Subscribe · $${PRICES.monthly}/month`} onPress={go} />
+          <Btn style={{ alignSelf: 'stretch' }} label={busy ? 'One moment…' : trial ? 'Start my 2-day free trial' : yearly ? `Subscribe · ${Y}/year` : `Subscribe · ${M}/month`} disabled={busy} onPress={go} />
           <Text style={{ color: C.faint, fontFamily: F.reg, fontSize: 12, textAlign: 'center' }}>
-            {trial ? `Nothing charged today. Then $${PRICES.yearly}/year. Allow notifications and we'll remind you 12 hours before it ends. Cancel anytime.` : 'Cancel anytime in App Store settings.'}
+            {trial ? `Nothing charged today. Then ${Y}/year. Allow notifications and we'll remind you 12 hours before it ends. Cancel anytime.` : 'Cancel anytime in App Store settings.'}
           </Text>
           <Pressable onPress={onClose} hitSlop={12} style={{ paddingVertical: 6, paddingHorizontal: 16 }}>
             <Text style={{ color: C.dim, fontFamily: F.med, fontSize: 14 }}>{expired ? 'Continue with the free plan' : 'Not now'}</Text>

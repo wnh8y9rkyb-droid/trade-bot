@@ -1,0 +1,59 @@
+name: Trade Reps to TestFlight
+
+# Builds the iPhone app on Expo's servers and uploads it to TestFlight.
+# Run it by hand from the Actions tab (Run workflow), from a phone or laptop.
+# One-time setup first: the iOS signing credentials must exist on Expo (run `eas build -p ios`
+# once from a laptop and sign in with Apple), and the app must exist in App Store Connect.
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: trade-reps-testflight
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/trade-reps
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/trade-reps/package-lock.json
+
+      - uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+
+      - run: npm ci
+
+      - name: Type check
+        run: npx tsc --noEmit
+
+      - name: Add the RevenueCat key if it is set (payments stay off without it)
+        env:
+          RC_KEY: ${{ secrets.REVENUECAT_IOS_KEY }}
+        run: |
+          node -e "
+            const fs=require('fs');const j=JSON.parse(fs.readFileSync('app.json'));
+            j.expo.extra=j.expo.extra||{};j.expo.extra.revenuecatIosKey=process.env.RC_KEY||'';
+            fs.writeFileSync('app.json',JSON.stringify(j,null,2));
+            console.log('payments', process.env.RC_KEY ? 'ON' : 'OFF (no REVENUECAT_IOS_KEY secret)');"
+
+      - name: Link to the Expo project
+        run: |
+          eas init --non-interactive --force
+          node -e "
+            const fs=require('fs');const j=JSON.parse(fs.readFileSync('app.json'));
+            j.expo.updates={url:'https://u.expo.dev/'+j.expo.extra.eas.projectId};
+            fs.writeFileSync('app.json',JSON.stringify(j,null,2));"
+
+      - name: Build and upload to TestFlight
+        run: eas build --platform ios --profile production --non-interactive --auto-submit --no-wait

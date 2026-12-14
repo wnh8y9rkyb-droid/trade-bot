@@ -4,6 +4,7 @@ import { ALL_LESSONS, LEVEL_START, UNITS } from './content/course';
 import { Seen, addSeen } from './content/fresh';
 import { Review, applyResults } from './content/review';
 import type { Puzzle } from './content/puzzles';
+import { PAYMENTS_LIVE } from './payments';
 
 export type Level = 'beginner' | 'intermediate' | 'advanced';
 export type Profile = { coins: string[]; style: string; strategies: string[]; struggles: string[]; minutes: number; goal?: string; future?: string; regret?: string };
@@ -66,6 +67,7 @@ type Ctx = {
   reset: () => void;
   setProfile: (p: Profile, l: Level) => void;
   signIn: (a: Account) => void;
+  syncPro: (v: boolean) => void;
   deleteAccount: () => Promise<void>;
   startTrial: () => void;
   setPro: () => void;
@@ -204,9 +206,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const signIn = useCallback((a: Account) => commit({ ...ref.current, account: a }), [commit]);
   const startTrial = useCallback(() => commit({ ...ref.current, trialStart: Date.now(), paywallSeen: true }), [commit]);
   const setPro = useCallback(() => commit({ ...ref.current, pro: true, paywallSeen: true }), [commit]);
+  const syncPro = useCallback((v: boolean) => { if (!!ref.current.pro !== v) commit({ ...ref.current, pro: v }); }, [commit]);
   const skipPaywall = useCallback(() => commit({ ...ref.current, paywallSeen: true }), [commit]);
 
-  return <StoreCtx.Provider value={{ s, ready, setLevel, answer, markSeen, applyReview, finishLesson, finishDaily, openChest, buyFreeze, reset, deleteAccount, setProfile, signIn, startTrial, setPro, skipPaywall }}>{children}</StoreCtx.Provider>;
+  return <StoreCtx.Provider value={{ s, ready, setLevel, answer, markSeen, applyReview, finishLesson, finishDaily, openChest, buyFreeze, reset, deleteAccount, setProfile, signIn, startTrial, setPro, syncPro, skipPaywall }}>{children}</StoreCtx.Provider>;
 }
 
 import { weekKey, standings } from './league';
@@ -232,6 +235,8 @@ export const RP_PER_RIGHT = 10;
 export const TRIAL_MS = 2 * 24 * 60 * 60 * 1000;
 /** Pro access: paid, or inside the 2-day trial. */
 export function hasPro(st: State) {
+  // With real payments, Pro comes only from the App Store subscription (its free trial included)
+  if (PAYMENTS_LIVE) return !!st.pro;
   return !!st.pro || (!!st.trialStart && Date.now() - st.trialStart < TRIAL_MS);
 }
 export function trialLeft(st: State) {
