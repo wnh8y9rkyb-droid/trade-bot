@@ -8,6 +8,7 @@ import { Btn, FadeUp, T } from '../components/ui';
 import { Check, Lock } from '../components/icons';
 import { LogoMark } from '../components/LogoMark';
 import { useStore } from '../store';
+import { LegalDoc, LegalLinks } from './Legal';
 
 export const PRICES = { yearly: 49.99, monthly: 6.99 };
 
@@ -68,7 +69,7 @@ const FIX_SHORT: Record<string, string> = {
   fees: 'Beating the fees',
   start: 'Learning the basics',
 };
-const FEATS = ['All 5 units and every drill', 'Unlimited sim trades on real replays', 'Live BTC, ETH and SOL charts', 'Journal stats and the weekly league'];
+const FEATS = ['All 8 units and every drill', 'Unlimited sim trades on real replays', 'Live BTC, ETH and SOL charts', 'Journal stats and the weekly league'];
 const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 
 function PlanRow({ on, title, price, sub, tags, onPress }: { on: boolean; title: string; price: string; sub: string; tags?: { t: string; bg: string; fg: string }[]; onPress: () => void }) {
@@ -97,7 +98,7 @@ function PlanRow({ on, title, price, sub, tags, onPress }: { on: boolean; title:
  * Paywall (Figma v2). In this test build no real payment happens: real billing needs the App Store build
  * (StoreKit / RevenueCat). "Not now" stays visible, as App Store rules require.
  */
-export default function Paywall({ expired, onTrial, onBuy, onClose, name, reason }: { expired?: boolean; onTrial: () => void; onBuy: () => void; onClose: () => void; name?: string; reason?: PaywallReason }) {
+export default function Paywall({ expired, onTrial, onBuy, onClose, name, reason, onLegal }: { expired?: boolean; onTrial: () => void; onBuy: () => void; onClose: () => void; name?: string; reason?: PaywallReason; onLegal?: (d: LegalDoc) => void }) {
   const ins = useSafeAreaInsets();
   const { s: st } = useStore();
   const pf = st.profile;
@@ -175,13 +176,14 @@ export default function Paywall({ expired, onTrial, onBuy, onClose, name, reason
         <View style={{ alignItems: 'center', gap: 10 }}>
           <Btn style={{ alignSelf: 'stretch' }} label={trial ? 'Start my 2-day free trial' : yearly ? `Subscribe · $${PRICES.yearly}/year` : `Subscribe · $${PRICES.monthly}/month`} onPress={go} />
           <Text style={{ color: C.faint, fontFamily: F.reg, fontSize: 12, textAlign: 'center' }}>
-            {trial ? `Nothing charged today. Then $${PRICES.yearly}/year. Cancel anytime in App Store settings.` : 'Cancel anytime in App Store settings.'}
+            {trial ? `Nothing charged today. Then $${PRICES.yearly}/year. Allow notifications and we'll remind you 12 hours before it ends. Cancel anytime.` : 'Cancel anytime in App Store settings.'}
           </Text>
           <Pressable onPress={onClose} hitSlop={12} style={{ paddingVertical: 6, paddingHorizontal: 16 }}>
             <Text style={{ color: C.dim, fontFamily: F.med, fontSize: 14 }}>{expired ? 'Continue with the free plan' : 'Not now'}</Text>
           </Pressable>
         </View>
         <Text style={{ color: C.faint, fontFamily: F.reg, fontSize: 11, textAlign: 'center' }}>Practice with no real money. Not financial advice.</Text>
+        {onLegal ? <LegalLinks onOpen={onLegal} /> : null}
       </ScrollView>
     </View>
   );

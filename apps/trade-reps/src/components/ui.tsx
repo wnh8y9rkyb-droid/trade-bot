@@ -140,3 +140,29 @@ export const T = StyleSheet.create({
   dim: { color: C.dim, fontFamily: F.reg, fontSize: 14, lineHeight: 20 },
   label: { color: C.faint, fontFamily: F.bold, fontSize: 11.5, letterSpacing: 1, textTransform: 'uppercase' },
 });
+
+/** Quick fade + slight rise when a screen or tab opens. Key it by the screen name. */
+export function ScreenFade({ children, style }: { children: React.ReactNode; style?: ViewStyle }) {
+  const a = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    Animated.timing(a, { toValue: 1, duration: 220, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
+  }, []);
+  return <Animated.View style={[{ flex: 1 }, style, { opacity: a, transform: [{ translateY: a.interpolate({ inputRange: [0, 1], outputRange: [8, 0] }) }] }]}>{children}</Animated.View>;
+}
+
+/** Price text that flashes green or red for a moment when the value changes, like a real ticker. */
+export function TickerText({ value, text, style }: { value: number; text: string; style?: TextStyle }) {
+  const prev = useRef(value);
+  const a = useRef(new Animated.Value(0)).current;
+  const dir = useRef(0);
+  useEffect(() => {
+    if (value === prev.current) return;
+    dir.current = value > prev.current ? 1 : -1;
+    prev.current = value;
+    a.setValue(1);
+    Animated.timing(a, { toValue: 0, duration: 700, easing: Easing.out(Easing.quad), useNativeDriver: false }).start();
+  }, [value]);
+  const base = (style && (style as TextStyle).color) || C.txt;
+  const flash = dir.current >= 0 ? C.green : C.red;
+  return <Animated.Text style={[style, { color: a.interpolate({ inputRange: [0, 1], outputRange: [base as string, flash] }) }]}>{text}</Animated.Text>;
+}

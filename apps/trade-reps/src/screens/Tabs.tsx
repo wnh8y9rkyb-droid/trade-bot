@@ -1,3 +1,6 @@
+import { Platform, Switch } from 'react-native';
+import { HOURS, RemindCfg, hourLabel } from '../reminders';
+import { LegalDoc, LegalLinks } from './Legal';
 import React from 'react';
 import { Dimensions, Pressable, ScrollView, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -134,7 +137,7 @@ export function GymTab({ onStart }: { onStart: (g: GymItem) => void }) {
   );
 }
 
-export function ProfileTab({ onChangeLevel, onReset }: { onChangeLevel: () => void; onReset: () => void }) {
+export function ProfileTab({ onChangeLevel, onReset, remind, onRemind, onLegal }: { onChangeLevel: () => void; onReset: () => void; remind: RemindCfg; onRemind: (c: RemindCfg) => void; onLegal: (d: LegalDoc) => void }) {
   const { s, buyFreeze } = useStore();
   const rk = rankIndex(s.rating);
   const cur = RANKS[rk];
@@ -220,6 +223,33 @@ export function ProfileTab({ onChangeLevel, onReset }: { onChangeLevel: () => vo
         </FadeUp>
       )}
       <Card>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+          <View style={{ flex: 1 }}>
+            <Text style={{ color: C.txt, fontFamily: F.head, fontSize: 17 }}>Practice reminders</Text>
+            <Text style={[T.dim, { marginTop: 2 }]}>{Platform.OS === 'web' ? 'Reminders work in the phone app.' : remind.on ? `Daily at ${hourLabel(remind.hour)}, skipped on days you already practiced.` : 'Off'}</Text>
+          </View>
+          <Switch
+            value={remind.on}
+            disabled={Platform.OS === 'web'}
+            onValueChange={(v) => onRemind({ ...remind, on: v, asked: true })}
+            trackColor={{ true: C.accentDark, false: C.line }}
+            thumbColor="#fff"
+          />
+        </View>
+        {remind.on ? (
+          <View style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}>
+            {HOURS.map((h) => {
+              const on = h === remind.hour;
+              return (
+                <Pressable key={h} onPress={() => onRemind({ ...remind, hour: h })} style={{ flex: 1, paddingVertical: 8, borderRadius: 10, alignItems: 'center', backgroundColor: on ? C.accentSoft : C.cardHi, borderWidth: 1, borderColor: on ? C.accent : C.line }}>
+                  <Text style={{ color: on ? C.txt : C.dim, fontFamily: F.bold, fontSize: 13 }}>{hourLabel(h)}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        ) : null}
+      </Card>
+      <Card>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           <Shield size={22} color={C.dim} />
           <Text style={[T.dim, { flex: 1 }]}>Level: {s.level ? s.level[0].toUpperCase() + s.level.slice(1) : '-'}</Text>
@@ -228,6 +258,7 @@ export function ProfileTab({ onChangeLevel, onReset }: { onChangeLevel: () => vo
         <Btn label="Reset progress" small outline onPress={onReset} style={{ marginTop: 10 }} />
       </Card>
       <Text style={[T.dim, { textAlign: 'center', fontSize: 12 }]}>Practice only. No real money, not financial advice.</Text>
+      <LegalLinks onOpen={onLegal} />
     </ScrollView>
   );
 }

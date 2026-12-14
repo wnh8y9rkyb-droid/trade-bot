@@ -1,3 +1,4 @@
+import { MORE_UNITS, MORE_TIPS } from './course2';
 import { Puzzle, mc, genSizing, genEV, genOverfit, genBug, genReplay, genTrend, stopQ, SEGS, genChart } from './puzzles';
 
 export type Tip = { title: string; points: string[] };
@@ -167,6 +168,8 @@ export const TIPS: Record<string, Tip> = {
   u5l3: { title: 'Final exam', points: [
     'Everything from the course in one session. Pass it and you have the core skills most new traders skip.'] },
 };
+UNITS.push(...MORE_UNITS);
+Object.assign(TIPS, MORE_TIPS);
 UNITS.forEach((u) => u.lessons.forEach((l) => (l.tip = TIPS[l.id])));
 
 export const ALL_LESSONS = UNITS.flatMap((u) => u.lessons.map((l) => ({ ...l, unit: u })));

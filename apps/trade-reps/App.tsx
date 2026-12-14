@@ -23,8 +23,10 @@ import { Book, Calendar, Dumbbell, Flame, Gem, Bolt, Shield, Chest, Trophy, Char
 import { LinearGradient } from 'expo-linear-gradient';
 import { CandleChart } from './src/components/charts';
 import { SEGS } from './src/content/puzzles';
-import { Bar, Btn, Pop, T, haptic } from './src/components/ui';
+import { Bar, Btn, Pop, ScreenFade, T, haptic } from './src/components/ui';
 import Confetti from './src/components/Confetti';
+import Legal, { LegalDoc } from './src/screens/Legal';
+import { DEFAULT_CFG, RemindCfg, askPermission, loadCfg, saveCfg, syncReminders, hourLabel } from './src/reminders';
 
 const W = Math.min(require('react-native').Dimensions.get('window').width, 520);
 type Tab = 'learn' | 'trade' | 'me';
@@ -44,20 +46,40 @@ function Main() {
   const [tab, setTab] = useState<Tab>('learn');
   const [route, setRoute] = useState<Route>({ name: 'tabs' });
   const [expiredSeen, setExpiredSeen] = useState(false);
+  const [legal, setLegal] = useState<LegalDoc | null>(null);
+  const [rcfg, setRcfg] = useState<RemindCfg>(DEFAULT_CFG);
+  const [permTick, setPermTick] = useState(0);
   const ins = useSafeAreaInsets();
+  useEffect(() => { loadCfg().then(setRcfg); }, []);
+  // Rebuild local reminders whenever practice, streak or trial state changes
+  useEffect(() => {
+    if (ready) syncReminders(s, rcfg);
+  }, [ready, s.lastDay, s.streak, s.trialStart, s.pro, rcfg.on, rcfg.hour, permTick]);
+  const updateRemind = async (c: RemindCfg) => {
+    let next = c;
+    if (c.on && !rcfg.on) {
+      const ok = await askPermission();
+      next = { ...c, on: ok, asked: true };
+      if (!ok && Platform.OS !== 'web') Alert.alert('Notifications are off', 'Turn on notifications for Trade Reps in your phone Settings, then try again.');
+    }
+    setRcfg(next);
+    saveCfg(next);
+    haptic('tap');
+  };
 
   if (!ready) return <View style={{ flex: 1, backgroundColor: C.bg }} />;
   // First open: quiz -> making your plan -> sign in -> 2-day trial paywall
   if (!s.level) return <Onboarding onDone={(p, l) => { setProfile(p, l); setTab('learn'); }} />;
   if (!s.account) return <SignIn onDone={signIn} />;
+  if (legal) return <Legal doc={legal} onClose={() => setLegal(null)} />;
   const pro = hasPro(s);
   const name = s.account?.name || undefined;
-  if (!s.paywallSeen) return <Paywall name={name} onTrial={startTrial} onBuy={setPro} onClose={skipPaywall} />;
+  if (!s.paywallSeen) return <Paywall onLegal={setLegal} name={name} onTrial={() => { startTrial(); askPermission().then(() => setPermTick((t) => t + 1)); }} onBuy={setPro} onClose={skipPaywall} />;
   const expired = !!s.trialStart && !pro;
-  if (expired && !expiredSeen) return <Paywall expired name={name} onTrial={startTrial} onBuy={setPro} onClose={() => setExpiredSeen(true)} />;
+  if (expired && !expiredSeen) return <Paywall onLegal={setLegal} expired name={name} onTrial={() => { startTrial(); askPermission().then(() => setPermTick((t) => t + 1)); }} onBuy={setPro} onClose={() => setExpiredSeen(true)} />;
   if (route.name === 'lab') return <View style={{ flex: 1, backgroundColor: C.bg, paddingTop: ins.top }}><ChartLab onExit={() => setRoute({ name: 'tabs' })} /></View>;
   if (route.name === 'paywall')
-    return <Paywall expired={expired} reason={route.reason} name={name} onTrial={() => { startTrial(); setRoute({ name: 'tabs' }); }} onBuy={() => { setPro(); setRoute({ name: 'tabs' }); }} onClose={() => setRoute({ name: 'tabs' })} />;
+    return <Paywall onLegal={setLegal} expired={expired} reason={route.reason} name={name} onTrial={() => { startTrial(); askPermission().then(() => setPermTick((t) => t + 1)); setRoute({ name: 'tabs' }); }} onBuy={() => { setPro(); setRoute({ name: 'tabs' }); }} onClose={() => setRoute({ name: 'tabs' })} />;
 
   if (route.name === 'session') {
     const ses = route.s;
@@ -146,11 +168,18 @@ function Main() {
   return (
     <View style={{ flex: 1, backgroundColor: C.bg, paddingTop: ins.top }}>
       {tab === 'learn' ? <TopBar /> : <View style={{ height: 8 }} />}
-      <View style={{ flex: 1 }}>
+      <ScreenFade key={tab}>
         {tab === 'learn' && (
           <PathScreen
             pro={pro}
-            header={<NextStep onLesson={startLesson} onDaily={startDaily} onTrade={() => setTab('trade')} onDrills={() => setRoute({ name: 'sub', which: 'drills' })} />}
+            header={
+              <View>
+                <NextStep onLesson={startLesson} onDaily={startDaily} onTrade={() => setTab('trade')} onDrills={() => setRoute({ name: 'sub', which: 'drills' })} />
+                {!rcfg.asked && !rcfg.on && Platform.OS !== 'web' && Object.keys(s.done).length >= 1 ? (
+                  <RemindNudge onYes={() => updateRemind({ ...rcfg, on: true, asked: true })} onNo={() => { const c = { ...rcfg, asked: true }; setRcfg(c); saveCfg(c); }} />
+                ) : null}
+              </View>
+            }
             footer={<MorePractice onOpen={(w) => setRoute({ name: 'sub', which: w })} />}
             onGuide={(u) => setRoute({ name: 'guide', unit: u })}
             onStart={startLesson}
@@ -162,13 +191,16 @@ function Main() {
         {tab === 'me' && (
           <ProfileTab
             onChangeLevel={() => setLevel(null)}
+            remind={rcfg}
+            onRemind={updateRemind}
+            onLegal={setLegal}
             onReset={() => {
               if (Platform.OS === 'web') reset();
               else Alert.alert('Reset progress?', 'This clears your XP, streak, rank points and lessons on this phone.', [{ text: 'Cancel', style: 'cancel' }, { text: 'Reset', style: 'destructive', onPress: reset }]);
             }}
           />
         )}
-      </View>
+      </ScreenFade>
       <TabBar tab={tab} setTab={setTab} bottom={ins.bottom} />
     </View>
   );
@@ -356,8 +388,9 @@ function TabBar({ tab, setTab, bottom }: { tab: Tab; setTab: (t: Tab) => void; b
       {items.map((it) => {
         const on = tab === it.k;
         return (
-          <Pressable key={it.k} style={{ flex: 1, alignItems: 'center', gap: 4, paddingVertical: 2 }} onPress={() => { haptic('tap'); setTab(it.k); }}>
-            {it.icon(on ? C.accent : C.faint)}
+          <Pressable key={it.k} style={{ flex: 1, alignItems: 'center', gap: 4, paddingVertical: 2 }} onPress={() => { if (!on) haptic('tap'); setTab(it.k); }}>
+            <View style={{ position: 'absolute', top: -11, width: 28, height: 2.5, borderRadius: 2, backgroundColor: on ? C.accent : 'transparent' }} />
+            {on ? <Pop>{it.icon(C.accent)}</Pop> : it.icon(C.faint)}
             <Text style={{ color: on ? C.txt : C.faint, fontFamily: on ? F.bold : F.med, fontSize: 11.5 }}>{it.l}</Text>
           </Pressable>
         );
@@ -415,5 +448,27 @@ export default function App() {
         </View>
       </StoreProvider>
     </SafeAreaProvider>
+  );
+}
+
+function RemindNudge({ onYes, onNo }: { onYes: () => void; onNo: () => void }) {
+  return (
+    <Pop>
+      <View style={{ marginTop: 12, backgroundColor: C.card, borderRadius: 16, borderWidth: 1, borderColor: C.line, padding: 14 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: '#2A1C10', alignItems: 'center', justifyContent: 'center' }}>
+            <Flame size={22} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={{ color: C.txt, fontFamily: F.bold, fontSize: 15 }}>Want a daily nudge?</Text>
+            <Text style={{ color: C.dim, fontFamily: F.reg, fontSize: 13, marginTop: 2 }}>One reminder at {hourLabel(19)}, only on days you haven't practiced yet.</Text>
+          </View>
+        </View>
+        <View style={{ flexDirection: 'row', gap: 10, marginTop: 12 }}>
+          <Btn small outline label="No thanks" style={{ flex: 1 }} onPress={onNo} />
+          <Btn small label="Remind me" style={{ flex: 1 }} onPress={onYes} />
+        </View>
+      </View>
+    </Pop>
   );
 }

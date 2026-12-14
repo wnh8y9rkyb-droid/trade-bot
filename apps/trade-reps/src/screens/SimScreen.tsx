@@ -2,10 +2,11 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Dimensions, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { C, F } from '../theme';
-import { Btn, Card, FadeUp, Pop, T, haptic } from '../components/ui';
+import { Btn, Card, FadeUp, Pop, T, TickerText, haptic } from '../components/ui';
 import { CandleChart } from '../components/charts';
 import { Candle, SEGS, atr, ema, usd } from '../content/puzzles';
 import { Lock } from '../components/icons';
+import SEGS2_RAW from '../data/segs2.json';
 import { today } from '../store';
 
 /* ---------------- engine (works like a real spot exchange) ---------------- */
@@ -16,8 +17,15 @@ export const MAKER = 0.0015; // maker fee: limit orders that rest on the book
 type Side = 'long' | 'short';
 type Mode = 'replay' | 'live';
 type Coin = 'BTC' | 'ETH' | 'SOL';
-type TF = 60 | 300 | 900 | 3600;
-const TF_LABEL: Record<TF, string> = { 60: '1m', 300: '5m', 900: '15m', 3600: '1h' };
+type TF = 60 | 300 | 900 | 3600 | 86400;
+const TF_LABEL: Record<TF, string> = { 60: '1m', 300: '5m', 900: '15m', 3600: '1h', 86400: '1d' };
+// Replay library: real past charts for each coin and timeframe (Binance spot history)
+type RSeg = { coin: Coin; tf: TF; t: number; c: Candle[] };
+const TF_OF: Record<string, TF> = { '15m': 900, '1h': 3600, '1d': 86400 };
+const RSEGS: RSeg[] = [
+  ...SEGS.map((g) => ({ coin: 'BTC' as Coin, tf: 900 as TF, t: g.t, c: g.c })),
+  ...(SEGS2_RAW as { coin: Coin; tf: string; t: number; c: Candle[] }[]).map((g) => ({ coin: g.coin, tf: TF_OF[g.tf], t: g.t, c: g.c })),
+];
 // Typical spread and top-of-book depth (USD) for each coin
 const MKT: Record<Coin, { spread: number; depth: number }> = {
   BTC: { spread: 0.0002, depth: 2_500_000 },
@@ -499,7 +507,7 @@ function AssetRow({ coin, price, chg, sub, onCoin }: { coin: Coin; price: number
         <Text style={{ color: C.faint, fontFamily: F.reg, fontSize: 12 }}>{sub}</Text>
       </View>
       <View style={{ alignItems: 'flex-end' }}>
-        <Text style={{ color: C.txt, fontFamily: F.bold, fontSize: 20, letterSpacing: -0.3 }}>{price ? price.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '—'}</Text>
+        <TickerText value={price} text={price ? price.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '—'} style={{ color: C.txt, fontFamily: F.bold, fontSize: 20, letterSpacing: -0.3 }} />
         <Text style={{ color: chg >= 0 ? C.green : C.red, fontFamily: F.bold, fontSize: 12 }}>{chg >= 0 ? '+' : ''}{(chg * 100).toFixed(2)}% on chart</Text>
       </View>
     </Pressable>
@@ -581,8 +589,14 @@ function LinkRow({ onCustomize, onMore, mid }: { onCustomize?: () => void; onMor
 
 /** Replay charts hide the date; show times of day so the axis still reads like a real chart. */
 function replayTimes(n: number, seg: number) {
-  const q0 = (seg * 23) % 96; // start quarter-hour of the day
-  return Array.from({ length: n }).map((_, i) => ((q0 + i) % 12 === 0 && i > 1 && i < n - 2 ? `${String(Math.floor(((q0 + i) % 96) / 4)).padStart(2, '0')}:00` : null));
+  const g = RSEGS[seg];
+  if (g.tf === 86400) return Array.from({ length: n }).map((_, i) => (i > 0 && i % 20 === 0 && i < n - 2 ? `Day ${i}` : null));
+  const every = 12; // a label every 3h on 15m, every 12h on 1h
+  return Array.from({ length: n }).map((_, i) => {
+    const d = new Date((g.t + i * g.tf) * 1000);
+    const ok = (Math.floor((g.t + i * g.tf) / g.tf) % every) === 0 && i > 1 && i < n - 2;
+    return ok ? `${String(d.getUTCHours()).padStart(2, '0')}:00` : null;
+  });
 }
 function liveTimes(t: number[] | undefined, n: number) {
   if (!t || !t.length) return Array.from({ length: n }).map(() => null);
@@ -592,8 +606,9 @@ function liveTimes(t: number[] | undefined, n: number) {
 
 /* ---------------- replay ---------------- */
 
-function pickSeg() {
-  return Math.floor(Math.random() * SEGS.length);
+function pickSeg(coin: Coin = 'BTC', tf: TF = 900) {
+  const pool = RSEGS.map((g, i) => ({ g, i })).filter(({ g }) => g.coin === coin && g.tf === tf);
+  return pool[Math.floor(Math.random() * pool.length)].i;
 }
 const START_SHOWN = 45;
 
@@ -619,7 +634,7 @@ function marksFor(pos: Pos | null, pend: Pending | null) {
 
 function Replay({ sim, save, pro, onPaywall, W, onMore }: { sim: Sim; save: (s: Sim) => void; pro: boolean; onPaywall: () => void; W: number; onMore: () => void }) {
   const coachOn = !!sim.coach;
-  const [seg, setSeg] = useState(pickSeg);
+  const [seg, setSeg] = useState(() => pickSeg());
   const [shown, setShown] = useState(START_SHOWN);
   const [pos, setPos] = useState<Pos | null>(null);
   const [pend, setPend] = useState<Pending | null>(null);
@@ -632,7 +647,8 @@ function Replay({ sim, save, pro, onPaywall, W, onMore }: { sim: Sim; save: (s: 
   const [preset, setPreset] = useState<Ticket['stopK'] | undefined>();
   const [playing, setPlaying] = useState(false);
   const book = !!sim.book;
-  const all = SEGS[seg].c;
+  const rs = RSEGS[seg];
+  const all = rs.c;
   const vis = all.slice(0, shown);
   const price = vis[vis.length - 1][3];
   const ended = shown >= all.length;
@@ -680,13 +696,25 @@ function Replay({ sim, save, pro, onPaywall, W, onMore }: { sim: Sim; save: (s: 
     return () => clearTimeout(t);
   });
 
-  const { bid, ask } = quote(price);
+  const { bid, ask } = quote(price, rs.coin);
   // Unrealized P/L marks to the price you could close at (bid for longs, ask for shorts)
   const unreal = pos ? (pos.side === 'long' ? bid - pos.entry : pos.entry - ask) * pos.qty - pos.feeIn : 0;
 
+  // Switch coin or timeframe: loads a fresh real chart (only while flat, so a trade is never orphaned)
+  const busy = !!pos || !!pend;
+  const switchTo = (coin: Coin, tf: TF) => {
+    if (busy) return;
+    setSeg(pickSeg(coin, tf));
+    setShown(START_SHOWN);
+    setDone(null);
+    setTicket(null);
+    setCoach(null);
+    setPlaying(false);
+  };
+
   const newReplay = () => {
     if (!pro && (sim.replayDay === today() ? sim.replaysToday : 0) >= 1) return onPaywall();
-    setSeg(pickSeg());
+    setSeg(pickSeg(rs.coin, rs.tf));
     setShown(START_SHOWN);
     setDone(null);
     setPos(null);
@@ -697,10 +725,10 @@ function Replay({ sim, save, pro, onPaywall, W, onMore }: { sim: Sim; save: (s: 
 
   return (
     <View>
-      <AssetRow coin="BTC" price={price} chg={price / vis[0][0] - 1} sub="Replay · real past chart" />
-      <TfRow tfs={[900]} tf={900} ind={!!sim.ind} onInd={() => save({ ...sim, ind: !sim.ind })} />
+      <AssetRow coin={rs.coin} price={price} chg={price / vis[0][0] - 1} sub={`Replay · real past ${TF_LABEL[rs.tf]} chart`} onCoin={busy ? undefined : () => switchTo(rs.coin === 'BTC' ? 'ETH' : rs.coin === 'ETH' ? 'SOL' : 'BTC', rs.tf)} />
+      <TfRow tfs={[900, 3600, 86400]} tf={rs.tf} onTf={busy ? undefined : (t) => switchTo(rs.coin, t)} ind={!!sim.ind} onInd={() => save({ ...sim, ind: !sim.ind })} />
       <BigChart c={vis} marks={marksFor(pos, pend)} times={replayTimes(vis.length, seg)} ema={!!sim.ind} />
-      {book ? <OrderBook mid={price} coin="BTC" /> : null}
+      {book ? <OrderBook mid={price} coin={rs.coin} /> : null}
       {fill ? <FillReceipt f={fill} onClose={() => setFill(null)} /> : null}
 
       {done ? (
@@ -731,7 +759,7 @@ function Replay({ sim, save, pro, onPaywall, W, onMore }: { sim: Sim; save: (s: 
         </Pop>
       ) : pos ? (
         <View>
-          <PosCard pos={pos} coin="BTC" unreal={unreal}>
+          <PosCard pos={pos} coin={rs.coin} unreal={unreal}>
             <EditLevels key={`${pos.stop}-${pos.target}`} pos={pos} price={price} onSave={(a, b) => setPos(withLevels(pos, a, b))} />
           </PosCard>
           <View style={{ flexDirection: 'row', gap: 10, marginTop: 12 }}>
@@ -753,6 +781,7 @@ function Replay({ sim, save, pro, onPaywall, W, onMore }: { sim: Sim; save: (s: 
         <CoachStop side={coach} onPick={(k) => { setCoached(true); setPreset(k); setTicket(coach); setCoach(null); }} />
       ) : ticket ? (
         <TicketCard
+          coin={rs.coin}
           c={vis}
           price={price}
           balance={sim.balance}
@@ -763,9 +792,9 @@ function Replay({ sim, save, pro, onPaywall, W, onMore }: { sim: Sim; save: (s: 
           onCancel={() => setTicket(null)}
           onConfirm={(o) => {
             if (o.type === 'limit' && o.limit) {
-              setPend({ side: o.side, limit: o.limit, qty: o.qty, stop: o.stop, target: o.target, risk: o.risk, coin: 'BTC', mode: 'replay', at: Date.now() });
+              setPend({ side: o.side, limit: o.limit, qty: o.qty, stop: o.stop, target: o.target, risk: o.risk, coin: rs.coin, mode: 'replay', at: Date.now() });
             } else {
-              const r = openMarket(o, o.side, price, 'BTC', 'replay');
+              const r = openMarket(o, o.side, price, rs.coin, 'replay');
               setPos(r.pos);
               setFill(r.fill);
             }
