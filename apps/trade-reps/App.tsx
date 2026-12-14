@@ -25,6 +25,10 @@ import { CandleChart } from './src/components/charts';
 import { SEGS } from './src/content/puzzles';
 import { Bar, Btn, Pop, ScreenFade, T, haptic } from './src/components/ui';
 import Confetti from './src/components/Confetti';
+import { freshSet } from './src/content/fresh';
+import { BANK } from './src/content/bank';
+// One or two extra reps from the unit's question bank, so every run of a lesson is a bit different
+const bonusReps = (u: Unit) => { const b = BANK[u.id] || []; return b.length ? [b[Math.floor(Math.random() * b.length)]] : []; };
 import Legal, { LegalDoc } from './src/screens/Legal';
 import { DEFAULT_CFG, RemindCfg, askPermission, loadCfg, saveCfg, syncReminders, hourLabel } from './src/reminders';
 
@@ -132,22 +136,22 @@ function Main() {
     if (u.n > 1 && !pro) return setRoute({ name: 'paywall', reason: 'unit' });
     setSeed(null);
     const repeat = s.done[l.id] !== undefined;
-    setRoute({ name: 'session', s: { id: Date.now(), kind: 'lesson', title: l.title, puzzles: l.make.map((f) => f()), accent: u.color, lessonId: l.id, repeat, tip: l.tip } });
+    setRoute({ name: 'session', s: { id: Date.now(), kind: 'lesson', title: l.title, puzzles: freshSet([...l.make, ...bonusReps(u)], s.seen || {}, u), accent: u.color, lessonId: l.id, repeat, tip: l.tip } });
   };
   const startDaily = () => {
     setSeed(hash('daily-' + today()));
     // Spaced repeat: one hands-on chart task every day, harder by level
     const beginnerTasks = ['support', 'stop', 'target', 'resistance'] as const;
-    const chartTask = s.level === 'beginner' ? genChart(beginnerTasks[hash(today()) % beginnerTasks.length])() : genChart('trade')();
-    const ps = [genSizing(), genEV(), chartTask, genOverfit(), s.level === 'advanced' ? genReplay() : genBug()];
+    const chartGen = s.level === 'beginner' ? genChart(beginnerTasks[hash(today()) % beginnerTasks.length]) : genChart('trade');
+    const ps = freshSet([genSizing, genEV, chartGen, genOverfit, s.level === 'advanced' ? genReplay : genBug], s.seen || {});
     setSeed(null);
     setRoute({ name: 'session', s: { id: Date.now(), kind: 'daily', title: 'Daily 5', puzzles: ps, accent: C.accent } });
   };
   const startGym = (g: GymItem) => {
     if (!pro) return setRoute({ name: 'paywall', reason: 'drills' });
     setSeed(null);
-    const n = g.k === 'replay' ? 2 : 5;
-    setRoute({ name: 'session', s: { id: Date.now(), kind: 'gym', title: g.name, puzzles: Array.from({ length: n }).map(() => GYM_GEN[g.k]()), accent: C.accent } });
+    const n = g.k === 'replay' ? 2 : g.k === 'mixed' ? 8 : 5;
+    setRoute({ name: 'session', s: { id: Date.now(), kind: 'gym', title: g.name, puzzles: freshSet(Array.from({ length: n }).map(() => GYM_GEN[g.k]), s.seen || {}), accent: C.accent } });
   };
 
   if (route.name === 'sub') {

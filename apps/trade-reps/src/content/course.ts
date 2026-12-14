@@ -178,8 +178,10 @@ export const LEVEL_START: Record<string, number> = { beginner: 0, intermediate: 
 
 export type GymItem = { k: keyof typeof GYM_GEN; name: string; desc: string; badge: string; tone: 'good' | 'warn' | 'info'; seg: number; ema?: boolean };
 import { GEN } from './puzzles';
-export const GYM_GEN = GEN;
+import { bankUpTo } from './bank';
+export const GYM_GEN = { ...GEN, mixed: () => { const b = bankUpTo(8); return b[Math.floor(Math.random() * b.length)](); } };
 export const GYM: GymItem[] = [
+  { k: 'mixed', name: 'Mixed review', desc: 'Fresh questions from every unit: candles, stops, fees, backtests, streaks. New numbers every time.', badge: 'Never repeats', tone: 'good', seg: 14 },
   { k: 'trend', name: 'Trend filter', desc: 'EMA 20/50 cross, only when BTC is in an uptrend.', badge: 'Held up on unseen data', tone: 'good', seg: 5, ema: true },
   { k: 'crash', name: 'Crash bounce', desc: 'Buy small coins after a sharp drop. Drills sizing on volatile coins.', badge: 'Promising, still testing', tone: 'warn', seg: 20 },
   { k: 'overfit', name: 'Is this backtest real?', desc: 'Judge strategies like a pro: trade, paper-test or reject.', badge: 'Core skill', tone: 'info', seg: 30 },

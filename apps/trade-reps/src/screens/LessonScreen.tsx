@@ -8,6 +8,7 @@ import { Bar, Btn, RichText, T, haptic } from '../components/ui';
 import { BugView, MCView, ReplayResult, ReplayView } from '../components/PuzzleViews';
 import { Check, Cross } from '../components/icons';
 import { useStore } from '../store';
+import { sig } from '../content/fresh';
 import { Tip } from '../content/course';
 import { TipCard } from '../components/TipCard';
 
@@ -20,7 +21,7 @@ export default function LessonScreen({ title, puzzles, onExit, onDone, accent = 
   const [intro, setIntro] = useState(!!tip);
   const ins = useSafeAreaInsets();
   const width = Math.min(Dimensions.get('window').width, 520) - 40;
-  const { answer } = useStore();
+  const { answer, markSeen } = useStore();
   const [i, setI] = useState(0);
   const [sel, setSel] = useState<number | null>(null);
   const [locked, setLocked] = useState(false);
@@ -55,6 +56,7 @@ export default function LessonScreen({ title, puzzles, onExit, onDone, accent = 
       const q = String(cur.q || cur.title || (cur.kind === 'chart' ? 'Chart task' : type)).replace(/\*\*/g, '').split('\n')[0];
       stats.current.misses.push({ n: i + 1, type, q: q.length > 90 ? q.slice(0, 88) + '…' : q, why });
     }
+    markSeen(sig(puzzles[i]), ok);
     const delta = ratingCounts ? answer(type, rating, score) : null;
     if (delta !== null) stats.current.delta += delta;
     if (ok) {

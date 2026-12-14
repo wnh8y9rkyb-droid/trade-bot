@@ -154,7 +154,7 @@ export function ProfileTab({ onChangeLevel, onReset, remind, onRemind, onLegal }
           <View style={{ alignSelf: 'stretch', marginTop: 16 }}>
             <Bar value={prog} color={cur.color} height={14} />
             <Text style={[T.dim, { marginTop: 6, textAlign: 'center' }]}>
-              {nxt ? `${Math.max(0, Math.ceil(nxt.min - s.rating))} RP to ${nxt.name}` : 'Top rank reached'}
+              {nxt ? `${Math.max(1, Math.ceil((nxt.min - s.rating) / 10))} more right answers to ${nxt.name}` : 'Top rank reached'}
             </Text>
           </View>
         </Card>
@@ -196,10 +196,10 @@ export function ProfileTab({ onChangeLevel, onReset, remind, onRemind, onLegal }
             <View key={r.name} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8, opacity: i <= rk ? 1 : 0.45 }}>
               <RankBadge color={r.color} level={i} size={34} />
               <Text style={{ color: i === rk ? r.color : C.txt, fontFamily: F.bold, fontSize: 15.5, flex: 1 }}>{r.name}</Text>
-              <Text style={T.dim}>{r.min} RP</Text>
+              <Text style={T.dim}>{r.min / 10} right</Text>
             </View>
           ))}
-          <Text style={[T.dim, { fontSize: 12, marginTop: 6 }]}>Rank points only come from right answers, scaled by difficulty. Wrong answers earn 0. Your rank measures decision skill in practice, not trading profits.</Text>
+          <Text style={[T.dim, { fontSize: 12, marginTop: 6 }]}>Every right answer is worth 10 rank points, so each rank takes an exact number of right answers. Wrong answers earn 0, and you never get the same question twice. Your rank measures decision skill in practice, not trading profits.</Text>
         </Card>
       </FadeUp>
       {types.length > 0 && (

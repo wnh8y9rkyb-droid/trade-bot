@@ -1,6 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { ALL_LESSONS, LEVEL_START, UNITS } from './content/course';
+import { Seen, addSeen } from './content/fresh';
 
 export type Level = 'beginner' | 'intermediate' | 'advanced';
 export type Profile = { coins: string[]; style: string; strategies: string[]; struggles: string[]; minutes: number; goal?: string; future?: string; regret?: string };
@@ -30,6 +31,7 @@ export type State = {
   freezeUsed: string | null;
   daily: Record<string, { score: number; total: number }>;
   byType: Record<string, { n: number; right: number }>;
+  seen?: Seen; // questions already answered, so they are not recycled
 };
 
 const DEFAULT: State = {
@@ -52,6 +54,7 @@ type Ctx = {
   ready: boolean;
   setLevel: (l: Level | null) => void;
   answer: (type: string, puzzleRating: number, score: number) => number;
+  markSeen: (key: string, ok: boolean) => void;
   finishLesson: (id: string, accuracy: number, xp: number) => { streakUp: boolean };
   finishDaily: (score: number, total: number, xp: number) => { streakUp: boolean };
   openChest: (unitId: string) => number;
@@ -118,13 +121,17 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   const answer = useCallback((type: string, pr: number, score: number) => {
     const cur = ref.current;
-    // Rank points: right answers earn points scaled by difficulty; wrong answers earn nothing.
-    const d = score >= 1 ? Math.round(10 * (pr / 1000)) : 0;
+    // Rank points: every right answer is exactly 10 RP, so each rank takes an exact number of right answers. Wrong = 0.
+    const d = score >= 1 ? RP_PER_RIGHT : 0;
     const bt = { ...cur.byType };
     const t = bt[type] || { n: 0, right: 0 };
     bt[type] = { n: t.n + 1, right: t.right + (score >= 1 ? 1 : 0) };
     commit({ ...cur, rating: cur.rating + d, solved: cur.solved + 1, byType: bt });
     return d;
+  }, [commit]);
+
+  const markSeen = useCallback((key: string, ok: boolean) => {
+    commit({ ...ref.current, seen: addSeen(ref.current.seen, key, ok) });
   }, [commit]);
 
   const bump = (cur0: State, xp: number) => {
@@ -185,7 +192,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const setPro = useCallback(() => commit({ ...ref.current, pro: true, paywallSeen: true }), [commit]);
   const skipPaywall = useCallback(() => commit({ ...ref.current, paywallSeen: true }), [commit]);
 
-  return <StoreCtx.Provider value={{ s, ready, setLevel, answer, finishLesson, finishDaily, openChest, buyFreeze, reset, setProfile, signIn, startTrial, setPro, skipPaywall }}>{children}</StoreCtx.Provider>;
+  return <StoreCtx.Provider value={{ s, ready, setLevel, answer, markSeen, finishLesson, finishDaily, openChest, buyFreeze, reset, setProfile, signIn, startTrial, setPro, skipPaywall }}>{children}</StoreCtx.Provider>;
 }
 
 import { weekKey, standings } from './league';
@@ -207,6 +214,7 @@ export function nextLessonId(done: State['done']) {
   return ALL_LESSONS.find((l) => done[l.id] === undefined)?.id ?? null;
 }
 
+export const RP_PER_RIGHT = 10;
 export const TRIAL_MS = 2 * 24 * 60 * 60 * 1000;
 /** Pro access: paid, or inside the 2-day trial. */
 export function hasPro(st: State) {
