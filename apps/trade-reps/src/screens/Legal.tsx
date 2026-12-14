@@ -18,7 +18,7 @@ const TERMS: Sec[] = [
   ['Fair use', "Don't copy, resell or reverse-engineer the app or its content, and don't use it to break any law."],
   ['No warranty', 'The app is provided "as is". We work to keep it accurate and running, but we do not promise it will be error-free or always available. To the extent the law allows, we are not liable for any trading losses or other damages from using the app.'],
   ['Changes', 'We may update these terms. If a change is important, we will tell you in the app. Using the app after a change means you accept the new terms.'],
-  ['Contact', 'Questions? Use the support link on the App Store page for Trade Reps.'],
+  ['Contact', 'Questions? Email traderepsupport@gmail.com.'],
 ];
 const PRIVACY: Sec[] = [
   ['Short version', 'Trade Reps keeps your progress on your phone. We do not sell your data, we do not run ads, and we do not track you across other apps or websites.'],
@@ -30,6 +30,7 @@ const PRIVACY: Sec[] = [
   ['Children', 'Trade Reps is not meant for children under 13, and we do not knowingly collect data from them.'],
   ['Deleting your data', 'Use Profile > Reset progress, or delete the app, to erase everything stored on this phone.'],
   ['Changes', 'If this policy changes, we will update the date at the top and tell you in the app if the change is important.'],
+  ['Contact', 'Privacy questions or requests: email traderepsupport@gmail.com.'],
 ];
 
 export default function Legal({ doc, onClose }: { doc: LegalDoc; onClose: () => void }) {
