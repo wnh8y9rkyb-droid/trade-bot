@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { ALL_LESSONS, UNITS } from '../content/course';
 import { Dimensions, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path, Defs, LinearGradient, Stop } from 'react-native-svg';
@@ -56,7 +57,7 @@ export default function WelcomeScreen({ onStart }: { onStart: () => void }) {
           </FadeUp>
           <View style={{ paddingHorizontal: 24, gap: 14 }}>
             {[
-              [<Book size={20} color={C.accent} />, '15 lessons in 5 units', 'From your first candle to judging backtests'],
+              [<Book size={20} color={C.accent} />, `${ALL_LESSONS.length} lessons in ${UNITS.length} units`, 'From your first candle to judging backtests'],
               [<Calendar size={20} color={C.accent} />, 'Daily 5', 'New puzzles every day, built from real BTC price data'],
               [<Shield size={20} color={C.accent} />, '7 ranks', 'Climb from Paper Hands to Market Wizard'],
             ].map(([icon, t, d], i) => (

@@ -27,6 +27,7 @@ import { Bar, Btn, Pop, ScreenFade, T, haptic } from './src/components/ui';
 import Confetti from './src/components/Confetti';
 import { freshSet } from './src/content/fresh';
 import WeekPlan from './src/screens/WeekPlan';
+import LaunchIntro from './src/components/LaunchIntro';
 import { dueKeys, makerFor } from './src/content/review';
 import { BANK } from './src/content/bank';
 // One or two extra reps from the unit's question bank, so every run of a lesson is a bit different
@@ -48,11 +49,12 @@ type Route =
   | { name: 'sub'; which: 'daily' | 'drills' | 'league' };
 
 function Main() {
-  const { s, ready, setLevel, applyReview, finishLesson, finishDaily, openChest, reset, setProfile, signIn, startTrial, setPro, skipPaywall } = useStore();
+  const { s, ready, setLevel, applyReview, deleteAccount, finishLesson, finishDaily, openChest, reset, setProfile, signIn, startTrial, setPro, skipPaywall } = useStore();
   const [tab, setTab] = useState<Tab>('learn');
   const [route, setRoute] = useState<Route>({ name: 'tabs' });
   const [expiredSeen, setExpiredSeen] = useState(false);
   const [legal, setLegal] = useState<LegalDoc | null>(null);
+  const [intro, setIntro] = useState(true);
   const [rcfg, setRcfg] = useState<RemindCfg>(DEFAULT_CFG);
   const [permTick, setPermTick] = useState(0);
   const ins = useSafeAreaInsets();
@@ -73,6 +75,7 @@ function Main() {
     haptic('tap');
   };
 
+  if (intro) return <LaunchIntro onDone={() => setIntro(false)} />;
   if (!ready) return <View style={{ flex: 1, backgroundColor: C.bg }} />;
   // First open: quiz -> making your plan -> sign in -> 2-day trial paywall
   if (!s.level) return <Onboarding onDone={(p, l) => { setProfile(p, l); setTab('learn'); }} />;
@@ -215,6 +218,11 @@ function Main() {
         {tab === 'me' && (
           <ProfileTab
             onChangeLevel={() => setLevel(null)}
+            onDelete={() => {
+              const go = () => { setRcfg(DEFAULT_CFG); saveCfg(DEFAULT_CFG); deleteAccount(); setTab('learn'); setRoute({ name: 'tabs' }); };
+              if (Platform.OS === 'web') go();
+              else Alert.alert('Delete your account?', 'This permanently erases your account, plan, streak, rank, trades and settings from this phone. It cannot be undone.', [{ text: 'Cancel', style: 'cancel' }, { text: 'Delete', style: 'destructive', onPress: go }]);
+            }}
             remind={rcfg}
             onRemind={updateRemind}
             onLegal={setLegal}

@@ -7,7 +7,7 @@ import type { Puzzle } from './content/puzzles';
 
 export type Level = 'beginner' | 'intermediate' | 'advanced';
 export type Profile = { coins: string[]; style: string; strategies: string[]; struggles: string[]; minutes: number; goal?: string; future?: string; regret?: string };
-export type Account = { name: string; email: string; via: 'email' | 'apple' | 'google'; at: number };
+export type Account = { name: string; email: string; via: 'email' | 'apple' | 'google' | 'guest'; at: number };
 export type State = {
   profile?: Profile | null;
   account?: Account | null;
@@ -66,6 +66,7 @@ type Ctx = {
   reset: () => void;
   setProfile: (p: Profile, l: Level) => void;
   signIn: (a: Account) => void;
+  deleteAccount: () => Promise<void>;
   startTrial: () => void;
   setPro: () => void;
   skipPaywall: () => void;
@@ -191,6 +192,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   }, [commit]);
 
   const reset = useCallback(() => commit(DEFAULT), [commit]);
+  // Delete account: erase everything stored on this phone and start over from the first screen
+  const deleteAccount = useCallback(async () => {
+    await AsyncStorage.multiRemove(['tradereps_sim_v1', 'tradereps_remind_v1']).catch(() => {});
+    commit({ ...DEFAULT });
+  }, [commit]);
   const setProfile = useCallback((p: Profile, l: Level) => {
     commit({ ...ref.current, profile: p });
     setLevel(l);
@@ -200,7 +206,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const setPro = useCallback(() => commit({ ...ref.current, pro: true, paywallSeen: true }), [commit]);
   const skipPaywall = useCallback(() => commit({ ...ref.current, paywallSeen: true }), [commit]);
 
-  return <StoreCtx.Provider value={{ s, ready, setLevel, answer, markSeen, applyReview, finishLesson, finishDaily, openChest, buyFreeze, reset, setProfile, signIn, startTrial, setPro, skipPaywall }}>{children}</StoreCtx.Provider>;
+  return <StoreCtx.Provider value={{ s, ready, setLevel, answer, markSeen, applyReview, finishLesson, finishDaily, openChest, buyFreeze, reset, deleteAccount, setProfile, signIn, startTrial, setPro, skipPaywall }}>{children}</StoreCtx.Provider>;
 }
 
 import { weekKey, standings } from './league';

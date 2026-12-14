@@ -137,7 +137,7 @@ export function GymTab({ onStart }: { onStart: (g: GymItem) => void }) {
   );
 }
 
-export function ProfileTab({ onChangeLevel, onReset, remind, onRemind, onLegal }: { onChangeLevel: () => void; onReset: () => void; remind: RemindCfg; onRemind: (c: RemindCfg) => void; onLegal: (d: LegalDoc) => void }) {
+export function ProfileTab({ onChangeLevel, onReset, onDelete, remind, onRemind, onLegal }: { onChangeLevel: () => void; onReset: () => void; onDelete: () => void; remind: RemindCfg; onRemind: (c: RemindCfg) => void; onLegal: (d: LegalDoc) => void }) {
   const { s, buyFreeze } = useStore();
   const rk = rankIndex(s.rating);
   const cur = RANKS[rk];
@@ -256,6 +256,14 @@ export function ProfileTab({ onChangeLevel, onReset, remind, onRemind, onLegal }
         </View>
         <Btn label="Change level" small outline onPress={onChangeLevel} style={{ marginTop: 12 }} />
         <Btn label="Reset progress" small outline onPress={onReset} style={{ marginTop: 10 }} />
+      </Card>
+      <Card>
+        <Text style={{ color: C.txt, fontFamily: F.head, fontSize: 17 }}>Account</Text>
+        <Text style={[T.dim, { marginTop: 2 }]}>{s.account?.email ? `${s.account.name ? s.account.name + ' · ' : ''}${s.account.email}` : 'Guest (no email saved)'}</Text>
+        <Pressable onPress={onDelete} hitSlop={8} style={{ marginTop: 12 }}>
+          <Text style={{ color: C.red, fontFamily: F.bold, fontSize: 14.5 }}>Delete account</Text>
+        </Pressable>
+        <Text style={[T.dim, { fontSize: 12, marginTop: 4 }]}>Erases your account and all progress from this phone for good.</Text>
       </Card>
       <Text style={[T.dim, { textAlign: 'center', fontSize: 12 }]}>Practice only. No real money, not financial advice.</Text>
       <LegalLinks onOpen={onLegal} />
