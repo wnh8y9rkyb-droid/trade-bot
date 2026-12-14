@@ -26,6 +26,7 @@ import { SEGS } from './src/content/puzzles';
 import { Bar, Btn, Pop, ScreenFade, T, haptic } from './src/components/ui';
 import Confetti from './src/components/Confetti';
 import { freshSet } from './src/content/fresh';
+import WeekPlan from './src/screens/WeekPlan';
 import { dueKeys, makerFor } from './src/content/review';
 import { BANK } from './src/content/bank';
 // One or two extra reps from the unit's question bank, so every run of a lesson is a bit different
@@ -159,6 +160,12 @@ function Main() {
     const makers = Array.from({ length: Math.min(8, Math.max(5, keys.length)) }).map((_, i) => makerFor(keys[i % keys.length])!);
     setRoute({ name: 'session', s: { id: Date.now(), kind: 'review', title: 'Review your misses', puzzles: freshSet(makers, s.seen || {}), accent: C.accent } });
   };
+  const startNext = () => {
+    const nid = nextLessonId(s.done);
+    const u = UNITS.find((x) => x.lessons.some((l) => l.id === nid));
+    const l = u?.lessons.find((x) => x.id === nid);
+    if (u && l) startLesson(l, u);
+  };
   const startGym = (g: GymItem) => {
     if (!pro) return setRoute({ name: 'paywall', reason: 'drills' });
     setSeed(null);
@@ -191,6 +198,7 @@ function Main() {
             header={
               <View>
                 <NextStep onLesson={startLesson} onDaily={startDaily} onTrade={() => setTab('trade')} onDrills={() => setRoute({ name: 'sub', which: 'drills' })} />
+                <WeekPlan onLesson={startNext} onDaily={startDaily} onTrade={() => setTab('trade')} />
                 {!rcfg.asked && !rcfg.on && Platform.OS !== 'web' && Object.keys(s.done).length >= 1 ? (
                   <RemindNudge onYes={() => updateRemind({ ...rcfg, on: true, asked: true })} onNo={() => { const c = { ...rcfg, asked: true }; setRcfg(c); saveCfg(c); }} />
                 ) : null}

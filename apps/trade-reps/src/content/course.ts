@@ -90,7 +90,9 @@ export const UNITS: Unit[] = [
     lessons: [
       { id: 'u4l1', title: 'Is this backtest real?', make: [genOverfit, genOverfit, genOverfit, genOverfit] },
       { id: 'u4l2', title: 'Spot the cheating code', make: [genBug, genBug, genBug, genBug] },
-      { id: 'u4l3', title: 'Mixed review', make: [genOverfit, genBug, genEV, genOverfit, genChart('trade')] },
+      { id: 'u4l3', title: 'Robust or lucky?', make: [U4_NEW[0], U4_NEW[2], U4_NEW[3], U4_NEW[0], U4_NEW[6]] },
+      { id: 'u4l4', title: 'Backtest traps', make: [U4_NEW[1], U4_NEW[5], U4_NEW[4], U4_NEW[7], genBug] },
+      { id: 'u4l5', title: 'Mixed review', make: [genOverfit, genBug, genEV, U4_NEW[0], U4_NEW[5], genChart('trade')] },
     ],
   },
   {
@@ -155,7 +157,15 @@ export const TIPS: Record<string, Tip> = {
     'No fees or slippage: real fills are always a bit worse.',
     'Survivorship: testing only on coins that still exist today.',
     'Reporting the best of many tries on the same data used to pick it.'] },
-  u4l3: { title: 'Put it together', points: [
+  u4l3: { title: 'Robust or lucky?', points: [
+    'A real edge works across nearby settings. A lone spike at one number is usually luck.',
+    'Try 100 ideas on the same data and the best one will look great by chance.',
+    'Judge return next to the worst drop. A huge drawdown is one most people quit during.'] },
+  u4l4: { title: 'Backtest traps', points: [
+    'Survivorship: only testing coins that still exist or rank high today.',
+    'Lookahead: any rule that needs a price you could not know yet.',
+    'Zero fees: many small trades can flip from profit to loss once fees are in.'] },
+  u4l5: { title: 'Put it together', points: [
     'Mixed questions from fees, testing and code. Take your time: you are graded on getting it right, not speed.'] },
   u5l1: { title: 'Rules, not feelings', points: [
     'A strategy is a checklist. Every rule must pass before you enter.',
@@ -178,7 +188,7 @@ export const LEVEL_START: Record<string, number> = { beginner: 0, intermediate: 
 
 export type GymItem = { k: keyof typeof GYM_GEN; name: string; desc: string; badge: string; tone: 'good' | 'warn' | 'info'; seg: number; ema?: boolean };
 import { GEN } from './puzzles';
-import { bankUpTo } from './bank';
+import { bankUpTo, U4_NEW } from './bank';
 export const GYM_GEN = { ...GEN, mixed: () => { const b = bankUpTo(8); return b[Math.floor(Math.random() * b.length)](); } };
 export const GYM: GymItem[] = [
   { k: 'mixed', name: 'Mixed review', desc: 'Fresh questions from every unit: candles, stops, fees, backtests, streaks. New numbers every time.', badge: 'Never repeats', tone: 'good', seg: 14 },

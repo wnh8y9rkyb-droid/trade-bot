@@ -182,6 +182,86 @@ function oosCheck(): Puzzle {
     bad ? 'When results collapse on unseen data, the rules were fitted to old noise. That is **overfitting**.' : 'A smaller but positive result on unseen data is normal and a good sign. Next step: **paper trade** it.');
 }
 
+
+/* ---------------- Unit 4: more kinds of "test like a pro" questions ---------------- */
+
+/** One setting is a lone spike, or results are a steady plateau? */
+function paramSpike(): Puzzle {
+  const ind = pick(['EMA length', 'RSI level', 'Stop %', 'Lookback']);
+  const base = ind === 'RSI level' ? pick([25, 30, 35]) : ind === 'Stop %' ? pick([1.5, 2, 2.5]) : pick([14, 20, 30, 50]);
+  const step = ind === 'Stop %' ? 0.5 : ind === 'RSI level' ? 5 : 2;
+  const spike = r() < 0.5;
+  const peak = between(35, 90);
+  const vals = [-2, -1, 0, 1, 2].map((k) => {
+    if (spike) return k === 0 ? peak : between(-12, 6);
+    return Math.round(peak * (0.6 + 0.08 * (2 - Math.abs(k))) + between(-3, 3));
+  });
+  const rows: [string, string][] = vals.map((v, i) => [`${ind}: ${+(base + (i - 2) * step).toFixed(1)}`, `${v >= 0 ? '+' : ''}${v}%/yr`]);
+  return q('Robust or lucky?', 1250, `You tried 5 nearby settings for one strategy. ${ind} = ${+base.toFixed(1)} looks best. What does this table tell you?`,
+    spike ? 'Likely luck: one setting works and its neighbors do not' : 'More robust: nearby settings work too',
+    [spike ? 'More robust: nearby settings work too' : 'Likely luck: one setting works and its neighbors do not', 'Pick the best number and go live', 'Settings never matter'],
+    spike ? 'A real edge rarely lives at **exactly one number**. When the neighbors fail, the winner was probably fitted to noise.' : 'Results stay positive when you nudge the setting. That **plateau** is what a real effect looks like. Still test it on unseen data.',
+    [{ kind: 'table', rows }]);
+}
+
+/** Survivorship bias: which test universe is honest? */
+function survivorship(): Puzzle {
+  const yr = pick([2019, 2020, 2021, 2022]);
+  const n = pick([20, 30, 50]);
+  return q('Backtest traps', 1200, `A "buy the dip" test from ${yr} to now only uses the coins in **today's** top ${n}. Results look great. What is wrong?`,
+    'It skips coins that crashed and dropped out, so results look too good',
+    ['Nothing, top coins are the safest test', 'It should use fewer coins', `${yr} is too recent to test`],
+    `Picking coins by **today's** rank means you only test winners. Coins that collapsed after ${yr} are missing. That is **survivorship bias**. Use the list as it was at each date.`);
+}
+
+/** Many tries on the same data: is the best one real? */
+function multipleTests(): Puzzle {
+  const n = pick([50, 100, 200, 500, 1000]);
+  const best = between(30, 120);
+  return q('Robust or lucky?', 1250, `You tried ${n} strategy variations on the same 2 years of data. The best one made +${best}%/yr. What is the honest next step?`,
+    'Treat it as luck until it works on data none of the tries saw', [`Trade it, +${best}% is proof`, 'Try even more variations on the same data', 'Average all of them and trade that'],
+    `With ${n} tries, a few will look great **by chance alone**. The best-of-${n} result is not evidence. Test the winner on fresh, unseen data.`);
+}
+
+/** Return alone vs return with drawdown. */
+function compareRisk(): Puzzle {
+  const ra = between(30, 80), da = between(40, 70);
+  const rb = Math.max(8, Math.round(ra * between(30, 55) / 100)), db = between(6, 15);
+  const better = rb / db > ra / da;
+  return q('Robust or lucky?', 1200, 'Two strategies, same coins and period. Which is better for a small account that cannot take big swings?',
+    better ? 'B: less return, but far smaller drops' : 'A: higher return for its drop size',
+    [better ? 'A: it made the most money' : 'B: less return, but far smaller drops', 'They are the same', 'Neither can be compared'],
+    better
+      ? `A makes ${ra}% but falls ${da}% at worst (${(ra / da).toFixed(1)}× its drop). B makes ${rb}% with only a ${db}% drop (${(rb / db).toFixed(1)}×). Most people quit A during a ${da}% fall. **Return per unit of drawdown** matters.`
+      : `A returns ${(ra / da).toFixed(1)}× its worst drop, B only ${(rb / db).toFixed(1)}×. Here A is better per unit of risk.`,
+    [{ kind: 'table', rows: [['A: return / max drop', `+${ra}%/yr / −${da}%`], ['B: return / max drop', `+${rb}%/yr / −${db}%`]] }]);
+}
+
+/** Zero-fee backtest with many small trades. */
+function zeroFeeTest(): Puzzle {
+  const tpd = pick([5, 10, 20, 40]);
+  const avg = pick([0.08, 0.12, 0.15, 0.2, 0.3]);
+  const fee = pick([0.1, 0.25]);
+  const net = avg - 2 * fee;
+  return q('Backtest traps', 1150, `A backtest with **no fees** makes ${tpd} trades a day and averages +${avg}% per trade. Your exchange charges ${fee}% per side. Is it still profitable?`,
+    net > 0 ? `Yes, barely: about +${net.toFixed(2)}% per trade` : `No: about ${net.toFixed(2)}% per trade after fees`,
+    [net > 0 ? `No: about ${(-Math.abs(net) - 0.05).toFixed(2)}% per trade after fees` : `Yes: +${avg}% per trade`, 'Fees do not matter for small trades', 'Only if it trades more often'],
+    `Each trade pays ${fee}% twice: ${avg}% − ${(2 * fee).toFixed(2)}% = **${net.toFixed(2)}%**. ${net > 0 ? 'Any slippage could flip it negative.' : `Over ${tpd} trades a day, that loss compounds fast.`}`);
+}
+
+/** Which of these backtests uses future information? */
+function lookaheadPick(): Puzzle {
+  const bad = pick([
+    'Buys at the open when that same day closes green',
+    "Uses the whole year's average price to decide entries in January",
+    'Sets the stop at the day’s low, known only after the day ends',
+    'Picks coins using next month’s trading volume',
+  ]);
+  const fine = ['Buys after a candle closes above its 20 EMA', 'Uses the last 50 closes for the average', 'Enters on the next candle’s open after a signal', 'Includes 0.25% fees each side', 'Waits for the 4h candle to close'];
+  return q('Backtest traps', 1300, 'Three of these rules are honest. Which one secretly uses information from the future?', bad, fine.sort(() => r() - 0.5).slice(0, 3),
+    `"${bad}" needs data you could not have had at the moment of the trade. That is **lookahead bias**, and it makes backtests look far better than reality.`);
+}
+
 /* ---------------- Unit 5: plan your trades ---------------- */
 
 function planCheck(): Puzzle {
@@ -265,7 +345,7 @@ export const BANK: Record<string, (() => Puzzle)[]> = {
   u1: [candleRead, candleRead, tfMath, longShort, pctMove, genChart('green'), genChart('red'), genChart('support'), genChart('resistance')],
   u2: [stopDistance, riskReward, lossAtStop, drawdown, genSizing, genChart('stop'), genChart('target')],
   u3: [roundTripFee, netAfterFees, breakEvenWR, spreadCost, genEV],
-  u4: [sampleSize, oosCheck, genOverfit],
+  u4: [sampleSize, oosCheck, genOverfit, paramSpike, survivorship, multipleTests, compareRisk, zeroFeeTest, lookaheadPick],
   u5: [planCheck, avgEntry, riskReward, genTrend, genChart('trade')],
   u6: [emaCross, genTrend, pctMove, genChart('support')],
   u7: [slippage, spreadCost, sampleSize, netAfterFees],
@@ -275,3 +355,5 @@ export const BANK: Record<string, (() => Puzzle)[]> = {
 export function bankUpTo(n: number) {
   return Object.entries(BANK).filter(([k]) => Number(k.slice(1)) <= n).flatMap(([, v]) => v);
 }
+
+export const U4_NEW = [paramSpike, survivorship, multipleTests, compareRisk, zeroFeeTest, lookaheadPick, sampleSize, oosCheck];
