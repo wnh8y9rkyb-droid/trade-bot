@@ -40,11 +40,11 @@ export const F = {
 export const RANKS: { name: string; min: number; color: string }[] = [
   { name: 'Paper Hands', min: 0, color: '#8B8F98' },
   { name: 'Chart Rookie', min: 100, color: '#B9C2D0' },
-  { name: 'Risk Manager', min: 300, color: '#4CC9F0' },
-  { name: 'Setup Sniper', min: 600, color: '#7C83FF' },
-  { name: 'Edge Hunter', min: 1000, color: '#B48CFF' },
-  { name: 'Quant', min: 1500, color: '#3DD6D0' },
-  { name: 'Market Wizard', min: 2200, color: '#F2C14E' },
+  { name: 'Risk Manager', min: 400, color: '#4CC9F0' },
+  { name: 'Setup Sniper', min: 1000, color: '#7C83FF' },
+  { name: 'Edge Hunter', min: 2000, color: '#B48CFF' },
+  { name: 'Quant', min: 3500, color: '#3DD6D0' },
+  { name: 'Market Wizard', min: 5000, color: '#F2C14E' },
 ];
 
 export function rankIndex(rating: number) {
