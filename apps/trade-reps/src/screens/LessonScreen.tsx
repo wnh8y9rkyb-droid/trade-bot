@@ -162,7 +162,7 @@ export default function LessonScreen({ title, puzzles, onExit, onDone, accent = 
         </Animated.View>
       </View>
       <ScrollView ref={scroll} contentContainerStyle={{ padding: 20, paddingBottom: 260 }} key={i}>
-        <Text style={{ color: C.accent, fontFamily: F.bold, fontSize: 11, letterSpacing: 0.7, marginBottom: 10 }}>{(p.type === 'Lesson' ? title : p.type).toUpperCase()}</Text>
+        <Text style={{ color: C.accent, fontFamily: F.bold, fontSize: 11, letterSpacing: 0.7, marginBottom: 10 }}>{((p as any).rv ? 'Review · ' : '') + (p.type === 'Lesson' ? title : p.type).toUpperCase()}</Text>
         {p.kind === 'mc' && <MCView p={p} width={width} selected={sel} setSelected={setSel} locked={locked} />}
         {p.kind === 'bug' && <BugView p={p} selected={sel} setSelected={setSel} locked={locked} />}
         {p.kind === 'replay' && <ReplayView p={p} width={width} onGraded={onReplay} />}

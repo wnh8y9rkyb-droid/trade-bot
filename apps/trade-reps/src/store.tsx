@@ -2,6 +2,8 @@ import React, { createContext, useCallback, useContext, useEffect, useRef, useSt
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { ALL_LESSONS, LEVEL_START, UNITS } from './content/course';
 import { Seen, addSeen } from './content/fresh';
+import { Review, applyResults } from './content/review';
+import type { Puzzle } from './content/puzzles';
 
 export type Level = 'beginner' | 'intermediate' | 'advanced';
 export type Profile = { coins: string[]; style: string; strategies: string[]; struggles: string[]; minutes: number; goal?: string; future?: string; regret?: string };
@@ -32,6 +34,7 @@ export type State = {
   daily: Record<string, { score: number; total: number }>;
   byType: Record<string, { n: number; right: number }>;
   seen?: Seen; // questions already answered, so they are not recycled
+  review?: Review; // skills missed, scheduled to come back as new questions
 };
 
 const DEFAULT: State = {
@@ -55,6 +58,7 @@ type Ctx = {
   setLevel: (l: Level | null) => void;
   answer: (type: string, puzzleRating: number, score: number) => number;
   markSeen: (key: string, ok: boolean) => void;
+  applyReview: (items: { p: Puzzle; ok: boolean; unitId?: string }[], clearAny?: boolean) => void;
   finishLesson: (id: string, accuracy: number, xp: number) => { streakUp: boolean };
   finishDaily: (score: number, total: number, xp: number) => { streakUp: boolean };
   openChest: (unitId: string) => number;
@@ -134,6 +138,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     commit({ ...ref.current, seen: addSeen(ref.current.seen, key, ok) });
   }, [commit]);
 
+  const applyReview = useCallback((items: { p: Puzzle; ok: boolean; unitId?: string }[], clearAny = false) => {
+    commit({ ...ref.current, review: applyResults(ref.current.review, items, today(), clearAny) });
+  }, [commit]);
+
   const bump = (cur0: State, xp: number) => {
     let cur = cur0;
     const t = today();
@@ -192,7 +200,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const setPro = useCallback(() => commit({ ...ref.current, pro: true, paywallSeen: true }), [commit]);
   const skipPaywall = useCallback(() => commit({ ...ref.current, paywallSeen: true }), [commit]);
 
-  return <StoreCtx.Provider value={{ s, ready, setLevel, answer, markSeen, finishLesson, finishDaily, openChest, buyFreeze, reset, setProfile, signIn, startTrial, setPro, skipPaywall }}>{children}</StoreCtx.Provider>;
+  return <StoreCtx.Provider value={{ s, ready, setLevel, answer, markSeen, applyReview, finishLesson, finishDaily, openChest, buyFreeze, reset, setProfile, signIn, startTrial, setPro, skipPaywall }}>{children}</StoreCtx.Provider>;
 }
 
 import { weekKey, standings } from './league';

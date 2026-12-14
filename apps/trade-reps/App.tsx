@@ -26,6 +26,7 @@ import { SEGS } from './src/content/puzzles';
 import { Bar, Btn, Pop, ScreenFade, T, haptic } from './src/components/ui';
 import Confetti from './src/components/Confetti';
 import { freshSet } from './src/content/fresh';
+import { dueKeys, makerFor } from './src/content/review';
 import { BANK } from './src/content/bank';
 // One or two extra reps from the unit's question bank, so every run of a lesson is a bit different
 const bonusReps = (u: Unit) => { const b = BANK[u.id] || []; return b.length ? [b[Math.floor(Math.random() * b.length)]] : []; };
@@ -34,7 +35,7 @@ import { DEFAULT_CFG, RemindCfg, askPermission, loadCfg, saveCfg, syncReminders,
 
 const W = Math.min(require('react-native').Dimensions.get('window').width, 520);
 type Tab = 'learn' | 'trade' | 'me';
-type Session = { id: number; kind: 'lesson' | 'daily' | 'gym'; title: string; puzzles: Puzzle[]; accent: string; lessonId?: string; repeat?: boolean; tip?: Tip };
+type Session = { id: number; kind: 'lesson' | 'daily' | 'gym' | 'review'; unitId?: string; title: string; puzzles: Puzzle[]; accent: string; lessonId?: string; repeat?: boolean; tip?: Tip };
 type Route =
   | { name: 'tabs' }
   | { name: 'session'; s: Session }
@@ -46,7 +47,7 @@ type Route =
   | { name: 'sub'; which: 'daily' | 'drills' | 'league' };
 
 function Main() {
-  const { s, ready, setLevel, finishLesson, finishDaily, openChest, reset, setProfile, signIn, startTrial, setPro, skipPaywall } = useStore();
+  const { s, ready, setLevel, applyReview, finishLesson, finishDaily, openChest, reset, setProfile, signIn, startTrial, setPro, skipPaywall } = useStore();
   const [tab, setTab] = useState<Tab>('learn');
   const [route, setRoute] = useState<Route>({ name: 'tabs' });
   const [expiredSeen, setExpiredSeen] = useState(false);
@@ -98,7 +99,9 @@ function Main() {
         onDone={(r) => {
           // XP is earned only for right answers: max XP x share correct
           const acc = r.total ? r.correct / r.total : 0;
-          const max = ses.kind === 'daily' ? 30 : ses.kind === 'gym' ? 15 : ses.repeat ? 10 : 20;
+          const max = ses.kind === 'daily' ? 30 : ses.kind === 'gym' || ses.kind === 'review' ? 15 : ses.repeat ? 10 : 20;
+          // Review your misses: missed skills come back in 2 days as new questions; a right answer clears them
+          applyReview(ses.puzzles.map((p, i) => ({ p, ok: (r.marks?.[i] ?? 0) >= 1, unitId: ses.unitId })), ses.kind === 'review');
           const xp = Math.round(max * acc);
           let streakUp = false;
           if (ses.kind === 'daily') streakUp = finishDaily(r.correct, r.total, xp).streakUp;
@@ -136,7 +139,7 @@ function Main() {
     if (u.n > 1 && !pro) return setRoute({ name: 'paywall', reason: 'unit' });
     setSeed(null);
     const repeat = s.done[l.id] !== undefined;
-    setRoute({ name: 'session', s: { id: Date.now(), kind: 'lesson', title: l.title, puzzles: freshSet([...l.make, ...bonusReps(u)], s.seen || {}, u), accent: u.color, lessonId: l.id, repeat, tip: l.tip } });
+    setRoute({ name: 'session', s: { id: Date.now(), kind: 'lesson', title: l.title, puzzles: freshSet([...l.make, ...dueReviews(2), ...bonusReps(u)], s.seen || {}, u), unitId: u.id, accent: u.color, lessonId: l.id, repeat, tip: l.tip } });
   };
   const startDaily = () => {
     setSeed(hash('daily-' + today()));
@@ -146,6 +149,15 @@ function Main() {
     const ps = freshSet([genSizing, genEV, chartGen, genOverfit, s.level === 'advanced' ? genReplay : genBug], s.seen || {});
     setSeed(null);
     setRoute({ name: 'session', s: { id: Date.now(), kind: 'daily', title: 'Daily 5', puzzles: ps, accent: C.accent } });
+  };
+  // Up to n fresh questions on skills you missed a couple of days ago
+  const dueReviews = (n: number) => dueKeys(s.review, today()).slice(0, n).map((k) => { const m = makerFor(k)!; return () => Object.assign(m(), { rv: true }); });
+  const startReview = () => {
+    const keys = dueKeys(s.review, today(), true);
+    if (!keys.length) return;
+    setSeed(null);
+    const makers = Array.from({ length: Math.min(8, Math.max(5, keys.length)) }).map((_, i) => makerFor(keys[i % keys.length])!);
+    setRoute({ name: 'session', s: { id: Date.now(), kind: 'review', title: 'Review your misses', puzzles: freshSet(makers, s.seen || {}), accent: C.accent } });
   };
   const startGym = (g: GymItem) => {
     if (!pro) return setRoute({ name: 'paywall', reason: 'drills' });
@@ -184,7 +196,7 @@ function Main() {
                 ) : null}
               </View>
             }
-            footer={<MorePractice onOpen={(w) => setRoute({ name: 'sub', which: w })} />}
+            footer={<MorePractice onReview={startReview} onOpen={(w) => setRoute({ name: 'sub', which: w })} />}
             onGuide={(u) => setRoute({ name: 'guide', unit: u })}
             onStart={startLesson}
             onChest={(u) => setRoute({ name: 'chest', unit: u, gems: openChest(u.id) })}
@@ -296,10 +308,13 @@ function NextStep({ onLesson, onDaily, onTrade, onDrills }: { onLesson: (l: Less
   );
 }
 
-function MorePractice({ onOpen }: { onOpen: (w: 'daily' | 'drills' | 'league') => void }) {
+function MorePractice({ onOpen, onReview }: { onOpen: (w: 'daily' | 'drills' | 'league') => void; onReview: () => void }) {
   const { s } = useStore();
   const dd = s.daily[today()];
-  const rows: { k: 'daily' | 'drills' | 'league'; t: string; d: string }[] = [
+  const nMiss = dueKeys(s.review, today(), true).length;
+  const nDue = dueKeys(s.review, today()).length;
+  const rows: { k: 'daily' | 'drills' | 'league' | 'review'; t: string; d: string }[] = [
+    ...(nMiss ? [{ k: 'review' as const, t: 'Review your misses', d: `${nMiss} skill${nMiss > 1 ? 's' : ''} to fix${nDue ? ` · ${nDue} due today` : ''} · new questions` }] : []),
     { k: 'daily', t: 'Daily 5', d: dd ? `Done today · ${dd.score}/${dd.total}` : '5 puzzles a day' },
     { k: 'drills', t: 'Drills', d: 'Practice one skill at a time' },
     { k: 'league', t: 'Weekly league', d: 'See where you rank this week' },
@@ -309,7 +324,7 @@ function MorePractice({ onOpen }: { onOpen: (w: 'daily' | 'drills' | 'league') =
       <Text style={{ color: C.txt, fontFamily: F.bold, fontSize: 17, marginBottom: 10 }}>More practice</Text>
       <View style={{ borderRadius: 18, borderWidth: 1, borderColor: C.line, overflow: 'hidden', backgroundColor: C.card }}>
         {rows.map((r, i) => (
-          <Pressable key={r.k} onPress={() => { haptic('tap'); onOpen(r.k); }}>
+          <Pressable key={r.k} onPress={() => { haptic('tap'); r.k === 'review' ? onReview() : onOpen(r.k); }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 14, paddingHorizontal: 16, borderTopWidth: i ? 1 : 0, borderColor: C.line }}>
               <View style={{ flex: 1 }}>
                 <Text style={{ color: C.txt, fontFamily: F.bold, fontSize: 15.5 }}>{r.t}</Text>
