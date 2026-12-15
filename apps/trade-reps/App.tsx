@@ -5,7 +5,7 @@ import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-cont
 import { useFonts, Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold } from '@expo-google-fonts/inter';
 import { LogoMark } from './src/components/LogoMark';
 import { C, F } from './src/theme';
-import { StoreProvider, useStore, today, hasPro, trialLeft, nextLessonId } from './src/store';
+import { StoreProvider, useStore, today, hasPro, trialLeft, nextLessonId, TRIAL_MS } from './src/store';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Lesson, Unit, GymItem, GYM_GEN, Tip, UNITS, ALL_LESSONS } from './src/content/course';
 import { TipCard } from './src/components/TipCard';
@@ -80,7 +80,7 @@ function Main() {
 
   if (intro) return <LaunchIntro onDone={() => setIntro(false)} />;
   if (!ready) return <View style={{ flex: 1, backgroundColor: C.bg }} />;
-  // First open: quiz -> making your plan -> sign in -> 2-day trial paywall
+  // First open: quiz -> making your plan -> sign in -> 3-day trial paywall
   if (!s.level) return <Onboarding onDone={(p, l) => { setProfile(p, l); setTab('learn'); }} />;
   if (!s.account) return <SignIn onDone={signIn} />;
   if (legal) return <Legal doc={legal} onClose={() => setLegal(null)} />;
@@ -247,7 +247,7 @@ function TrialBanner({ onPro }: { onPro: () => void }) {
   if (s.pro || !s.trialStart || left <= 0) return null;
   const h = Math.floor(left / 3600000);
   const txt = h >= 24 ? `${Math.floor(h / 24)}d ${h % 24}h` : h >= 1 ? `${h}h ${Math.floor((left % 3600000) / 60000)}m` : `${Math.max(1, Math.floor(left / 60000))}m`;
-  const ends = new Date(s.trialStart + 2 * 24 * 3600000);
+  const ends = new Date(s.trialStart + TRIAL_MS);
   return (
     <Pressable onPress={onPro}>
       <View style={{ marginHorizontal: 16, marginTop: 8, marginBottom: 4, flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: C.accentSoft, borderRadius: 14, borderWidth: 1, borderColor: C.accent, paddingVertical: 10, paddingHorizontal: 14 }}>

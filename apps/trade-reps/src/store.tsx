@@ -232,8 +232,8 @@ export function nextLessonId(done: State['done']) {
 }
 
 export const RP_PER_RIGHT = 10;
-export const TRIAL_MS = 2 * 24 * 60 * 60 * 1000;
-/** Pro access: paid, or inside the 2-day trial. */
+export const TRIAL_MS = 3 * 24 * 60 * 60 * 1000;
+/** Pro access: paid, or inside the 3-day trial. */
 export function hasPro(st: State) {
   // With real payments, Pro comes only from the App Store subscription (its free trial included)
   if (PAYMENTS_LIVE) return !!st.pro;

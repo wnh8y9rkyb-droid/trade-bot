@@ -8,7 +8,7 @@ import Constants, { ExecutionEnvironment } from 'expo-constants';
  *
  * RevenueCat setup this expects:
  *  - Entitlement id "pro"
- *  - Current offering with an Annual package (with a 2-day free trial set in App Store Connect)
+ *  - Current offering with an Annual package (with a 3-day free trial set in App Store Connect)
  *    and a Monthly package.
  */
 const KEY: string = ((Constants.expoConfig?.extra as Record<string, unknown> | undefined)?.revenuecatIosKey as string) || '';
@@ -49,7 +49,7 @@ export async function getPrices(): Promise<Prices | null> {
   } catch { return null; }
 }
 
-/** Buy a plan. The 2-day trial comes from the App Store intro offer on the yearly plan. */
+/** Buy a plan. The 3-day trial comes from the App Store intro offer on the yearly plan. */
 export async function buy(plan: 'yearly' | 'monthly'): Promise<'ok' | 'cancelled' | 'error'> {
   await initPayments();
   if (!P) return 'error';

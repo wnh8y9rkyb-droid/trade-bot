@@ -15,7 +15,7 @@ export const HOURS = [8, 12, 19, 21];
 export const hourLabel = (h: number) => (h === 12 ? '12 PM' : h > 12 ? `${h - 12} PM` : `${h} AM`);
 
 const native = Platform.OS !== 'web';
-const TRIAL_MS = 2 * 24 * 3600000;
+const TRIAL_MS = 3 * 24 * 3600000;
 
 if (native) {
   Notifications.setNotificationHandler({
@@ -87,7 +87,7 @@ export async function syncReminders(s: State, cfg: RemindCfg) {
         });
       }
     }
-    // Trial reminder: 12 hours before the 2-day trial ends
+    // Trial reminder: 12 hours before the 3-day trial ends
     if (s.trialStart && !s.pro) {
       const when = s.trialStart + TRIAL_MS - 12 * 3600000;
       if (when > now + 60000) {

@@ -135,7 +135,7 @@ export default function Paywall({ expired, onTrial, onBuy, onClose, name, reason
     if (ok) onBuy();
     else Alert.alert('Nothing to restore', 'No active Trade Reps subscription was found for this Apple ID.');
   };
-  const tags = [...(canTrial ? [{ t: '2-DAY TRIAL', bg: C.accent, fg: '#fff' }] : []), { t: 'SAVE 40%', bg: C.greenSoft, fg: C.green }];
+  const tags = [...(canTrial ? [{ t: '3-DAY TRIAL', bg: C.accent, fg: '#fff' }] : []), { t: 'SAVE 40%', bg: C.greenSoft, fg: C.green }];
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
       <LinearGradient colors={['#16183A', '#08090C']} locations={[0, 0.38]} style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 420 }} />
@@ -196,7 +196,7 @@ export default function Paywall({ expired, onTrial, onBuy, onClose, name, reason
         </View>
 
         <View style={{ alignItems: 'center', gap: 10 }}>
-          <Btn style={{ alignSelf: 'stretch' }} label={busy ? 'One moment…' : trial ? 'Start my 2-day free trial' : yearly ? `Subscribe · ${Y}/year` : `Subscribe · ${M}/month`} disabled={busy} onPress={go} />
+          <Btn style={{ alignSelf: 'stretch' }} label={busy ? 'One moment…' : trial ? 'Start my 3-day free trial' : yearly ? `Subscribe · ${Y}/year` : `Subscribe · ${M}/month`} disabled={busy} onPress={go} />
           <Text style={{ color: C.faint, fontFamily: F.reg, fontSize: 12, textAlign: 'center' }}>
             {trial ? `Nothing charged today. Then ${Y}/year. Allow notifications and we'll remind you 12 hours before it ends. Cancel anytime.` : 'Cancel anytime in App Store settings.'}
           </Text>
