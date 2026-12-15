@@ -2,8 +2,9 @@ name: Trade Reps to TestFlight
 
 # Builds the iPhone app on Expo's servers and uploads it to TestFlight.
 # Run it by hand from the Actions tab (Run workflow), from a phone or laptop.
-# One-time setup first: the iOS signing credentials must exist on Expo (run `eas build -p ios`
-# once from a laptop and sign in with Apple), and the app must exist in App Store Connect.
+# Setup: the app must exist in App Store Connect. Signing either comes from one laptop run of
+# `eas build -p ios`, or from an App Store Connect Team API key in secrets ASC_KEY_P8, ASC_KEY_ID,
+# ASC_ISSUER_ID, APPLE_TEAM_ID (+ ASC_APP_ID for the upload).
 
 on:
   workflow_dispatch:
@@ -55,5 +56,31 @@ jobs:
             j.expo.updates={url:'https://u.expo.dev/'+j.expo.extra.eas.projectId};
             fs.writeFileSync('app.json',JSON.stringify(j,null,2));"
 
+      - name: Use the App Store Connect API key if it is set (lets the build make signing files and upload without a laptop)
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          ASC_APP_ID: ${{ secrets.ASC_APP_ID }}
+          EXPO_ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          EXPO_ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          if [ -n "$ASC_KEY_P8" ]; then
+            printf '%s\n' "$ASC_KEY_P8" > "$RUNNER_TEMP/asc_key.p8"
+            echo "EXPO_ASC_API_KEY_PATH=$RUNNER_TEMP/asc_key.p8" >> "$GITHUB_ENV"
+            echo "ASC key: ON"
+          else
+            echo "ASC key: OFF (no ASC_KEY_P8 secret)"
+          fi
+          node -e "
+            const fs=require('fs');const j=JSON.parse(fs.readFileSync('eas.json'));
+            const ios=j.submit.production.ios;
+            if(process.env.ASC_APP_ID) ios.ascAppId=process.env.ASC_APP_ID;
+            if(process.env.ASC_KEY_P8){ios.ascApiKeyPath=process.env.RUNNER_TEMP+'/asc_key.p8';ios.ascApiKeyId=process.env.EXPO_ASC_KEY_ID;ios.ascApiKeyIssuerId=process.env.EXPO_ASC_ISSUER_ID;}
+            fs.writeFileSync('eas.json',JSON.stringify(j,null,2));"
+
       - name: Build and upload to TestFlight
+        env:
+          EXPO_ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          EXPO_ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          EXPO_APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          EXPO_APPLE_TEAM_TYPE: INDIVIDUAL
         run: eas build --platform ios --profile production --non-interactive --auto-submit --no-wait
