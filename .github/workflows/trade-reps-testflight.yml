@@ -8,6 +8,9 @@ name: Trade Reps to TestFlight
 
 on:
   workflow_dispatch:
+  push:
+    branches: [claude/project-thread-e0o6b2]
+    paths: [apps/trade-reps/build-ios.txt]
 
 concurrency:
   group: trade-reps-testflight
