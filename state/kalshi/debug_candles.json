@@ -1,382 +1,382 @@
 {
- "ticker": "KXBTC15M-26DEC152130-30",
+ "ticker": "KXBTC15M-26DEC152145-45",
  "raw": {
   "candlesticks": [
    {
-    "end_period_ts": 1797387360,
-    "open_interest_fp": "143353.57",
+    "end_period_ts": 1797388260,
+    "open_interest_fp": "193227.66",
     "price": {
-     "close_dollars": "0.4400",
-     "high_dollars": "0.6300",
-     "low_dollars": "0.4200",
-     "mean_dollars": "0.5164",
-     "open_dollars": "0.5200"
+     "close_dollars": "0.3800",
+     "high_dollars": "0.4700",
+     "low_dollars": "0.3200",
+     "mean_dollars": "0.3864",
+     "open_dollars": "0.4700"
     },
-    "volume_fp": "291320.47",
+    "volume_fp": "344548.29",
     "yes_ask": {
-     "close_dollars": "0.4500",
-     "high_dollars": "1.0000",
-     "low_dollars": "0.4300",
-     "open_dollars": "1.0000"
+     "close_dollars": "0.3900",
+     "high_dollars": "0.9990",
+     "low_dollars": "0.3300",
+     "open_dollars": "0.9990"
     },
     "yes_bid": {
-     "close_dollars": "0.4400",
-     "high_dollars": "0.6200",
-     "low_dollars": "0.0130",
-     "open_dollars": "0.0130"
+     "close_dollars": "0.3800",
+     "high_dollars": "0.4700",
+     "low_dollars": "0.0000",
+     "open_dollars": "0.0000"
     }
    },
    {
-    "end_period_ts": 1797387420,
-    "open_interest_fp": "232847.07",
+    "end_period_ts": 1797388320,
+    "open_interest_fp": "283622.32",
     "price": {
-     "close_dollars": "0.5500",
-     "high_dollars": "0.5700",
-     "low_dollars": "0.4200",
-     "mean_dollars": "0.4916",
-     "open_dollars": "0.4500",
-     "previous_dollars": "0.4400"
+     "close_dollars": "0.4600",
+     "high_dollars": "0.5500",
+     "low_dollars": "0.3800",
+     "mean_dollars": "0.4607",
+     "open_dollars": "0.3900",
+     "previous_dollars": "0.3800"
     },
-    "volume_fp": "198632.62",
+    "volume_fp": "315871.13",
     "yes_ask": {
-     "close_dollars": "0.5500",
-     "high_dollars": "0.5700",
+     "close_dollars": "0.4700",
+     "high_dollars": "0.5500",
+     "low_dollars": "0.3900",
+     "open_dollars": "0.3900"
+    },
+    "yes_bid": {
+     "close_dollars": "0.4600",
+     "high_dollars": "0.5400",
+     "low_dollars": "0.3800",
+     "open_dollars": "0.3800"
+    }
+   },
+   {
+    "end_period_ts": 1797388380,
+    "open_interest_fp": "377685.72",
+    "price": {
+     "close_dollars": "0.3600",
+     "high_dollars": "0.4700",
+     "low_dollars": "0.3100",
+     "mean_dollars": "0.3731",
+     "open_dollars": "0.4600",
+     "previous_dollars": "0.4600"
+    },
+    "volume_fp": "208705.29",
+    "yes_ask": {
+     "close_dollars": "0.3600",
+     "high_dollars": "0.4700",
+     "low_dollars": "0.3200",
+     "open_dollars": "0.4700"
+    },
+    "yes_bid": {
+     "close_dollars": "0.3500",
+     "high_dollars": "0.4600",
+     "low_dollars": "0.3100",
+     "open_dollars": "0.4600"
+    }
+   },
+   {
+    "end_period_ts": 1797388440,
+    "open_interest_fp": "461723.31",
+    "price": {
+     "close_dollars": "0.2700",
+     "high_dollars": "0.3700",
+     "low_dollars": "0.2200",
+     "mean_dollars": "0.2970",
+     "open_dollars": "0.3600",
+     "previous_dollars": "0.3600"
+    },
+    "volume_fp": "222946.84",
+    "yes_ask": {
+     "close_dollars": "0.2700",
+     "high_dollars": "0.3700",
+     "low_dollars": "0.2300",
+     "open_dollars": "0.3600"
+    },
+    "yes_bid": {
+     "close_dollars": "0.2600",
+     "high_dollars": "0.3600",
+     "low_dollars": "0.2200",
+     "open_dollars": "0.3500"
+    }
+   },
+   {
+    "end_period_ts": 1797388500,
+    "open_interest_fp": "491611.38",
+    "price": {
+     "close_dollars": "0.4500",
+     "high_dollars": "0.4500",
+     "low_dollars": "0.2200",
+     "mean_dollars": "0.3227",
+     "open_dollars": "0.2600",
+     "previous_dollars": "0.2700"
+    },
+    "volume_fp": "257861.21",
+    "yes_ask": {
+     "close_dollars": "0.4500",
+     "high_dollars": "0.4500",
+     "low_dollars": "0.2300",
+     "open_dollars": "0.2700"
+    },
+    "yes_bid": {
+     "close_dollars": "0.4400",
+     "high_dollars": "0.4400",
+     "low_dollars": "0.2200",
+     "open_dollars": "0.2600"
+    }
+   },
+   {
+    "end_period_ts": 1797388560,
+    "open_interest_fp": "452545.65",
+    "price": {
+     "close_dollars": "0.7700",
+     "high_dollars": "0.7800",
+     "low_dollars": "0.4300",
+     "mean_dollars": "0.6122",
+     "open_dollars": "0.4500",
+     "previous_dollars": "0.4500"
+    },
+    "volume_fp": "414712.46",
+    "yes_ask": {
+     "close_dollars": "0.7800",
+     "high_dollars": "0.7800",
      "low_dollars": "0.4300",
      "open_dollars": "0.4500"
     },
     "yes_bid": {
-     "close_dollars": "0.5400",
-     "high_dollars": "0.5600",
+     "close_dollars": "0.7700",
+     "high_dollars": "0.7700",
      "low_dollars": "0.4200",
      "open_dollars": "0.4400"
     }
    },
    {
-    "end_period_ts": 1797387480,
-    "open_interest_fp": "325608.55",
-    "price": {
-     "close_dollars": "0.6400",
-     "high_dollars": "0.6500",
-     "low_dollars": "0.5100",
-     "mean_dollars": "0.5848",
-     "open_dollars": "0.5500",
-     "previous_dollars": "0.5500"
-    },
-    "volume_fp": "265338.59",
-    "yes_ask": {
-     "close_dollars": "0.6400",
-     "high_dollars": "0.6500",
-     "low_dollars": "0.5200",
-     "open_dollars": "0.5500"
-    },
-    "yes_bid": {
-     "close_dollars": "0.6300",
-     "high_dollars": "0.6400",
-     "low_dollars": "0.5100",
-     "open_dollars": "0.5400"
-    }
-   },
-   {
-    "end_period_ts": 1797387540,
-    "open_interest_fp": "405186.69",
-    "price": {
-     "close_dollars": "0.6000",
-     "high_dollars": "0.7200",
-     "low_dollars": "0.5900",
-     "mean_dollars": "0.6483",
-     "open_dollars": "0.6400",
-     "previous_dollars": "0.6400"
-    },
-    "volume_fp": "208377.91",
-    "yes_ask": {
-     "close_dollars": "0.6000",
-     "high_dollars": "0.7200",
-     "low_dollars": "0.5900",
-     "open_dollars": "0.6400"
-    },
-    "yes_bid": {
-     "close_dollars": "0.5900",
-     "high_dollars": "0.7100",
-     "low_dollars": "0.5800",
-     "open_dollars": "0.6300"
-    }
-   },
-   {
-    "end_period_ts": 1797387600,
-    "open_interest_fp": "459327.19",
-    "price": {
-     "close_dollars": "0.6400",
-     "high_dollars": "0.6800",
-     "low_dollars": "0.5400",
-     "mean_dollars": "0.5867",
-     "open_dollars": "0.5900",
-     "previous_dollars": "0.6000"
-    },
-    "volume_fp": "183884.29",
-    "yes_ask": {
-     "close_dollars": "0.6400",
-     "high_dollars": "0.6800",
-     "low_dollars": "0.5500",
-     "open_dollars": "0.6000"
-    },
-    "yes_bid": {
-     "close_dollars": "0.6300",
-     "high_dollars": "0.6700",
-     "low_dollars": "0.5400",
-     "open_dollars": "0.5900"
-    }
-   },
-   {
-    "end_period_ts": 1797387660,
-    "open_interest_fp": "494365.24",
-    "price": {
-     "close_dollars": "0.5500",
-     "high_dollars": "0.7500",
-     "low_dollars": "0.5500",
-     "mean_dollars": "0.6839",
-     "open_dollars": "0.6400",
-     "previous_dollars": "0.6400"
-    },
-    "volume_fp": "180097.02",
-    "yes_ask": {
-     "close_dollars": "0.5600",
-     "high_dollars": "0.7500",
-     "low_dollars": "0.5600",
-     "open_dollars": "0.6400"
-    },
-    "yes_bid": {
-     "close_dollars": "0.5500",
-     "high_dollars": "0.7400",
-     "low_dollars": "0.5500",
-     "open_dollars": "0.6300"
-    }
-   },
-   {
-    "end_period_ts": 1797387720,
-    "open_interest_fp": "530799.96",
-    "price": {
-     "close_dollars": "0.7500",
-     "high_dollars": "0.7700",
-     "low_dollars": "0.5000",
-     "mean_dollars": "0.6143",
-     "open_dollars": "0.5500",
-     "previous_dollars": "0.5500"
-    },
-    "volume_fp": "262785.24",
-    "yes_ask": {
-     "close_dollars": "0.7600",
-     "high_dollars": "0.7700",
-     "low_dollars": "0.5100",
-     "open_dollars": "0.5600"
-    },
-    "yes_bid": {
-     "close_dollars": "0.7500",
-     "high_dollars": "0.7600",
-     "low_dollars": "0.5000",
-     "open_dollars": "0.5500"
-    }
-   },
-   {
-    "end_period_ts": 1797387780,
-    "open_interest_fp": "571910.26",
-    "price": {
-     "close_dollars": "0.7800",
-     "high_dollars": "0.8200",
-     "low_dollars": "0.7200",
-     "mean_dollars": "0.7769",
-     "open_dollars": "0.7500",
-     "previous_dollars": "0.7500"
-    },
-    "volume_fp": "187657.48",
-    "yes_ask": {
-     "close_dollars": "0.7800",
-     "high_dollars": "0.8200",
-     "low_dollars": "0.7300",
-     "open_dollars": "0.7600"
-    },
-    "yes_bid": {
-     "close_dollars": "0.7700",
-     "high_dollars": "0.8100",
-     "low_dollars": "0.7200",
-     "open_dollars": "0.7500"
-    }
-   },
-   {
-    "end_period_ts": 1797387840,
-    "open_interest_fp": "627522.49",
-    "price": {
-     "close_dollars": "0.8100",
-     "high_dollars": "0.9000",
-     "low_dollars": "0.7500",
-     "mean_dollars": "0.8381",
-     "open_dollars": "0.7700",
-     "previous_dollars": "0.7800"
-    },
-    "volume_fp": "253144.11",
-    "yes_ask": {
-     "close_dollars": "0.8100",
-     "high_dollars": "0.9000",
-     "low_dollars": "0.7600",
-     "open_dollars": "0.7800"
-    },
-    "yes_bid": {
-     "close_dollars": "0.8000",
-     "high_dollars": "0.8900",
-     "low_dollars": "0.7500",
-     "open_dollars": "0.7700"
-    }
-   },
-   {
-    "end_period_ts": 1797387900,
-    "open_interest_fp": "656166.29",
-    "price": {
-     "close_dollars": "0.7700",
-     "high_dollars": "0.8400",
-     "low_dollars": "0.6600",
-     "mean_dollars": "0.7545",
-     "open_dollars": "0.8100",
-     "previous_dollars": "0.8100"
-    },
-    "volume_fp": "271468.55",
-    "yes_ask": {
-     "close_dollars": "0.7800",
-     "high_dollars": "0.8400",
-     "low_dollars": "0.6700",
-     "open_dollars": "0.8100"
-    },
-    "yes_bid": {
-     "close_dollars": "0.7700",
-     "high_dollars": "0.8300",
-     "low_dollars": "0.6600",
-     "open_dollars": "0.8000"
-    }
-   },
-   {
-    "end_period_ts": 1797387960,
-    "open_interest_fp": "687381.80",
+    "end_period_ts": 1797388620,
+    "open_interest_fp": "556825.12",
     "price": {
      "close_dollars": "0.8800",
      "high_dollars": "0.9000",
-     "low_dollars": "0.6500",
-     "mean_dollars": "0.8242",
+     "low_dollars": "0.7700",
+     "mean_dollars": "0.8451",
      "open_dollars": "0.7700",
      "previous_dollars": "0.7700"
     },
-    "volume_fp": "282071.46",
+    "volume_fp": "481287.19",
     "yes_ask": {
-     "close_dollars": "0.8900",
+     "close_dollars": "0.8800",
      "high_dollars": "0.9000",
-     "low_dollars": "0.6600",
+     "low_dollars": "0.7800",
      "open_dollars": "0.7800"
     },
     "yes_bid": {
-     "close_dollars": "0.8800",
+     "close_dollars": "0.8700",
      "high_dollars": "0.8900",
-     "low_dollars": "0.6500",
+     "low_dollars": "0.7700",
      "open_dollars": "0.7700"
     }
    },
    {
-    "end_period_ts": 1797388020,
-    "open_interest_fp": "692964.59",
+    "end_period_ts": 1797388680,
+    "open_interest_fp": "647307.32",
     "price": {
-     "close_dollars": "0.6800",
-     "high_dollars": "0.9000",
-     "low_dollars": "0.6700",
-     "mean_dollars": "0.7952",
-     "open_dollars": "0.8900",
+     "close_dollars": "0.8100",
+     "high_dollars": "0.9390",
+     "low_dollars": "0.8000",
+     "mean_dollars": "0.8835",
+     "open_dollars": "0.8700",
      "previous_dollars": "0.8800"
     },
-    "volume_fp": "299751.66",
+    "volume_fp": "461031.10",
     "yes_ask": {
-     "close_dollars": "0.6900",
-     "high_dollars": "0.9000",
-     "low_dollars": "0.6700",
-     "open_dollars": "0.8900"
-    },
-    "yes_bid": {
-     "close_dollars": "0.6800",
-     "high_dollars": "0.8900",
-     "low_dollars": "0.6600",
+     "close_dollars": "0.8200",
+     "high_dollars": "0.9390",
+     "low_dollars": "0.8100",
      "open_dollars": "0.8800"
+    },
+    "yes_bid": {
+     "close_dollars": "0.8100",
+     "high_dollars": "0.9370",
+     "low_dollars": "0.8000",
+     "open_dollars": "0.8700"
     }
    },
    {
-    "end_period_ts": 1797388080,
-    "open_interest_fp": "649137.82",
+    "end_period_ts": 1797388740,
+    "open_interest_fp": "729376.82",
     "price": {
-     "close_dollars": "0.5000",
-     "high_dollars": "0.6900",
-     "low_dollars": "0.4700",
-     "mean_dollars": "0.5937",
-     "open_dollars": "0.6900",
-     "previous_dollars": "0.6800"
+     "close_dollars": "0.9360",
+     "high_dollars": "0.9410",
+     "low_dollars": "0.7700",
+     "mean_dollars": "0.8646",
+     "open_dollars": "0.8200",
+     "previous_dollars": "0.8100"
     },
-    "volume_fp": "416676.92",
+    "volume_fp": "377013.28",
     "yes_ask": {
-     "close_dollars": "0.5100",
-     "high_dollars": "0.7000",
-     "low_dollars": "0.4900",
-     "open_dollars": "0.6900"
+     "close_dollars": "0.9360",
+     "high_dollars": "0.9410",
+     "low_dollars": "0.7700",
+     "open_dollars": "0.8200"
     },
     "yes_bid": {
-     "close_dollars": "0.5000",
-     "high_dollars": "0.6900",
-     "low_dollars": "0.4700",
-     "open_dollars": "0.6800"
+     "close_dollars": "0.9350",
+     "high_dollars": "0.9370",
+     "low_dollars": "0.7600",
+     "open_dollars": "0.8100"
     }
    },
    {
-    "end_period_ts": 1797388140,
-    "open_interest_fp": "579194.94",
+    "end_period_ts": 1797388800,
+    "open_interest_fp": "926605.62",
     "price": {
-     "close_dollars": "0.5400",
-     "high_dollars": "0.6500",
-     "low_dollars": "0.0900",
-     "mean_dollars": "0.3159",
-     "open_dollars": "0.5100",
-     "previous_dollars": "0.5000"
+     "close_dollars": "0.9810",
+     "high_dollars": "0.9830",
+     "low_dollars": "0.9330",
+     "mean_dollars": "0.9686",
+     "open_dollars": "0.9360",
+     "previous_dollars": "0.9360"
     },
-    "volume_fp": "765727.16",
+    "volume_fp": "448212.69",
     "yes_ask": {
-     "close_dollars": "0.5500",
-     "high_dollars": "0.6600",
-     "low_dollars": "0.0920",
-     "open_dollars": "0.5100"
+     "close_dollars": "0.9820",
+     "high_dollars": "0.9830",
+     "low_dollars": "0.9340",
+     "open_dollars": "0.9360"
     },
     "yes_bid": {
-     "close_dollars": "0.5400",
-     "high_dollars": "0.6500",
-     "low_dollars": "0.0900",
-     "open_dollars": "0.5000"
+     "close_dollars": "0.9810",
+     "high_dollars": "0.9820",
+     "low_dollars": "0.9330",
+     "open_dollars": "0.9350"
     }
    },
    {
-    "end_period_ts": 1797388200,
-    "open_interest_fp": "1846433.11",
+    "end_period_ts": 1797388860,
+    "open_interest_fp": "1258024.19",
     "price": {
-     "close_dollars": "0.0010",
-     "high_dollars": "0.7300",
-     "low_dollars": "0.0010",
-     "mean_dollars": "0.0355",
-     "open_dollars": "0.5500",
-     "previous_dollars": "0.5400"
+     "close_dollars": "0.9940",
+     "high_dollars": "0.9950",
+     "low_dollars": "0.9810",
+     "mean_dollars": "0.9906",
+     "open_dollars": "0.9820",
+     "previous_dollars": "0.9810"
     },
-    "volume_fp": "2450420.82",
+    "volume_fp": "604807.24",
     "yes_ask": {
-     "close_dollars": "0.0010",
-     "high_dollars": "0.7400",
-     "low_dollars": "0.0010",
-     "open_dollars": "0.5500"
+     "close_dollars": "0.9950",
+     "high_dollars": "0.9950",
+     "low_dollars": "0.9820",
+     "open_dollars": "0.9820"
     },
     "yes_bid": {
-     "close_dollars": "0.0000",
-     "high_dollars": "0.7300",
-     "low_dollars": "0.0000",
-     "open_dollars": "0.5400"
+     "close_dollars": "0.9940",
+     "high_dollars": "0.9940",
+     "low_dollars": "0.9810",
+     "open_dollars": "0.9810"
+    }
+   },
+   {
+    "end_period_ts": 1797388920,
+    "open_interest_fp": "1584702.42",
+    "price": {
+     "close_dollars": "0.9960",
+     "high_dollars": "0.9980",
+     "low_dollars": "0.9920",
+     "mean_dollars": "0.9956",
+     "open_dollars": "0.9950",
+     "previous_dollars": "0.9940"
+    },
+    "volume_fp": "701144.42",
+    "yes_ask": {
+     "close_dollars": "0.9970",
+     "high_dollars": "0.9980",
+     "low_dollars": "0.9930",
+     "open_dollars": "0.9950"
+    },
+    "yes_bid": {
+     "close_dollars": "0.9960",
+     "high_dollars": "0.9970",
+     "low_dollars": "0.9920",
+     "open_dollars": "0.9940"
+    }
+   },
+   {
+    "end_period_ts": 1797388980,
+    "open_interest_fp": "2010553.83",
+    "price": {
+     "close_dollars": "0.9990",
+     "high_dollars": "0.9990",
+     "low_dollars": "0.9900",
+     "mean_dollars": "0.9985",
+     "open_dollars": "0.9960",
+     "previous_dollars": "0.9960"
+    },
+    "volume_fp": "1875040.58",
+    "yes_ask": {
+     "close_dollars": "1.0000",
+     "high_dollars": "1.0000",
+     "low_dollars": "0.9960",
+     "open_dollars": "0.9970"
+    },
+    "yes_bid": {
+     "close_dollars": "0.9990",
+     "high_dollars": "0.9990",
+     "low_dollars": "0.9900",
+     "open_dollars": "0.9960"
+    }
+   },
+   {
+    "end_period_ts": 1797389040,
+    "open_interest_fp": "2141391.53",
+    "price": {
+     "close_dollars": "0.9990",
+     "high_dollars": "0.9990",
+     "low_dollars": "0.9990",
+     "mean_dollars": "0.9990",
+     "open_dollars": "0.9990",
+     "previous_dollars": "0.9990"
+    },
+    "volume_fp": "292890.53",
+    "yes_ask": {
+     "close_dollars": "1.0000",
+     "high_dollars": "1.0000",
+     "low_dollars": "1.0000",
+     "open_dollars": "1.0000"
+    },
+    "yes_bid": {
+     "close_dollars": "0.9990",
+     "high_dollars": "0.9990",
+     "low_dollars": "0.9990",
+     "open_dollars": "0.9990"
+    }
+   },
+   {
+    "end_period_ts": 1797389100,
+    "open_interest_fp": "2419791.21",
+    "price": {
+     "close_dollars": "0.9990",
+     "high_dollars": "0.9990",
+     "low_dollars": "0.9990",
+     "mean_dollars": "0.9990",
+     "open_dollars": "0.9990",
+     "previous_dollars": "0.9990"
+    },
+    "volume_fp": "280555.29",
+    "yes_ask": {
+     "close_dollars": "1.0000",
+     "high_dollars": "1.0000",
+     "low_dollars": "1.0000",
+     "open_dollars": "1.0000"
+    },
+    "yes_bid": {
+     "close_dollars": "0.9990",
+     "high_dollars": "0.9990",
+     "low_dollars": "0.9990",
+     "open_dollars": "0.9990"
     }
    }
   ],
-  "ticker": "KXBTC15M-26DEC152130-30"
+  "ticker": "KXBTC15M-26DEC152145-45"
  }
 }
