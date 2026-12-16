@@ -46,8 +46,8 @@ export default function LaunchIntro({ onDone }: { onDone: () => void }) {
           <Svg width={W} height={H}>
             <Defs>
               <LinearGradient id="lg" x1="0" y1="0" x2="1" y2="0">
-                <Stop offset="0" stopColor="#4F55D9" />
-                <Stop offset="1" stopColor="#9AA0FF" />
+                <Stop offset="0" stopColor="#0A0A0A" />
+                <Stop offset="1" stopColor="#2B2B2B" />
               </LinearGradient>
             </Defs>
             {CANDLES.map(([o, h, l, c], i) => {

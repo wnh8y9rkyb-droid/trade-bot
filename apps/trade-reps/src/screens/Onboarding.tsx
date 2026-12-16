@@ -125,11 +125,11 @@ function Building({ a, onDone }: { a: Answers; onDone: () => void }) {
       <View style={{ alignItems: 'center' }}>
         <View style={{ width: 150, height: 150, alignItems: 'center', justifyContent: 'center' }}>
           <Animated.View style={{ position: 'absolute', width: 150, height: 150, borderRadius: 75, backgroundColor: C.accentSoft, opacity: glow.interpolate({ inputRange: [0, 1], outputRange: [0.5, 1] }), transform: [{ scale: glow.interpolate({ inputRange: [0, 1], outputRange: [0.85, 1.05] }) }] }} />
-          <View style={{ position: 'absolute', width: 112, height: 112, borderRadius: 56, backgroundColor: '#E0E3FF' }} />
+          <View style={{ position: 'absolute', width: 112, height: 112, borderRadius: 56, backgroundColor: C.lime }} />
           <CoachRio size={76} mood={n >= ROWS.length ? 'happy' : 'idle'} />
         </View>
         <Text style={{ color: C.accent, fontFamily: F.bold, fontSize: 12, letterSpacing: 1, marginTop: 18 }}>COACH RIO IS BUILDING YOUR PLAN</Text>
-        <Text style={{ color: C.txt, fontFamily: F.black, fontSize: 26, letterSpacing: -0.6, marginTop: 6, textAlign: 'center' }}>{MSG[Math.min(n, MSG.length - 1)]}</Text>
+        <Text style={{ color: C.txt, fontFamily: F.serif, fontSize: 26, letterSpacing: -0.2, marginTop: 6, textAlign: 'center' }}>{MSG[Math.min(n, MSG.length - 1)]}</Text>
       </View>
       <View style={{ marginTop: 26, backgroundColor: C.bg, borderRadius: 20, borderWidth: 1, borderColor: C.line, padding: 6, shadowColor: '#1B1F3B', shadowOpacity: 0.08, shadowRadius: 18, shadowOffset: { width: 0, height: 8 }, elevation: 3 }}>
         {ROWS.map((r, i) => {
@@ -238,7 +238,7 @@ export default function Onboarding({ onDone }: { onDone: (p: Profile, l: Level) 
     <View style={{ flex: 1, backgroundColor: C.bg, paddingTop: ins.top + 12, paddingBottom: ins.bottom + 20 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 22 }}>
         <Pressable hitSlop={12} onPress={() => setStep(step - 1)}>
-          <Text style={{ color: C.dim, fontFamily: F.bold, fontSize: 22, lineHeight: 26 }}>‹</Text>
+          <Text style={{ color: C.dim, fontFamily: F.serif, fontSize: 22, lineHeight: 26 }}>‹</Text>
         </Pressable>
         <View style={{ flex: 1 }}>
           <Bar value={(step + 1) / (QS.length + 1)} />

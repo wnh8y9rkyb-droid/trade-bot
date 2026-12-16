@@ -3,6 +3,7 @@ import { Alert, Animated, Platform, Pressable, Text, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFonts, Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold } from '@expo-google-fonts/inter';
+import { InstrumentSerif_400Regular } from '@expo-google-fonts/instrument-serif';
 import { LogoMark } from './src/components/LogoMark';
 import { C, F } from './src/theme';
 import { StoreProvider, useStore, today, hasPro, trialLeft, nextLessonId, TRIAL_MS } from './src/store';
@@ -296,37 +297,37 @@ function NextStep({ onLesson, onDaily, onTrade, onDrills }: { onLesson: (l: Less
   return (
     <View style={{ marginHorizontal: 24, marginBottom: 22 }}>
       <Text style={{ color: C.dim, fontFamily: F.med, fontSize: 13, marginTop: 6 }}>{wd} · Day {day} of your plan</Text>
-      <Text style={{ color: C.txt, fontFamily: F.bold, fontSize: 28, lineHeight: 34, letterSpacing: -0.7, marginTop: 4 }}>{dailyDone && doneN > 0 ? 'Nice rep today.' : 'Ready for today\u2019s rep?'}</Text>
-      <View style={{ marginTop: 18, borderRadius: 22, borderWidth: 1, borderColor: '#7C83FF59', overflow: 'hidden' }}>
-        <LinearGradient colors={['#EEF0FF', '#F5F6F8']} locations={[0, 0.55]} style={{ padding: 18, paddingHorizontal: 20, gap: 12 }}>
+      <Text style={{ color: C.txt, fontFamily: F.serif, fontSize: 40, lineHeight: 44, letterSpacing: -0.4, marginTop: 6 }}>{dailyDone && doneN > 0 ? 'Nice rep today.' : 'Ready for today\u2019s rep?'}</Text>
+      <View style={{ marginTop: 18, borderRadius: 28, overflow: 'hidden', backgroundColor: C.ink }}>
+        <View style={{ padding: 22, gap: 14 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <View style={{ backgroundColor: C.accentSoft, borderRadius: 6, paddingHorizontal: 8, paddingVertical: 4 }}>
-              <Text style={{ color: C.accent, fontFamily: F.bold, fontSize: 11, letterSpacing: 0.4 }}>▶ {tag.toUpperCase()}</Text>
+            <View style={{ backgroundColor: C.lime, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 }}>
+              <Text style={{ color: C.ink, fontFamily: F.bold, fontSize: 11, letterSpacing: 0.6 }}>{tag.toUpperCase()}</Text>
             </View>
-            {meta ? <Text style={{ color: C.dim, fontFamily: F.med, fontSize: 13 }}>{meta}</Text> : null}
+            {meta ? <Text style={{ color: '#A7A39A', fontFamily: F.med, fontSize: 13 }}>{meta}</Text> : null}
             <View style={{ flex: 1 }} />
-            <CoachRio size={30} />
+            <CoachRio size={34} />
           </View>
-          <Text style={{ color: C.txt, fontFamily: F.bold, fontSize: 22, lineHeight: 28, letterSpacing: -0.4 }}>{title}</Text>
-          {sub ? <Text style={{ color: C.dim, fontFamily: F.reg, fontSize: 14.5, lineHeight: 20, marginTop: -4 }}>{sub}</Text> : null}
+          <Text style={{ color: '#FFFFFF', fontFamily: F.serif, fontSize: 36, lineHeight: 40, letterSpacing: -0.3 }}>{title}</Text>
+          {sub ? <Text style={{ color: '#BDB9AF', fontFamily: F.reg, fontSize: 15, lineHeight: 21, marginTop: -4 }}>{sub}</Text> : null}
           {chart ? (
-            <View style={{ backgroundColor: C.bg, borderWidth: 1, borderColor: C.line, borderRadius: 14, paddingVertical: 8, paddingHorizontal: 10 }}>
-              <CandleChart c={mini} width={W - 48 - 40 - 22} height={64} marks={[{ price: mini[mini.length - 1][3], color: '#9AA0AC', label: 'Entry' }]} />
+            <View style={{ backgroundColor: '#1C1C1C', borderRadius: 18, paddingVertical: 10, paddingHorizontal: 10 }}>
+              <CandleChart c={mini} width={W - 48 - 44 - 20} height={70} marks={[{ price: mini[mini.length - 1][3], color: C.lime, label: 'Entry' }]} />
             </View>
           ) : null}
           {unit && lesson && chart && meta ? (
             <View style={{ gap: 8 }}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                <Text style={{ color: C.faint, fontFamily: F.med, fontSize: 12 }}>{unit.title}</Text>
-                <Text style={{ color: C.faint, fontFamily: F.med, fontSize: 12 }}>{uDone} of {unit.lessons.length} lessons</Text>
+                <Text style={{ color: '#8C887F', fontFamily: F.med, fontSize: 12 }}>{unit.title}</Text>
+                <Text style={{ color: '#8C887F', fontFamily: F.med, fontSize: 12 }}>{uDone} of {unit.lessons.length} lessons</Text>
               </View>
-              <View style={{ height: 4, borderRadius: 2, backgroundColor: C.line }}>
-                <View style={{ height: 4, borderRadius: 2, backgroundColor: C.accent, width: `${(uDone / unit.lessons.length) * 100}%` }} />
+              <View style={{ height: 4, borderRadius: 2, backgroundColor: '#2E2E2E' }}>
+                <View style={{ height: 4, borderRadius: 2, backgroundColor: C.lime, width: `${Math.max(4, (uDone / unit.lessons.length) * 100)}%` }} />
               </View>
             </View>
           ) : null}
-          <Btn label={cta} onPress={go} style={{ marginTop: 2 }} />
-        </LinearGradient>
+          <Btn label={cta + '  →'} color={C.lime} textColor={C.ink} onPress={go} style={{ marginTop: 2 }} />
+        </View>
       </View>
     </View>
   );
@@ -427,17 +428,20 @@ function TabBar({ tab, setTab, bottom }: { tab: Tab; setTab: (t: Tab) => void; b
     { k: 'me', l: 'Profile', icon: (c) => <User size={24} color={c} /> },
   ];
   return (
-    <View style={{ flexDirection: 'row', borderTopWidth: 1, borderColor: C.line, backgroundColor: C.bg, paddingBottom: bottom + 4, paddingTop: 10, paddingHorizontal: 24 }}>
-      {items.map((it) => {
-        const on = tab === it.k;
-        return (
-          <Pressable key={it.k} style={{ flex: 1, alignItems: 'center', gap: 4, paddingVertical: 2 }} onPress={() => { if (!on) haptic('tap'); setTab(it.k); }}>
-            <View style={{ position: 'absolute', top: -11, width: 28, height: 2.5, borderRadius: 2, backgroundColor: on ? C.accent : 'transparent' }} />
-            {on ? <Pop>{it.icon(C.accent)}</Pop> : it.icon(C.faint)}
-            <Text style={{ color: on ? C.txt : C.faint, fontFamily: on ? F.bold : F.med, fontSize: 11.5 }}>{it.l}</Text>
-          </Pressable>
-        );
-      })}
+    <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, bottom: bottom + 10, alignItems: 'center' }}>
+      <View style={{ flexDirection: 'row', backgroundColor: C.ink, borderRadius: 999, padding: 6, gap: 4, shadowColor: '#000', shadowOpacity: 0.18, shadowRadius: 18, shadowOffset: { width: 0, height: 8 }, elevation: 8 }}>
+        {items.map((it) => {
+          const on = tab === it.k;
+          return (
+            <Pressable key={it.k} accessibilityRole="tab" accessibilityLabel={it.l} onPress={() => { if (!on) haptic('tap'); setTab(it.k); }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, height: 50, paddingHorizontal: on ? 20 : 18, borderRadius: 999, backgroundColor: on ? C.lime : 'transparent' }}>
+                {on ? <Pop>{it.icon(C.ink)}</Pop> : it.icon('#8C887F')}
+                {on ? <Text style={{ color: C.ink, fontFamily: F.bold, fontSize: 14 }}>{it.l}</Text> : null}
+              </View>
+            </Pressable>
+          );
+        })}
+      </View>
     </View>
   );
 }
@@ -467,7 +471,7 @@ function ChestScreen({ unit, gems, onDone }: { unit: Unit; gems: number; onDone:
             <Text style={[T.h1, { textAlign: 'center' }]}>Unit {unit.n} complete</Text>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 10 }}>
               <Gem size={28} />
-              <Text style={{ color: C.txt, fontFamily: F.black, fontSize: 28, lineHeight: 36 }}>+{gems} gems</Text>
+              <Text style={{ color: C.txt, fontFamily: F.serif, fontSize: 28, lineHeight: 36 }}>+{gems} gems</Text>
             </View>
             <Text style={[T.dim, { textAlign: 'center', marginTop: 8 }]}>{unit.title} is done. Keep the streak going with today's Daily 5.</Text>
           </View>
@@ -481,7 +485,7 @@ function ChestScreen({ unit, gems, onDone }: { unit: Unit; gems: number; onDone:
 }
 
 export default function App() {
-  const [loaded] = useFonts({ Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold });
+  const [loaded] = useFonts({ Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold, InstrumentSerif_400Regular });
   return (
     <SafeAreaProvider>
       <StoreProvider>

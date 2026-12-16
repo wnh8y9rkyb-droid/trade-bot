@@ -46,7 +46,7 @@ export default function WelcomeScreen({ onStart }: { onStart: () => void }) {
           <View style={{ paddingHorizontal: 24 }}>
             <FadeUp>
               <LogoMark size={56} />
-              <Text style={{ color: C.txt, fontFamily: F.black, fontSize: 40, lineHeight: 50, letterSpacing: -1, marginTop: 22 }}>Trade Reps</Text>
+              <Text style={{ color: C.txt, fontFamily: F.serif, fontSize: 40, lineHeight: 50, letterSpacing: -0.2, marginTop: 22 }}>Trade Reps</Text>
               <Text style={[T.dim, { fontSize: 17, lineHeight: 25, marginTop: 6, maxWidth: 340 }]}>
                 Daily training for crypto traders. Build the skills you control: sizing, stops, fees and honest testing.
               </Text>

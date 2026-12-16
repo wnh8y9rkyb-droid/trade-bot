@@ -37,7 +37,7 @@ export function Btn({
   label: string; onPress?: () => void; color?: string; dark?: string; textColor?: string; disabled?: boolean; style?: ViewStyle; small?: boolean; outline?: boolean; icon?: React.ReactNode;
 }) {
   const press = useRef(new Animated.Value(0)).current;
-  const bg = disabled ? '#E4E6EB' : outline ? C.cardHi : color;
+  const bg = disabled ? '#E2DDD2' : outline ? 'transparent' : color;
   return (
     <Pressable
       disabled={disabled}
@@ -52,15 +52,15 @@ export function Btn({
       <Animated.View
         style={{
           backgroundColor: bg,
-          borderRadius: 14,
-          height: small ? 44 : 54,
+          borderRadius: 999,
+          height: small ? 44 : 56,
           paddingHorizontal: 18,
           alignItems: 'center',
           justifyContent: 'center',
           flexDirection: 'row',
           gap: 8,
-          borderWidth: outline ? 1 : 0,
-          borderColor: C.line,
+          borderWidth: outline ? 1.5 : 0,
+          borderColor: C.txt,
           opacity: press.interpolate({ inputRange: [0, 1], outputRange: [1, 0.85] }),
           transform: [{ scale: press.interpolate({ inputRange: [0, 1], outputRange: [1, 0.98] }) }],
         }}
@@ -72,7 +72,7 @@ export function Btn({
   );
 }
 
-export function Bar({ value, color = C.accent, height = 6, track = '#E8EAEE' }: { value: number; color?: string; height?: number; track?: string }) {
+export function Bar({ value, color = C.accent, height = 6, track = '#E2DDD2' }: { value: number; color?: string; height?: number; track?: string }) {
   const w = useRef(new Animated.Value(value)).current;
   useEffect(() => {
     Animated.timing(w, { toValue: value, duration: 500, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start();
@@ -134,7 +134,7 @@ export function CountUp({ to, style, prefix = '', suffix = '', duration = 900, d
 }
 
 export const T = StyleSheet.create({
-  h1: { color: C.txt, fontFamily: F.black, fontSize: 28, lineHeight: 36, letterSpacing: -0.5 },
+  h1: { color: C.txt, fontFamily: F.serif, fontSize: 28, lineHeight: 36, letterSpacing: -0.2 },
   h2: { color: C.txt, fontFamily: F.head, fontSize: 20, lineHeight: 27, letterSpacing: -0.2 },
   body: { color: C.txt, fontFamily: F.reg, fontSize: 16, lineHeight: 24 },
   dim: { color: C.dim, fontFamily: F.reg, fontSize: 14, lineHeight: 20 },

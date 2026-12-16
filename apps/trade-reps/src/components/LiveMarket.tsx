@@ -56,7 +56,7 @@ export function LiveMarketCard() {
         </View>
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 10, marginTop: 6 }}>
-        <Text style={{ color: C.txt, fontFamily: F.black, fontSize: 28, lineHeight: 36 }}>{usd(d.price)}</Text>
+        <Text style={{ color: C.txt, fontFamily: F.serif, fontSize: 28, lineHeight: 36 }}>{usd(d.price)}</Text>
         <Text style={{ color: up ? C.green : C.red, fontFamily: F.black, fontSize: 15 }}>
           {up ? '▲' : '▼'} {Math.abs(d.change).toFixed(2)}% {d.live ? '24h' : ''}
         </Text>

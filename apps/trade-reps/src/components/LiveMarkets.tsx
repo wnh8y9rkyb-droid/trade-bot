@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { C, F } from '../theme';
 
@@ -63,29 +63,32 @@ export default function LiveMarkets({ onOpen }: { onOpen: () => void }) {
           <Text style={{ color: C.faint, fontFamily: F.med, fontSize: 13 }}>Live · 24h</Text>
         </View>
       </View>
-      {(['BTC', 'ETH', 'SOL'] as Coin[]).map((c, i) => {
-        const r = rows[c];
-        const up = (r?.chg ?? 0) >= 0;
-        return (
-          <Pressable key={c} onPress={onOpen} style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 12, borderTopWidth: i ? 1 : 0, borderColor: C.line, gap: 12 }}>
-              <View style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: NAMES[c].bg, alignItems: 'center', justifyContent: 'center' }}>
-                <Text style={{ color: '#fff', fontFamily: F.bold, fontSize: 13 }}>{c}</Text>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -24 }} contentContainerStyle={{ paddingHorizontal: 24, gap: 10 }}>
+        {(['BTC', 'ETH', 'SOL'] as Coin[]).map((c) => {
+          const r = rows[c];
+          const up = (r?.chg ?? 0) >= 0;
+          return (
+            <Pressable key={c} onPress={onOpen} style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}>
+              <View style={{ width: 168, backgroundColor: C.card, borderRadius: 22, borderWidth: 1, borderColor: C.line, padding: 14, gap: 10 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                  <View style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: NAMES[c].bg, alignItems: 'center', justifyContent: 'center' }}>
+                    <Text style={{ color: '#fff', fontFamily: F.bold, fontSize: 10 }}>{c}</Text>
+                  </View>
+                  <Text style={{ color: C.txt, fontFamily: F.bold, fontSize: 14, flex: 1 }}>{NAMES[c].n}</Text>
+                </View>
+                {r ? <Spark pts={r.pts} up={up} w={140} h={40} /> : <View style={{ height: 40 }} />}
+                <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' }}>
+                  <Text style={{ color: C.txt, fontFamily: F.serif, fontSize: 24 }}>{r ? fmt(r.price).replace(/\.\d\d$/, '') : '—'}</Text>
+                  <View style={{ backgroundColor: r ? (up ? C.greenSoft : C.redSoft) : C.cardHi, borderRadius: 999, paddingHorizontal: 7, paddingVertical: 3, marginBottom: 4 }}>
+                    <Text style={{ color: r ? (up ? C.green : C.red) : C.faint, fontFamily: F.bold, fontSize: 11.5 }}>{r ? `${up ? '+' : ''}${(r.chg * 100).toFixed(1)}%` : '…'}</Text>
+                  </View>
+                </View>
               </View>
-              <View style={{ flex: 1 }}>
-                <Text style={{ color: C.txt, fontFamily: F.bold, fontSize: 15.5 }}>{NAMES[c].n}</Text>
-                <Text style={{ color: C.faint, fontFamily: F.med, fontSize: 13 }}>{c}</Text>
-              </View>
-              {r ? <Spark pts={r.pts} up={up} /> : <View style={{ width: 72 }} />}
-              <View style={{ alignItems: 'flex-end', minWidth: 92 }}>
-                <Text style={{ color: C.txt, fontFamily: F.bold, fontSize: 15 }}>{r ? fmt(r.price) : '—'}</Text>
-                <Text style={{ color: r ? (up ? C.green : C.red) : C.faint, fontFamily: F.bold, fontSize: 13 }}>{r ? `${up ? '+' : ''}${(r.chg * 100).toFixed(2)}%` : 'Loading'}</Text>
-              </View>
-            </View>
-          </Pressable>
-        );
-      })}
-      <Text style={{ color: C.faint, fontFamily: F.reg, fontSize: 12, marginTop: 4 }}>Real prices. You practice with paper money, never real money.</Text>
+            </Pressable>
+          );
+        })}
+      </ScrollView>
+      <Text style={{ color: C.faint, fontFamily: F.reg, fontSize: 12, marginTop: 10 }}>Real prices. You practice with paper money, never real money.</Text>
     </View>
   );
 }

@@ -123,7 +123,7 @@ export default function LessonScreen({ title, puzzles, onExit, onDone, accent = 
   const progress = (i + (locked ? 1 : 0)) / puzzles.length;
   const fbColor = fb?.ok ? C.green : fb?.partial ? C.orange : C.red;
 
-  if (intro && tip) return <Lecture tip={tip} title={title} accent={accent} steps={puzzles.length} onExit={onExit} onDone={() => setIntro(false)} />;
+  if (intro && tip) return <Lecture tip={tip} title={title} accent={C.ink} steps={puzzles.length} onExit={onExit} onDone={() => setIntro(false)} />;
 
   return (
     <View style={{ flex: 1, backgroundColor: C.bg, paddingTop: ins.top }}>
@@ -134,7 +134,7 @@ export default function LessonScreen({ title, puzzles, onExit, onDone, accent = 
         <View style={{ flex: 1, flexDirection: 'row', gap: 4 }}>
           {puzzles.map((_, k) => {
             const m = stats.current.marks[k];
-            const col = m === undefined ? (k === i ? '#C9CCFF' : C.line) : m >= 1 ? C.accent : m > 0 ? C.orange : C.red;
+            const col = m === undefined ? (k === i ? '#BDB9AF' : C.line) : m >= 1 ? C.accent : m > 0 ? C.orange : C.red;
             return <View key={k} style={{ flex: 1, height: 5, borderRadius: 3, backgroundColor: col }} />;
           })}
         </View>
@@ -231,7 +231,7 @@ function TryIt({ t, accent }: { t: NonNullable<LCard['try']>; accent: string }) 
               <View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: C.accentSoft, alignItems: 'center', justifyContent: 'center', marginTop: 1 }}>
                 <Text style={{ color: C.accent, fontFamily: F.bold, fontSize: 12 }}>{j + 1}</Text>
               </View>
-              <RichText style={{ color: '#2B2F36', fontFamily: F.reg, fontSize: 15, lineHeight: 22, flex: 1 }} boldColor={C.txt}>{st}</RichText>
+              <RichText style={{ color: '#2A2722', fontFamily: F.reg, fontSize: 15, lineHeight: 22, flex: 1 }} boldColor={C.txt}>{st}</RichText>
             </View>
           ))}
         </View>
@@ -249,10 +249,12 @@ function QuizTime({ steps, title, accent, onBack, onGo, ins }: { steps: number; 
     <View style={{ flex: 1, backgroundColor: C.bg, paddingTop: ins.top, paddingHorizontal: 24 }}>
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 14 }}>
         <Animated.View style={{ transform: [{ scale: pop }] }}>
-          <CoachRio size={96} mood="happy" />
+          <View style={{ width: 190, height: 190, borderRadius: 95, backgroundColor: C.lime, alignItems: 'center', justifyContent: 'center' }}>
+            <CoachRio size={100} mood="happy" />
+          </View>
         </Animated.View>
         <Text style={{ color: accent, fontFamily: F.bold, fontSize: 12, letterSpacing: 1.2, marginTop: 10 }}>LESSON DONE · NOW PROVE IT</Text>
-        <Text style={{ color: C.txt, fontFamily: F.black, fontSize: 40, letterSpacing: -1.2 }}>Quiz time!</Text>
+        <Text style={{ color: C.txt, fontFamily: F.serif, fontSize: 64, lineHeight: 68, letterSpacing: -0.5 }}>Quiz time!</Text>
         <Text style={{ color: C.dim, fontFamily: F.reg, fontSize: 16, lineHeight: 23, textAlign: 'center' }}>
           {steps} questions on {title.toLowerCase()}. Every one uses what you just learned, and Rio explains each answer.
         </Text>
@@ -309,9 +311,9 @@ function Lecture({ tip, title, accent, steps, onExit, onDone }: { tip: Tip; titl
           <CoachLine line={c.try ? 'Your turn. Give it a shot' : c.math ? 'Let\'s do the math' : cards.length > 1 ? lines[Math.min(k, 2)] : 'Your trading coach'} />
           <View style={{ backgroundColor: C.card, borderRadius: 22, borderTopLeftRadius: 6, padding: 20 }}>
             <Text style={{ color: accent, fontFamily: F.bold, fontSize: 11.5, letterSpacing: 0.8 }}>{c.kicker.toUpperCase()}</Text>
-            <Text style={{ color: C.txt, fontFamily: F.black, fontSize: 25, lineHeight: 31, letterSpacing: -0.6, marginTop: 8 }}>{c.title}</Text>
+            <Text style={{ color: C.txt, fontFamily: F.serif, fontSize: 25, lineHeight: 31, letterSpacing: -0.2, marginTop: 8 }}>{c.title}</Text>
             {c.body ? (
-              <RichText style={{ color: '#2B2F36', fontFamily: F.reg, fontSize: 16.5, lineHeight: 25, marginTop: 12 }} boldColor={C.txt}>
+              <RichText style={{ color: '#2A2722', fontFamily: F.reg, fontSize: 16.5, lineHeight: 25, marginTop: 12 }} boldColor={C.txt}>
                 {c.body}
               </RichText>
             ) : null}
@@ -322,7 +324,7 @@ function Lecture({ tip, title, accent, steps, onExit, onDone }: { tip: Tip; titl
                   return (
                     <View key={key} style={{ flex: 1, backgroundColor: bg, borderRadius: 16, padding: 14 }}>
                       <Text style={{ color: fg, fontFamily: F.bold, fontSize: 13 }}>{v[0]}</Text>
-                      <Text style={{ color: fg, fontFamily: F.black, fontSize: 34, letterSpacing: -1, marginTop: 6 }}>{v[1]}</Text>
+                      <Text style={{ color: fg, fontFamily: F.serif, fontSize: 34, letterSpacing: -0.2, marginTop: 6 }}>{v[1]}</Text>
                       <Text style={{ color: C.dim, fontFamily: F.med, fontSize: 12.5, marginTop: 2 }}>{v[2]}</Text>
                     </View>
                   );
@@ -350,7 +352,7 @@ function Lecture({ tip, title, accent, steps, onExit, onDone }: { tip: Tip; titl
               </View>
             ) : null}
             {c.after ? (
-              <RichText style={{ color: '#2B2F36', fontFamily: F.reg, fontSize: 16, lineHeight: 24, marginTop: 14 }} boldColor={C.txt}>
+              <RichText style={{ color: '#2A2722', fontFamily: F.reg, fontSize: 16, lineHeight: 24, marginTop: 14 }} boldColor={C.txt}>
                 {c.after}
               </RichText>
             ) : null}

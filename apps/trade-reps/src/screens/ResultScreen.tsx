@@ -23,18 +23,18 @@ function AccuracyRing({ value }: { value: number }) {
       <Svg width={size} height={size} style={{ position: 'absolute' }}>
         <Defs>
           <SvgGrad id="rg" x1="0" y1="0" x2="1" y2="0">
-            <Stop offset="0" stopColor="#9AA0FF" />
-            <Stop offset="1" stopColor="#5B61E6" />
+            <Stop offset="0" stopColor="#9BC53D" />
+            <Stop offset="1" stopColor="#111111" />
           </SvgGrad>
         </Defs>
-        <Circle cx={size / 2} cy={size / 2} r={r} stroke="#E8EAEE" strokeWidth={8} fill="none" />
+        <Circle cx={size / 2} cy={size / 2} r={r} stroke="#E2DDD2" strokeWidth={8} fill="none" />
         <ACircle
           cx={size / 2} cy={size / 2} r={r} stroke="url(#rg)" strokeWidth={8} fill="none" strokeLinecap="round"
           strokeDasharray={a.interpolate({ inputRange: [0, 1], outputRange: [`0 ${circ}`, `${circ} ${circ}`] }) as any}
           transform={`rotate(-90 ${size / 2} ${size / 2})`}
         />
       </Svg>
-      <CountUp to={Math.round(value * 100)} suffix="%" style={{ color: C.txt, fontFamily: F.bold, fontSize: 32, lineHeight: 38, letterSpacing: -1 }} delay={200} duration={1100} />
+      <CountUp to={Math.round(value * 100)} suffix="%" style={{ color: C.txt, fontFamily: F.serif, fontSize: 32, lineHeight: 38, letterSpacing: -0.2 }} delay={200} duration={1100} />
       <Text style={[T.dim, { fontSize: 12, marginTop: -2 }]}>accuracy</Text>
     </View>
   );
@@ -72,7 +72,7 @@ export default function ResultScreen({ xp, correct, total, ratingDelta, streakUp
           <Animated.View style={{ transform: [{ scale: flame.interpolate({ inputRange: [0, 1], outputRange: [0.5, 1] }) }], opacity: flame }}>
             <Flame size={96} />
           </Animated.View>
-          <CountUp to={s.streak} style={{ color: C.txt, fontFamily: F.black, fontSize: 72, lineHeight: 88, marginTop: 8 }} duration={700} delay={250} />
+          <CountUp to={s.streak} style={{ color: C.txt, fontFamily: F.serif, fontSize: 72, lineHeight: 88, marginTop: 8 }} duration={700} delay={250} />
           <Text style={[T.h2, { color: C.orange }]}>day streak</Text>
           <FadeUp delay={500}>
             <Text style={[T.dim, { textAlign: 'center', marginTop: 12, fontSize: 15, lineHeight: 22 }]}>

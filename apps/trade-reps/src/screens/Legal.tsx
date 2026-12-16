@@ -42,7 +42,7 @@ export default function Legal({ doc, onClose }: { doc: LegalDoc; onClose: () => 
         <Text style={{ color: C.dim, fontFamily: F.bold, fontSize: 15 }}>‹ Back</Text>
       </Pressable>
       <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: ins.bottom + 40 }}>
-        <Text style={{ color: C.txt, fontFamily: F.head, fontSize: 28, lineHeight: 34 }}>{doc === 'terms' ? 'Terms of Use' : 'Privacy Policy'}</Text>
+        <Text style={{ color: C.txt, fontFamily: F.serif, fontSize: 28, lineHeight: 34 }}>{doc === 'terms' ? 'Terms of Use' : 'Privacy Policy'}</Text>
         <Text style={[T.dim, { marginTop: 4 }]}>Last updated {UPDATED}</Text>
         {secs.map(([h, b]) => (
           <View key={h} style={{ marginTop: 20 }}>

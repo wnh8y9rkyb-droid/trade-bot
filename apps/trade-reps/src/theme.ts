@@ -1,18 +1,18 @@
 export const C = {
-  bg: '#FFFFFF',
-  bg2: '#F7F8FA',
-  card: '#F5F6F8',
-  cardHi: '#ECEEF2',
-  line: '#E5E7EB',
-  txt: '#0A0B0D',
-  dim: '#5B616E',
-  faint: '#9AA0AC',
-  accent: '#5B61E6',
-  accentDark: '#5B61E6',
-  accentSoft: '#EEF0FF',
-  green: '#05B169',
+  bg: '#F4F1EA',
+  bg2: '#EDE9E0',
+  card: '#FFFFFF',
+  cardHi: '#ECE8DF',
+  line: '#E2DDD2',
+  txt: '#111111',
+  dim: '#625D54',
+  faint: '#A39E93',
+  accent: '#111111',
+  accentDark: '#111111',
+  accentSoft: '#ECF8CF',
+  green: '#0E9F5A',
   greenDark: '#048A52',
-  greenSoft: '#E6F7EF',
+  greenSoft: '#E2F3E8',
   blue: '#5B61E6',
   blueDark: '#4A50D4',
   blueSoft: '#EEF0FF',
@@ -25,8 +25,10 @@ export const C = {
   purple: '#8B5CF6',
   purpleDark: '#6D3FD9',
   teal: '#0FA5A0',
-  candleUp: '#05B169',
+  candleUp: '#0E9F5A',
   candleDown: '#E5484D',
+  lime: '#C5F04A',
+  ink: '#111111',
 };
 
 export const F = {
@@ -35,6 +37,7 @@ export const F = {
   bold: 'Inter_600SemiBold',
   black: 'Inter_700Bold',
   head: 'Inter_600SemiBold',
+  serif: 'InstrumentSerif_400Regular',
 };
 
 export const RANKS: { name: string; min: number; color: string }[] = [

@@ -492,7 +492,7 @@ function CoachStop({ side, onPick }: { side: Side; onPick: (k: Ticket['stopK']) 
   ];
   return (
     <Pop>
-      <Card style={{ marginTop: 12, borderColor: '#C9CCFF', backgroundColor: '#EEF0FF' }}>
+      <Card style={{ marginTop: 12, borderColor: '#C9CCFF', backgroundColor: '#ECF8CF' }}>
         <Text style={[T.label, { color: C.accent }]}>Coach pause</Text>
         <Text style={{ color: C.txt, fontFamily: F.black, fontSize: 17, marginTop: 4 }}>Before you {side === 'long' ? 'buy' : 'short'}: where would you put your stop?</Text>
         <View style={{ gap: 8, marginTop: 10 }}>
@@ -799,7 +799,7 @@ function Replay({ sim, save, pro, onPaywall, W, onMore }: { sim: Sim; save: (s: 
         <Pop>
           <Card style={{ marginTop: 12 }}>
             <Text style={[T.label, { color: done.pnl >= 0 ? C.green : C.red }]}>{done.why === 'stop' ? 'Stopped out' : done.why === 'target' ? 'Target hit' : done.why === 'end' ? 'Replay ended' : 'You closed it'}</Text>
-            <Text style={{ color: done.pnl >= 0 ? C.green : C.red, fontFamily: F.black, fontSize: 30, marginTop: 4 }}>{signed(done.pnl)}</Text>
+            <Text style={{ color: done.pnl >= 0 ? C.green : C.red, fontFamily: F.serif, fontSize: 30, marginTop: 4 }}>{signed(done.pnl)}</Text>
             <Row k="Result in R (risk units)" v={done.r != null ? `${done.r >= 0 ? '+' : ''}${done.r.toFixed(2)}R` : 'No stop, no R'} />
             <Row k="Fees paid" v={money(done.feeIn + done.feeOut)} />
             {(done.slip || 0) + (done.slipOut || 0) > 0.01 ? <Row k="Spread + slippage" v={money((done.slip || 0) + (done.slipOut || 0))} /> : null}
@@ -1173,11 +1173,11 @@ export function ChartLab({ onExit }: { onExit: () => void }) {
     <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 60 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <Pressable onPress={onExit} hitSlop={12}>
-          <Text style={{ color: C.dim, fontFamily: F.bold, fontSize: 22 }}>✕</Text>
+          <Text style={{ color: C.dim, fontFamily: F.serif, fontSize: 22 }}>✕</Text>
         </Pressable>
         <View style={{ flex: 1, flexDirection: 'row', gap: 4 }}>
           {[1, 2, 3, 4, 5, 6].map((i) => (
-            <View key={i} style={{ flex: 1, height: 5, borderRadius: 3, backgroundColor: i < info.n || step === 'done' ? C.green : i === info.n ? C.accent : '#E8EAEE' }} />
+            <View key={i} style={{ flex: 1, height: 5, borderRadius: 3, backgroundColor: i < info.n || step === 'done' ? C.green : i === info.n ? C.accent : '#E2DDD2' }} />
           ))}
         </View>
       </View>
@@ -1266,7 +1266,7 @@ export function ChartLab({ onExit }: { onExit: () => void }) {
         <Pop>
           <Card style={{ marginTop: 12 }}>
             <Text style={[T.label, { color: result.pnl >= 0 ? C.green : C.red }]}>{result.why === 'stop' ? 'Stopped out' : result.why === 'target' ? 'Target hit' : 'Chart ended, closed at the last price'}</Text>
-            <Text style={{ color: result.pnl >= 0 ? C.green : C.red, fontFamily: F.black, fontSize: 30, marginTop: 4 }}>{signed(result.pnl)}</Text>
+            <Text style={{ color: result.pnl >= 0 ? C.green : C.red, fontFamily: F.serif, fontSize: 30, marginTop: 4 }}>{signed(result.pnl)}</Text>
             <Text style={[T.dim, { marginTop: 6 }]}>
               {result.why === 'stop'
                 ? 'You lost about 1%, exactly what you planned. That is how pros survive: small planned losses, bigger planned wins.'
