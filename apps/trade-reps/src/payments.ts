@@ -29,7 +29,8 @@ export function initPayments() {
   return ready;
 }
 
-const active = (info: any) => !!info?.entitlements?.active?.[ENTITLEMENT];
+// RevenueCat entitlement id: the dashboard uses "trade_reps_pro"; "pro" kept for older setups.
+const active = (info: any) => !!(info?.entitlements?.active?.[ENTITLEMENT] || info?.entitlements?.active?.trade_reps_pro);
 
 export async function isProActive(): Promise<boolean | null> {
   await initPayments();
