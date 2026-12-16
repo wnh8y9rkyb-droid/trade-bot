@@ -8,6 +8,7 @@ import { Level, Profile } from '../store';
 import { UNITS, LEVEL_START } from '../content/course';
 import { Check } from '../components/icons';
 import WelcomeHero from './WelcomeScreen';
+import { CoachRio } from '../components/CoachRio';
 
 type Q = { k: keyof Answers; title: string; sub?: string; multi?: boolean; opts: { v: string; t: string; d?: string }[] };
 type Answers = { level: string[]; goal: string[]; regret: string[]; struggles: string[]; future: string[]; minutes: string[] };
@@ -91,48 +92,67 @@ function Option({ on, multi, t, d, onPress }: { on: boolean; multi?: boolean; t:
   );
 }
 
-function Building({ onDone }: { onDone: () => void }) {
-  const STEPS = ['Reading your answers', 'Finding what holds you back', 'Picking your starting point', 'Building your daily habit'];
-  const [pct, setPct] = useState(0);
-  const spin = useRef(new Animated.Value(0)).current;
+function Building({ a, onDone }: { a: Answers; onDone: () => void }) {
+  const lvl = a.level[0] || 'beginner';
+  const first = a.struggles[0] || 'start';
+  const pick = (k: keyof Answers) => QS.find((q) => q.k === k)?.opts.find((o) => o.v === a[k][0])?.t;
+  const ROWS: { k: string; v: string }[] = [
+    { k: 'Your level', v: pick('level') || "I'm brand new" },
+    { k: 'First thing we fix', v: FOCUS_NAME[first] || 'Chart basics' },
+    { k: 'You start at', v: (() => { const u = UNITS[LEVEL_START[lvl] ?? 0]; return `Unit ${u.n} · ${u.title}`; })() },
+    { k: 'Daily habit', v: `${a.minutes[0] || '10'} min a day · Coach Rio` },
+  ];
+  const [n, setN] = useState(0);
+  const glow = useRef(new Animated.Value(0)).current;
+  const prog = useRef(new Animated.Value(0)).current;
+  const rows = useRef(ROWS.map(() => new Animated.Value(0))).current;
   useEffect(() => {
-    Animated.loop(Animated.timing(spin, { toValue: 1, duration: 1400, easing: Easing.linear, useNativeDriver: true })).start();
-    const t0 = Date.now();
-    const id = setInterval(() => {
-      const p = Math.min(100, Math.round(((Date.now() - t0) / 5200) * 100));
-      setPct(p);
-      if (p >= 100) {
-        clearInterval(id);
-        haptic('good');
-        setTimeout(onDone, 450);
-      }
-    }, 50);
-    return () => clearInterval(id);
+    Animated.loop(Animated.sequence([
+      Animated.timing(glow, { toValue: 1, duration: 1100, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
+      Animated.timing(glow, { toValue: 0, duration: 1100, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
+    ])).start();
+    Animated.timing(prog, { toValue: 1, duration: 5200, easing: Easing.inOut(Easing.cubic), useNativeDriver: false }).start();
+    const ts = ROWS.map((_, i) => setTimeout(() => {
+      setN(i + 1); haptic('tap');
+      Animated.spring(rows[i], { toValue: 1, friction: 7, tension: 70, useNativeDriver: true }).start();
+    }, 700 + i * 1100));
+    const end = setTimeout(() => { haptic('good'); onDone(); }, 5800);
+    return () => { ts.forEach(clearTimeout); clearTimeout(end); };
   }, []);
-  const R = 70, L = 2 * Math.PI * R;
+  const MSG = ['Reading your answers…', 'Finding what holds you back…', 'Picking your starting point…', 'Setting your daily habit…', 'Your plan is ready'];
   return (
-    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 28 }}>
-      <View style={{ width: 170, height: 170, alignItems: 'center', justifyContent: 'center' }}>
-        <Svg width={170} height={170} style={{ position: 'absolute' }}>
-          <Circle cx={85} cy={85} r={R} stroke="#E8EAEE" strokeWidth={10} fill="none" />
-          <Circle cx={85} cy={85} r={R} stroke={C.accent} strokeWidth={10} fill="none" strokeLinecap="round" strokeDasharray={`${L}`} strokeDashoffset={L * (1 - pct / 100)} transform="rotate(-90 85 85)" />
-        </Svg>
-        <Text style={{ color: C.txt, fontFamily: F.black, fontSize: 40, lineHeight: 48 }}>{pct}%</Text>
+    <View style={{ flex: 1, paddingHorizontal: 24, justifyContent: 'center' }}>
+      <View style={{ alignItems: 'center' }}>
+        <View style={{ width: 150, height: 150, alignItems: 'center', justifyContent: 'center' }}>
+          <Animated.View style={{ position: 'absolute', width: 150, height: 150, borderRadius: 75, backgroundColor: C.accentSoft, opacity: glow.interpolate({ inputRange: [0, 1], outputRange: [0.5, 1] }), transform: [{ scale: glow.interpolate({ inputRange: [0, 1], outputRange: [0.85, 1.05] }) }] }} />
+          <View style={{ position: 'absolute', width: 112, height: 112, borderRadius: 56, backgroundColor: '#E0E3FF' }} />
+          <CoachRio size={76} mood={n >= ROWS.length ? 'happy' : 'idle'} />
+        </View>
+        <Text style={{ color: C.accent, fontFamily: F.bold, fontSize: 12, letterSpacing: 1, marginTop: 18 }}>COACH RIO IS BUILDING YOUR PLAN</Text>
+        <Text style={{ color: C.txt, fontFamily: F.black, fontSize: 26, letterSpacing: -0.6, marginTop: 6, textAlign: 'center' }}>{MSG[Math.min(n, MSG.length - 1)]}</Text>
       </View>
-      <Text style={[T.h1, { textAlign: 'center', marginTop: 28 }]}>Making your plan</Text>
-      <View style={{ gap: 14, marginTop: 26, alignSelf: 'stretch' }}>
-        {STEPS.map((st, i) => {
-          const done = pct >= (i + 1) * 25;
-          const active = !done && pct >= i * 25;
+      <View style={{ marginTop: 26, backgroundColor: C.bg, borderRadius: 20, borderWidth: 1, borderColor: C.line, padding: 6, shadowColor: '#1B1F3B', shadowOpacity: 0.08, shadowRadius: 18, shadowOffset: { width: 0, height: 8 }, elevation: 3 }}>
+        {ROWS.map((r, i) => {
+          const on = i < n;
           return (
-            <View key={st} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, opacity: done || active ? 1 : 0.35 }}>
-              <View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: done ? C.green : 'transparent', borderWidth: done ? 0 : 1.5, borderColor: active ? C.accent : C.faint, alignItems: 'center', justifyContent: 'center' }}>
-                {done ? <Check size={14} /> : active ? <Animated.View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: C.accent, transform: [{ scale: spin.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0.6, 1, 0.6] }) }] }} /> : null}
+            <View key={r.k} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 13, paddingHorizontal: 12, borderTopWidth: i ? 1 : 0, borderColor: C.line }}>
+              <View style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: on ? C.greenSoft : C.card, alignItems: 'center', justifyContent: 'center' }}>
+                {on ? <Check size={14} color={C.green} /> : <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: C.faint }} />}
               </View>
-              <Text style={{ color: C.txt, fontFamily: F.med, fontSize: 15.5 }}>{st}</Text>
+              <View style={{ flex: 1 }}>
+                <Text style={{ color: C.faint, fontFamily: F.med, fontSize: 12 }}>{r.k}</Text>
+                {on ? (
+                  <Animated.Text style={{ color: C.txt, fontFamily: F.bold, fontSize: 15.5, marginTop: 1, opacity: rows[i], transform: [{ translateX: rows[i].interpolate({ inputRange: [0, 1], outputRange: [12, 0] }) }] }}>{r.v}</Animated.Text>
+                ) : (
+                  <View style={{ height: 12, width: 120 + i * 20, borderRadius: 6, backgroundColor: C.card, marginTop: 5 }} />
+                )}
+              </View>
             </View>
           );
         })}
+      </View>
+      <View style={{ height: 6, borderRadius: 3, backgroundColor: C.card, marginTop: 22, overflow: 'hidden' }}>
+        <Animated.View style={{ height: 6, borderRadius: 3, backgroundColor: C.accent, width: prog.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }) }} />
       </View>
     </View>
   );
@@ -188,7 +208,7 @@ export default function Onboarding({ onDone }: { onDone: (p: Profile, l: Level) 
   const [step, setStep] = useState(-1); // -1 hero, 0..QS-1 questions, QS = building, QS+1 = reveal
   const [a, setA] = useState<Answers>({ level: [], goal: [], regret: [], struggles: [], future: [], minutes: [] });
   if (step === -1) return <WelcomeHero onStart={() => setStep(0)} />;
-  if (step === QS.length) return <View style={{ flex: 1, backgroundColor: C.bg, paddingTop: ins.top }}><Building onDone={() => setStep(QS.length + 1)} /></View>;
+  if (step === QS.length) return <View style={{ flex: 1, backgroundColor: C.bg, paddingTop: ins.top }}><Building a={a} onDone={() => setStep(QS.length + 1)} /></View>;
   if (step === QS.length + 1)
     return (
       <View style={{ flex: 1, backgroundColor: C.bg, paddingTop: ins.top }}>

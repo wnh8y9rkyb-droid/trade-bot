@@ -155,8 +155,13 @@ export function BigCandle({ o, h, l, c }: { o: number; h: number; l: number; c: 
       <Rect x={80} y={Math.min(Y(o), Y(c))} width={40} height={Math.max(3, Math.abs(Y(o) - Y(c)))} rx={4} fill={col} />
       {lab(h, 'High', 'r')}
       {lab(l, 'Low', 'r')}
-      {lab(o, 'Open', 'l')}
-      {lab(c, 'Close', 'l')}
+      {(() => {
+        // keep Open/Close labels apart when the body is tiny
+        let yo = Y(o), yc = Y(c);
+        if (Math.abs(yo - yc) < 15) { const m = (yo + yc) / 2, d = 7.5 * (yo >= yc ? 1 : -1); yo = m + d; yc = m - d; }
+        const t = (y: number, txt: string) => <SvgText key={txt} x={62} y={y + 4} fill={C.dim} fontSize={12} fontWeight="bold" fontFamily="Inter_600SemiBold" textAnchor="end">{txt}</SvgText>;
+        return [t(yo, 'Open'), t(yc, 'Close')];
+      })()}
     </Svg>
   );
 }

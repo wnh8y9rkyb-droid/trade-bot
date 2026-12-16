@@ -76,7 +76,7 @@ const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 function PlanRow({ on, title, price, sub, tags, onPress }: { on: boolean; title: string; price: string; sub: string; tags?: { t: string; bg: string; fg: string }[]; onPress: () => void }) {
   return (
     <Pressable onPress={onPress}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14, paddingHorizontal: 16, borderRadius: 16, backgroundColor: on ? '#14163A' : C.card, borderWidth: on ? 2 : 1, borderColor: on ? C.accent : C.line }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14, paddingHorizontal: 16, borderRadius: 16, backgroundColor: on ? C.accentSoft : C.bg, borderWidth: on ? 2 : 1, borderColor: on ? C.accent : C.line }}>
         <View style={{ width: 20, height: 20, borderRadius: 10, borderWidth: on ? 6 : 1.5, borderColor: on ? C.accent : C.faint, backgroundColor: on ? '#fff' : 'transparent' }} />
         <View style={{ flex: 1 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>

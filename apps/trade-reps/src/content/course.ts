@@ -10,6 +10,12 @@ export type LCard = {
   /** Worked math rows: [label, value] */
   math?: [string, string][];
   after?: string;
+  /** A big labeled candle (Open/High/Low/Close) */
+  candle?: { o: number; h: number; l: number; c: number };
+  /** A real chart with labeled price lines */
+  chart?: { c: [number, number, number, number][]; marks?: { price: number; color: string; label: string }[] };
+  /** "Try it" example: the learner answers, then sees the solution step by step */
+  try?: { q: string; opts: string[]; right: number; steps: string[] };
 };
 export type Tip = { title: string; points: string[]; cards?: LCard[] };
 export type Lesson = { id: string; title: string; make: (() => Puzzle)[]; tip?: Tip };
@@ -138,6 +144,9 @@ export const TIPS: Record<string, Tip> = {
       body: 'Account $1,000. You\'ll risk 1%. BTC is at $97,000 and your stop is $96,000.',
       math: [['Risk in dollars', '$1,000 × 1% = $10'], ['Stop distance', '$97,000 − $96,000 = $1,000'], ['Position size', '$10 ÷ $1,000 = 0.01 BTC'], ['Position value', '0.01 × $97,000 = $970']],
       after: 'You buy $970 of BTC but only risk $10. **The stop sets the size, not your gut.**' },
+    { kicker: 'Your turn', title: 'Now you size one.', body: 'Same steps as before: risk in dollars, then stop distance, then divide.',
+      try: { q: 'Account **$500**, risk **2%**. SOL is at **$150**, stop at **$145**. How much SOL do you buy?', opts: ['2 SOL ($300)', '10 SOL ($1,500)', '0.2 SOL ($30)', '3.3 SOL ($500)'], right: 0,
+        steps: ['Risk in dollars: $500 × 2% = **$10**.', 'Stop distance: $150 − $145 = **$5** per SOL.', 'Size: $10 ÷ $5 = **2 SOL**, worth $300.', 'If SOL drops to $145 you lose 2 × $5 = **$10**. Exactly 2%. Done.'] } },
     { kicker: 'Common mistake', title: '"I\'ll just buy $500 and see."',
       body: 'Picking a dollar amount first, then a stop (or no stop), makes your risk random. One trade risks 2%, the next 15%.\n\nPros go in this order:\n**1.** Where am I wrong? That\'s the stop.\n**2.** How much will I lose there? 1 to 2%.\n**3.** Size = risk ÷ stop distance.' },
   ] },
@@ -233,3 +242,88 @@ export const GYM: GymItem[] = [
   { k: 'bug', name: 'Spot the cheating code', desc: 'Find the line that makes a backtest look better than reality.', badge: 'Advanced', tone: 'info', seg: 12 },
   { k: 'replay', name: 'Plan replay', desc: 'Set direction, risk, stop and target on real BTC candles, then watch.', badge: 'Graded on the plan', tone: 'info', seg: 8 },
 ];
+
+const LESSON_SEG = SEGS[5].c.slice(20, 50);
+const segLow = Math.min(...LESSON_SEG.slice(-12).map((x) => x[2]));
+const segHigh = Math.max(...LESSON_SEG.slice(-12).map((x) => x[1]));
+const segLast = LESSON_SEG[LESSON_SEG.length - 1][3];
+const r0 = (n: number) => Math.round(n);
+const STOP_CHART = { c: LESSON_SEG, marks: [{ price: segLast, color: '#9AA0AC', label: 'Entry' }, { price: segLow * 0.998, color: '#E5484D', label: 'Stop' }] };
+const LEVEL_CHART = { c: LESSON_SEG, marks: [{ price: segHigh, color: '#E5484D', label: 'RES' }, { price: segLow, color: '#05B169', label: 'SUP' }] };
+
+const MORE_CARDS: Record<string, LCard[]> = {
+  u1l1: [
+    { kicker: 'The idea', title: 'One candle = one slice of time.',
+      body: 'Every candle answers four questions about its time period: where did price **open**, how **high** did it go, how **low** did it go, and where did it **close**?',
+      candle: { o: 100, h: 112, l: 94, c: 108 },
+      after: 'Close above open = **green**. Close below open = **red**. That\'s all the color means.' },
+    { kicker: 'Read the wicks', title: 'Wicks show where price got rejected.',
+      body: 'The thick part (the **body**) is open to close. The thin lines (**wicks**) are prices that traded but didn\'t hold.\n\nThis candle went up to 114, got pushed down, and closed at 97. Sellers won this period.',
+      candle: { o: 108, h: 114, l: 92, c: 97 } },
+    { kicker: 'Real chart', title: 'Here\'s a real BTC chart.',
+      body: 'Each candle is 15 minutes. Read it left to right like a story: where did buyers push, where did sellers push back?',
+      chart: { c: LESSON_SEG },
+      after: 'A candle describes the past. **It does not predict the next one.** Pros use candles to find levels and place stops, not to guess.' },
+    { kicker: 'Your turn', title: 'Read this candle.', body: '',
+      candle: { o: 96, h: 115, l: 94, c: 99 },
+      try: { q: 'This candle opened at 96, went up to 115 and closed at 99. What happened?', opts: ['Buyers pushed up hard, then sellers pushed it back down', 'Price went straight up', 'It will go up next', 'Nobody traded'], right: 0,
+        steps: ['The **top wick** reaches 115, so price did trade that high.', 'But it **closed at 99**, way below the high. Sellers pushed it back.', 'It\'s green only because 99 is above the open of 96.', 'A long top wick shows where buyers ran out **this time**. It\'s information, not a signal.'] } },
+  ],
+  u1l2: [
+    { kicker: 'The idea', title: 'Same market, different zoom.',
+      body: 'A **1-minute** chart shows each minute. A **1-hour** chart packs 60 of those into one candle. A **daily** chart packs 24 hours.\n\nThe price is the same. Only the zoom changes.',
+      vs: { bad: ['1-minute', 'Noisy', 'Mostly random wiggles'], good: ['1-hour', 'Clearer', 'Real moves stand out'] } },
+    { kicker: 'Why it matters', title: 'Short timeframes eat your money in fees.',
+      body: 'On a 1-minute chart a typical move is about **0.1%**. A round trip in fees costs about **0.2 to 0.5%**.',
+      math: [['Typical 1m move', '~0.1%'], ['Typical 1h move', '~0.6%'], ['Fees per round trip', '~0.2–0.5%']],
+      after: 'On 1-minute charts, fees are bigger than the move you\'re trying to catch. **That\'s why most scalpers lose.**' },
+    { kicker: 'Your turn', title: 'Scary candle.', body: '',
+      try: { q: 'Your plan trades the **1-hour** chart. A huge red candle appears on the **1-minute** chart. What do you do?', opts: ['Check the 1-hour chart before doing anything', 'Sell right away', 'Buy the dip right away', 'Move your stop lower'], right: 0,
+        steps: ['Your plan lives on the **1-hour** chart, so that\'s the one that counts.', 'A big 1-minute candle is often a **tiny wiggle** on the 1-hour.', 'If your stop hasn\'t hit, the plan is still working. **Do nothing.**', 'Reacting to every 1-minute candle is how people overtrade.'] } },
+  ],
+  u1l3: [
+    { kicker: 'The idea', title: 'Long or short: which way you win.',
+      body: '**Long** = you buy. You make money if price goes up.\n**Short** = you make money if price goes down.\n\nOn spot crypto apps you can only go long, so start there.',
+      vs: { bad: ['Short', '↓', 'Win if price falls'], good: ['Long', '↑', 'Win if price rises'] } },
+    { kicker: 'Order types', title: 'Market vs limit.',
+      body: '**Market order:** fills right now at the best price available. Fast, but pays the higher fee and can slip.\n\n**Limit order:** you pick the price. It waits. It might never fill, and that costs you nothing.',
+      chart: { c: LESSON_SEG, marks: [{ price: segLast, color: '#9AA0AC', label: 'Now' }, { price: segLow, color: '#5B61E6', label: 'L' }] },
+      after: 'The blue line is a limit buy waiting below price. It only fills if price comes down to it.' },
+    { kicker: 'Your turn', title: 'Which order?', body: '',
+      try: { q: 'BTC is at **$92,000**. You only want to buy if it dips to **$90,000**. What do you place?', opts: ['A limit buy at $90,000', 'A market buy now', 'A short at $92,000', 'A market buy at $90,000'], right: 0,
+        steps: ['A market order fills **now** at $92,000. Not what you want.', 'A **limit buy at $90,000** waits for your price.', 'If BTC never drops that far, it never fills. You missed a trade, **not money**.', 'Limits also usually pay the **lower maker fee**.'] } },
+  ],
+  u2l1: [
+    { kicker: 'The idea', title: 'Decide where you\'re wrong before you enter.',
+      body: 'A **stop-loss** is a price where you automatically sell because your idea was wrong.\n\nYou set it **before** the trade, when you\'re calm. Not during, when you\'re scared.' },
+    { kicker: 'Where to put it', title: 'Just past where the idea breaks.',
+      body: 'If you bought because price bounced off a recent low, your idea is wrong if price **breaks below that low**. So the stop goes just under it.',
+      chart: STOP_CHART,
+      after: 'Not at a random %. At the price that proves you wrong.' },
+    { kicker: 'See it', title: 'Too tight vs right.', body: '',
+      vs: { bad: ['Stop too tight', '0.2%', 'Normal wiggles stop you out'], good: ['Stop past the low', '1.5%', 'Only a real break stops you'] },
+      after: 'A wider stop is fine. You just buy **less**, so the dollar risk stays the same.' },
+    { kicker: 'Your turn', title: 'Price is near your stop.', body: '',
+      try: { q: 'You\'re long ETH. Price is creeping toward your stop. What do you do?', opts: ['Leave the stop where it is', 'Move the stop lower to give it room', 'Buy more to average down', 'Remove the stop'], right: 0,
+        steps: ['You picked the stop when you were calm. **Trust that version of you.**', 'Moving it lower turns a planned 1% loss into 3%, then 10%.', 'Averaging down without a plan doubles a losing bet.', 'Small planned losses are **the cost of doing business**.'] } },
+  ],
+  u2l2: [
+    { kicker: 'The idea', title: 'Risk is what you lose, not what you buy.',
+      body: 'If you buy **$500** of BTC with a stop **2%** below, you risk **$10**, not $500.\n\nPros keep that risk at **1 to 2%** of the account on every trade.',
+      math: [['Buy', '$500 of BTC'], ['Stop distance', '2%'], ['Risk if stopped', '$500 × 2% = $10'], ['On a $1,000 account', '1% risk']] },
+    { kicker: 'See it', title: 'Why 1 to 2% and not 10%?', body: 'Every trader hits losing streaks. Here\'s 7 losses in a row:',
+      vs: { bad: ['10% per trade', '−52%', 'Need +108% to recover'], good: ['1% per trade', '−7%', 'Need +7.5% to recover'] } },
+    { kicker: 'Your turn', title: 'Find the risk.', body: '',
+      try: { q: 'Account **$2,000**. You buy **$1,000** of ETH with a stop **3%** below. What % of your account are you risking?', opts: ['1.5%', '3%', '50%', '0.3%'], right: 0,
+        steps: ['Dollars at risk: $1,000 × 3% = **$30**.', 'As % of account: $30 ÷ $2,000 = **1.5%**.', 'That\'s inside the 1–2% zone. **Good trade size.**'] } },
+  ],
+  u2l3: [
+    { kicker: 'The formula', title: 'One formula, every trade.',
+      body: '**Size = risk dollars ÷ stop distance.**\n\nDo it enough times and it becomes automatic, like checking your mirrors.',
+      math: [['1. Risk dollars', 'account × risk %'], ['2. Stop distance', 'entry − stop'], ['3. Size', 'step 1 ÷ step 2']] },
+    { kicker: 'Your turn', title: 'Size this one.', body: '',
+      try: { q: 'Account **$1,000**, risk **1%**. BTC at **$100,000**, stop at **$98,000**. Position value?', opts: ['$500', '$1,000', '$10', '$5,000'], right: 0,
+        steps: ['Risk dollars: $1,000 × 1% = **$10**.', 'Stop distance: $2,000, which is **2%** of the price.', 'Size: $10 ÷ 2% = **$500** of BTC (0.005 BTC).', 'If it hits $98,000 you lose exactly **$10**.'] } },
+  ],
+};
+for (const k in MORE_CARDS) if (TIPS[k]) TIPS[k].cards = MORE_CARDS[k];

@@ -12,6 +12,7 @@ import { sig } from '../content/fresh';
 import { Tip } from '../content/course';
 import { CoachLine, CoachRio } from '../components/CoachRio';
 import { LCard } from '../content/course';
+import { BigCandle, CandleChart } from '../components/charts';
 
 export type LessonResult = { correct: number; total: number; ratingDelta: number; bestCombo: number; marks?: number[]; misses?: Miss[] };
 export type Miss = { n: number; type: string; q: string; why: string };
@@ -197,6 +198,81 @@ function cardsFor(tip: Tip): LCard[] {
   return [{ kicker: 'Key idea', title: tip.title, body: tip.points.map((p) => '• ' + p).join('\n\n') }];
 }
 
+function TryIt({ t, accent }: { t: NonNullable<LCard['try']>; accent: string }) {
+  const [pick, setPick] = useState<number | null>(null);
+  const done = pick !== null;
+  return (
+    <View style={{ marginTop: 16, backgroundColor: C.bg, borderRadius: 16, borderWidth: 1, borderColor: C.line, padding: 14 }}>
+      <Text style={{ color: accent, fontFamily: F.bold, fontSize: 11, letterSpacing: 0.8 }}>YOUR TURN · TRY IT</Text>
+      <RichText style={{ color: C.txt, fontFamily: F.bold, fontSize: 16, lineHeight: 23, marginTop: 6 }} boldColor={C.accentDark}>{t.q}</RichText>
+      <View style={{ gap: 8, marginTop: 12 }}>
+        {t.opts.map((o, j) => {
+          const right = j === t.right, mine = j === pick;
+          const bg = !done ? C.card : right ? C.greenSoft : mine ? C.redSoft : C.card;
+          const bc = !done ? C.line : right ? C.green : mine ? C.red : C.line;
+          return (
+            <Pressable key={j} disabled={done} onPress={() => { haptic(right ? 'good' : 'bad'); setPick(j); }}>
+              <View style={{ backgroundColor: bg, borderWidth: 1.5, borderColor: bc, borderRadius: 12, paddingVertical: 11, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <Text style={{ color: C.txt, fontFamily: F.med, fontSize: 15, flex: 1 }}>{o}</Text>
+                {done && right ? <Check size={16} color={C.green} /> : done && mine ? <Cross size={14} color={C.red} /> : null}
+              </View>
+            </Pressable>
+          );
+        })}
+      </View>
+      {done ? (
+        <View style={{ marginTop: 14, gap: 8 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <CoachRio size={26} mood={pick === t.right ? 'happy' : 'sad'} />
+            <Text style={{ color: pick === t.right ? C.green : C.txt, fontFamily: F.bold, fontSize: 14 }}>{pick === t.right ? 'Exactly. Here is why:' : 'Not quite. Walk through it with me:'}</Text>
+          </View>
+          {t.steps.map((st, j) => (
+            <View key={j} style={{ flexDirection: 'row', gap: 10 }}>
+              <View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: C.accentSoft, alignItems: 'center', justifyContent: 'center', marginTop: 1 }}>
+                <Text style={{ color: C.accent, fontFamily: F.bold, fontSize: 12 }}>{j + 1}</Text>
+              </View>
+              <RichText style={{ color: '#2B2F36', fontFamily: F.reg, fontSize: 15, lineHeight: 22, flex: 1 }} boldColor={C.txt}>{st}</RichText>
+            </View>
+          ))}
+        </View>
+      ) : (
+        <Text style={{ color: C.faint, fontFamily: F.reg, fontSize: 12.5, marginTop: 10 }}>Pick one. This one doesn't count, it's practice.</Text>
+      )}
+    </View>
+  );
+}
+
+function QuizTime({ steps, title, accent, onBack, onGo, ins }: { steps: number; title: string; accent: string; onBack: () => void; onGo: () => void; ins: { top: number; bottom: number } }) {
+  const pop = useRef(new Animated.Value(0)).current;
+  useEffect(() => { Animated.spring(pop, { toValue: 1, friction: 5, tension: 80, useNativeDriver: true }).start(); }, []);
+  return (
+    <View style={{ flex: 1, backgroundColor: C.bg, paddingTop: ins.top, paddingHorizontal: 24 }}>
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 14 }}>
+        <Animated.View style={{ transform: [{ scale: pop }] }}>
+          <CoachRio size={96} mood="happy" />
+        </Animated.View>
+        <Text style={{ color: accent, fontFamily: F.bold, fontSize: 12, letterSpacing: 1.2, marginTop: 10 }}>LESSON DONE · NOW PROVE IT</Text>
+        <Text style={{ color: C.txt, fontFamily: F.black, fontSize: 40, letterSpacing: -1.2 }}>Quiz time!</Text>
+        <Text style={{ color: C.dim, fontFamily: F.reg, fontSize: 16, lineHeight: 23, textAlign: 'center' }}>
+          {steps} questions on {title.toLowerCase()}. Every one uses what you just learned, and Rio explains each answer.
+        </Text>
+        <View style={{ flexDirection: 'row', gap: 10, marginTop: 8 }}>
+          {[['Right answer', '+10 RP'], ['Wrong answer', 'Comes back later']].map(([a, b]) => (
+            <View key={a} style={{ backgroundColor: C.card, borderRadius: 14, paddingVertical: 10, paddingHorizontal: 14, alignItems: 'center' }}>
+              <Text style={{ color: C.faint, fontFamily: F.med, fontSize: 12 }}>{a}</Text>
+              <Text style={{ color: C.txt, fontFamily: F.bold, fontSize: 14, marginTop: 2 }}>{b}</Text>
+            </View>
+          ))}
+        </View>
+      </View>
+      <View style={{ paddingBottom: ins.bottom + 16, flexDirection: 'row', gap: 10 }}>
+        <Btn outline label="Review" onPress={onBack} style={{ width: 110 }} />
+        <Btn label="Start quiz" onPress={onGo} style={{ flex: 1 }} />
+      </View>
+    </View>
+  );
+}
+
 function Lecture({ tip, title, accent, steps, onExit, onDone }: { tip: Tip; title: string; accent: string; steps: number; onExit: () => void; onDone: () => void }) {
   const ins = useSafeAreaInsets();
   const cards = cardsFor(tip);
@@ -204,15 +280,17 @@ function Lecture({ tip, title, accent, steps, onExit, onDone }: { tip: Tip; titl
   const fade = useRef(new Animated.Value(1)).current;
   const c = cards[k];
   const last = k + 1 >= cards.length;
+  const [quiz, setQuiz] = useState(false);
   const go = (d: number) => {
     haptic('tap');
-    if (d > 0 && last) return onDone();
+    if (d > 0 && last) return setQuiz(true);
     const n = Math.max(0, k + d);
     Animated.timing(fade, { toValue: 0, duration: 110, useNativeDriver: true }).start(() => {
       setK(n);
       Animated.timing(fade, { toValue: 1, duration: 200, easing: Easing.out(Easing.quad), useNativeDriver: true }).start();
     });
   };
+  if (quiz) return <QuizTime steps={steps} title={title} accent={accent} ins={ins} onBack={() => setQuiz(false)} onGo={onDone} />;
   const lines = ['Let me show you something', 'Here\'s the idea', 'Look at this', 'Let\'s do the math', 'Watch out for this'];
   return (
     <View style={{ flex: 1, backgroundColor: C.bg, paddingTop: ins.top }}>
@@ -228,7 +306,7 @@ function Lecture({ tip, title, accent, steps, onExit, onDone }: { tip: Tip; titl
       </View>
       <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 150 }}>
         <Animated.View style={{ opacity: fade, transform: [{ translateY: fade.interpolate({ inputRange: [0, 1], outputRange: [8, 0] }) }] }}>
-          <CoachLine line={cards.length > 1 ? lines[Math.min(k, lines.length - 1)] : 'Your trading coach'} />
+          <CoachLine line={c.try ? 'Your turn. Give it a shot' : c.math ? 'Let\'s do the math' : cards.length > 1 ? lines[Math.min(k, 2)] : 'Your trading coach'} />
           <View style={{ backgroundColor: C.card, borderRadius: 22, borderTopLeftRadius: 6, padding: 20 }}>
             <Text style={{ color: accent, fontFamily: F.bold, fontSize: 11.5, letterSpacing: 0.8 }}>{c.kicker.toUpperCase()}</Text>
             <Text style={{ color: C.txt, fontFamily: F.black, fontSize: 25, lineHeight: 31, letterSpacing: -0.6, marginTop: 8 }}>{c.title}</Text>
@@ -251,6 +329,16 @@ function Lecture({ tip, title, accent, steps, onExit, onDone }: { tip: Tip; titl
                 })}
               </View>
             ) : null}
+            {c.candle ? (
+              <View style={{ alignItems: 'center', backgroundColor: C.bg, borderRadius: 14, paddingVertical: 12, marginTop: 14 }}>
+                <BigCandle {...c.candle} />
+              </View>
+            ) : null}
+            {c.chart ? (
+              <View style={{ backgroundColor: C.bg, borderRadius: 14, padding: 10, marginTop: 14 }}>
+                <CandleChart c={c.chart.c} marks={c.chart.marks} width={Dimensions.get('window').width - 40 - 40 - 20} height={150} />
+              </View>
+            ) : null}
             {c.math ? (
               <View style={{ backgroundColor: C.bg, borderRadius: 14, padding: 14, marginTop: 14, gap: 10 }}>
                 {c.math.map(([l, v], j) => (
@@ -266,13 +354,14 @@ function Lecture({ tip, title, accent, steps, onExit, onDone }: { tip: Tip; titl
                 {c.after}
               </RichText>
             ) : null}
+            {c.try ? <TryIt key={k} t={c.try} accent={accent} /> : null}
           </View>
           {last ? <Text style={[T.dim, { marginTop: 16, textAlign: 'center' }]}>Next: {steps} questions on {title.toLowerCase()}. Rio explains every answer.</Text> : null}
         </Animated.View>
       </ScrollView>
       <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, padding: 20, paddingBottom: ins.bottom + 16, backgroundColor: C.bg, flexDirection: 'row', gap: 10 }}>
         {k > 0 ? <Btn outline label="Back" onPress={() => go(-1)} style={{ width: 96 }} /> : null}
-        <Btn label={last ? 'Start the questions' : 'Continue'} onPress={() => go(1)} style={{ flex: 1 }} />
+        <Btn label={last ? 'Finish lesson' : 'Continue'} onPress={() => go(1)} style={{ flex: 1 }} />
       </View>
     </View>
   );
