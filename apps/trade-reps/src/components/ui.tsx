@@ -37,7 +37,7 @@ export function Btn({
   label: string; onPress?: () => void; color?: string; dark?: string; textColor?: string; disabled?: boolean; style?: ViewStyle; small?: boolean; outline?: boolean; icon?: React.ReactNode;
 }) {
   const press = useRef(new Animated.Value(0)).current;
-  const bg = disabled ? '#1A1D24' : outline ? C.cardHi : color;
+  const bg = disabled ? '#E4E6EB' : outline ? C.cardHi : color;
   return (
     <Pressable
       disabled={disabled}
@@ -66,13 +66,13 @@ export function Btn({
         }}
       >
         {icon}
-        <Text style={{ color: disabled ? '#4F5560' : outline ? C.txt : textColor, fontFamily: F.bold, fontSize: small ? 14 : 16 }}>{label}</Text>
+        <Text style={{ color: disabled ? '#9AA0AC' : outline ? C.txt : textColor, fontFamily: F.bold, fontSize: small ? 14 : 16 }}>{label}</Text>
       </Animated.View>
     </Pressable>
   );
 }
 
-export function Bar({ value, color = C.accent, height = 6, track = '#1C1F26' }: { value: number; color?: string; height?: number; track?: string }) {
+export function Bar({ value, color = C.accent, height = 6, track = '#E8EAEE' }: { value: number; color?: string; height?: number; track?: string }) {
   const w = useRef(new Animated.Value(value)).current;
   useEffect(() => {
     Animated.timing(w, { toValue: value, duration: 500, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start();

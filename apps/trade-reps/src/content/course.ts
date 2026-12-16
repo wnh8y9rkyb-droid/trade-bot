@@ -1,7 +1,17 @@
 import { MORE_UNITS, MORE_TIPS } from './course2';
 import { Puzzle, mc, genSizing, genEV, genOverfit, genBug, genReplay, genTrend, stopQ, SEGS, genChart } from './puzzles';
 
-export type Tip = { title: string; points: string[] };
+export type LCard = {
+  kicker: string;
+  title: string;
+  body: string;
+  /** Two boxes side by side: [label, big number, small line] */
+  vs?: { bad: [string, string, string]; good: [string, string, string] };
+  /** Worked math rows: [label, value] */
+  math?: [string, string][];
+  after?: string;
+};
+export type Tip = { title: string; points: string[]; cards?: LCard[] };
 export type Lesson = { id: string; title: string; make: (() => Puzzle)[]; tip?: Tip };
 export type Unit = { id: string; n: number; title: string; sub: string; color: string; dark: string; lessons: Lesson[] };
 
@@ -14,6 +24,16 @@ export const UNITS: Unit[] = [
   {
     id: 'u1', n: 1, title: 'Read the chart', sub: 'Candles, timeframes, long and short', color: '#7C83FF', dark: '#5B61E6',
     lessons: [
+      { id: 'u1l0', title: 'Why most traders lose', make: [
+        mc('**$2,000** account, risk **1%**. ETH is at **$3,600**, your stop is **$3,500**. What position size?', ['0.2 ETH ($720)', '0.5 ETH ($1,800)', '2 ETH ($7,200)', '0.02 ETH ($72)'], 0,
+          'Risk = $2,000 × 1% = **$20**. Stop distance = $3,600 − $3,500 = **$100** per ETH. Size = $20 ÷ $100 = **0.2 ETH**. If the stop hits you lose $20, exactly 1%.'),
+        mc('Maya is up 40% this week risking **10% per trade**. What is the honest take?', ['She is one normal losing streak from losing most of her account', 'She found an edge and should size up', '10% is fine if her win rate is high', 'She should remove stops so she stops getting stopped out'], 0,
+          'One hot week proves nothing. At 10% risk, **7 losses in a row** takes her account down about **52%**, and streaks like that happen to every trader.'),
+        mc('BTC is choppy, so you want a **wider stop**. To keep your risk at 1%, you should…', ['Make the position smaller', 'Keep the same size', 'Make the position bigger', 'Skip the stop this time'], 0,
+          'A wider stop means you lose more per coin if it hits. To keep the same dollar risk the position must shrink. **Size = risk ÷ stop distance.**'),
+        mc('Which habit loses traders the most money?', ['Betting too big on each trade', 'Using the wrong chart colors', 'Trading on weekends', 'Using limit orders'], 0,
+          'Studies of real day traders find the big killers are **oversized bets**, no stops, trading too often and fees. Chart reading matters less than survival.'),
+      ] },
       { id: 'u1l1', title: 'What a candle tells you', make: [genChart('green'), genChart('red'), 
         mc('A candle is green. What does that mean?', ['It closed higher than it opened', 'More people bought than sold', 'The price will go up next', 'The volume was high'], 0,
           'Green only means the close was above the open for that time period. It says nothing about what comes next.', [{ kind: 'candle', o: 100, h: 112, l: 94, c: 108 }]),
@@ -106,6 +126,21 @@ export const UNITS: Unit[] = [
 ];
 
 export const TIPS: Record<string, Tip> = {
+  u1l0: { title: 'Risk per trade decides if you survive', points: [], cards: [
+    { kicker: 'Why this matters', title: '97% of day traders who kept going lost money.',
+      body: 'A study followed everyone in Brazil who day traded futures for 300+ days. **97% lost money.** Only 0.4% earned more than a bank teller.\n\nThey didn\'t lose because they read charts badly. They lost because of **a few habits you can learn to avoid**. This lesson is the biggest one.' },
+    { kicker: 'The idea', title: 'Your risk per trade decides if you survive.',
+      body: '**Risk per trade** = how much of your account you lose if the trade hits your stop.\n\nEven great traders lose 5 to 10 trades in a row sometimes. Your job is to still be in the game after that streak.' },
+    { kicker: 'See it', title: 'Same trader, same 10 losses in a row.', body: '',
+      vs: { bad: ['Risking 10%', '−65%', '$1,000 → $349'], good: ['Risking 1%', '−10%', '$1,000 → $904'] },
+      after: 'After −65% you need **+186%** just to get back to even. After −10% you need **+11%**.' },
+    { kicker: 'Worked example', title: 'Size a trade from your stop.',
+      body: 'Account $1,000. You\'ll risk 1%. BTC is at $97,000 and your stop is $96,000.',
+      math: [['Risk in dollars', '$1,000 × 1% = $10'], ['Stop distance', '$97,000 − $96,000 = $1,000'], ['Position size', '$10 ÷ $1,000 = 0.01 BTC'], ['Position value', '0.01 × $97,000 = $970']],
+      after: 'You buy $970 of BTC but only risk $10. **The stop sets the size, not your gut.**' },
+    { kicker: 'Common mistake', title: '"I\'ll just buy $500 and see."',
+      body: 'Picking a dollar amount first, then a stop (or no stop), makes your risk random. One trade risks 2%, the next 15%.\n\nPros go in this order:\n**1.** Where am I wrong? That\'s the stop.\n**2.** How much will I lose there? 1 to 2%.\n**3.** Size = risk ÷ stop distance.' },
+  ] },
   u1l1: { title: 'A candle is a summary', points: [
     'Each candle shows four prices for one period: open, high, low and close.',
     'Green means it closed above where it opened. Red means it closed below.',

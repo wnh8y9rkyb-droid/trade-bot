@@ -10,7 +10,8 @@ import { Check, Cross } from '../components/icons';
 import { useStore } from '../store';
 import { sig } from '../content/fresh';
 import { Tip } from '../content/course';
-import { TipCard } from '../components/TipCard';
+import { CoachLine, CoachRio } from '../components/CoachRio';
+import { LCard } from '../content/course';
 
 export type LessonResult = { correct: number; total: number; ratingDelta: number; bestCombo: number; marks?: number[]; misses?: Miss[] };
 export type Miss = { n: number; type: string; q: string; why: string };
@@ -121,27 +122,7 @@ export default function LessonScreen({ title, puzzles, onExit, onDone, accent = 
   const progress = (i + (locked ? 1 : 0)) / puzzles.length;
   const fbColor = fb?.ok ? C.green : fb?.partial ? C.orange : C.red;
 
-  if (intro && tip)
-    return (
-      <View style={{ flex: 1, backgroundColor: C.bg, paddingTop: ins.top }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 20, paddingVertical: 12 }}>
-          <Pressable onPress={onExit} hitSlop={12}>
-            <Cross size={24} color={C.faint} />
-          </Pressable>
-          <View style={{ flex: 1 }}>
-            <Bar value={0} color={accent} />
-          </View>
-        </View>
-        <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 140 }}>
-          <Text style={[T.label, { color: accent, marginBottom: 10 }]}>Key idea · {title}</Text>
-          <TipCard tip={tip} accent={accent} />
-          <Text style={[T.dim, { marginTop: 16, textAlign: 'center' }]}>{puzzles.length} steps next, including hands-on chart practice. XP is based on how many you get right.</Text>
-        </ScrollView>
-        <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, padding: 20, paddingBottom: ins.bottom + 16, borderTopWidth: 1, borderColor: C.line, backgroundColor: C.bg }}>
-          <Btn label="Got it, start" onPress={() => setIntro(false)} />
-        </View>
-      </View>
-    );
+  if (intro && tip) return <Lecture tip={tip} title={title} accent={accent} steps={puzzles.length} onExit={onExit} onDone={() => setIntro(false)} />;
 
   return (
     <View style={{ flex: 1, backgroundColor: C.bg, paddingTop: ins.top }}>
@@ -152,7 +133,7 @@ export default function LessonScreen({ title, puzzles, onExit, onDone, accent = 
         <View style={{ flex: 1, flexDirection: 'row', gap: 4 }}>
           {puzzles.map((_, k) => {
             const m = stats.current.marks[k];
-            const col = m === undefined ? (k === i ? '#3A3F8F' : C.line) : m >= 1 ? C.accent : m > 0 ? C.orange : C.red;
+            const col = m === undefined ? (k === i ? '#C9CCFF' : C.line) : m >= 1 ? C.accent : m > 0 ? C.orange : C.red;
             return <View key={k} style={{ flex: 1, height: 5, borderRadius: 3, backgroundColor: col }} />;
           })}
         </View>
@@ -179,7 +160,7 @@ export default function LessonScreen({ title, puzzles, onExit, onDone, accent = 
         pointerEvents={fb ? 'auto' : 'none'}
         style={{
           position: 'absolute', left: 0, right: 0, bottom: 0,
-          backgroundColor: fb?.ok ? '#0F1E17' : fb?.partial ? '#22180D' : '#1F1114', borderTopWidth: 1, borderColor: fbColor + '59',
+          backgroundColor: fb?.ok ? '#E6F7EF' : fb?.partial ? '#FFF6E0' : '#FDECEC', borderTopWidth: 1, borderColor: fbColor + '59',
           borderTopLeftRadius: 24, borderTopRightRadius: 24,
           paddingHorizontal: 24, paddingTop: 20, paddingBottom: ins.bottom + 16, maxHeight: '62%',
           transform: [{ translateY: sheet.interpolate({ inputRange: [0, 1], outputRange: [500, 0] }) }],
@@ -188,9 +169,7 @@ export default function LessonScreen({ title, puzzles, onExit, onDone, accent = 
         {fb && (
           <>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 8 }}>
-              <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: fbColor, alignItems: 'center', justifyContent: 'center' }}>
-                {fb.ok ? <Check size={16} color="#06140D" /> : <Cross size={13} color="#fff" />}
-              </View>
+              <CoachRio size={34} mood={fb.ok ? 'happy' : 'sad'} />
               <Text style={{ color: fbColor, fontFamily: F.bold, fontSize: 17, lineHeight: 23, letterSpacing: -0.2, flex: 1 }}>{fb.head}</Text>
               {fb.delta !== null && (
                 <Text style={{ color: fb.delta > 0 ? C.green : C.faint, fontFamily: F.bold, fontSize: 13 }}>
@@ -199,14 +178,102 @@ export default function LessonScreen({ title, puzzles, onExit, onDone, accent = 
               )}
             </View>
             <ScrollView style={{ maxHeight: 260 }} contentContainerStyle={{ paddingBottom: 6 }}>
-              <RichText style={[T.body, { fontSize: 14.5, lineHeight: 21, color: C.dim }]} boldColor="#fff">
+              <RichText style={[T.body, { fontSize: 14.5, lineHeight: 21, color: C.dim }]} boldColor={C.txt}>
                 {fb.body}
               </RichText>
             </ScrollView>
-            <Btn label={i + 1 >= puzzles.length ? 'Finish' : fb.ok ? 'Continue' : 'Got it'} color={fbColor} textColor={fb.ok || fb.partial ? '#06140D' : '#fff'} onPress={next} style={{ marginTop: 14 }} />
+            <Btn label={i + 1 >= puzzles.length ? 'Finish' : fb.ok ? 'Continue' : 'Got it'} color={fbColor} textColor={fb.ok || fb.partial ? '#fff' : '#fff'} onPress={next} style={{ marginTop: 14 }} />
           </>
         )}
       </Animated.View>
+    </View>
+  );
+}
+
+/* ---------------- lecture: Coach Rio teaches before the quiz ---------------- */
+
+function cardsFor(tip: Tip): LCard[] {
+  if (tip.cards && tip.cards.length) return tip.cards;
+  return [{ kicker: 'Key idea', title: tip.title, body: tip.points.map((p) => '• ' + p).join('\n\n') }];
+}
+
+function Lecture({ tip, title, accent, steps, onExit, onDone }: { tip: Tip; title: string; accent: string; steps: number; onExit: () => void; onDone: () => void }) {
+  const ins = useSafeAreaInsets();
+  const cards = cardsFor(tip);
+  const [k, setK] = useState(0);
+  const fade = useRef(new Animated.Value(1)).current;
+  const c = cards[k];
+  const last = k + 1 >= cards.length;
+  const go = (d: number) => {
+    haptic('tap');
+    if (d > 0 && last) return onDone();
+    const n = Math.max(0, k + d);
+    Animated.timing(fade, { toValue: 0, duration: 110, useNativeDriver: true }).start(() => {
+      setK(n);
+      Animated.timing(fade, { toValue: 1, duration: 200, easing: Easing.out(Easing.quad), useNativeDriver: true }).start();
+    });
+  };
+  const lines = ['Let me show you something', 'Here\'s the idea', 'Look at this', 'Let\'s do the math', 'Watch out for this'];
+  return (
+    <View style={{ flex: 1, backgroundColor: C.bg, paddingTop: ins.top }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 20, paddingVertical: 12 }}>
+        <Pressable onPress={onExit} hitSlop={12}>
+          <Cross size={24} color={C.faint} />
+        </Pressable>
+        <View style={{ flex: 1, flexDirection: 'row', gap: 4 }}>
+          {cards.map((_, j) => (
+            <View key={j} style={{ flex: 1, height: 5, borderRadius: 3, backgroundColor: j <= k ? accent : C.line }} />
+          ))}
+        </View>
+      </View>
+      <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 150 }}>
+        <Animated.View style={{ opacity: fade, transform: [{ translateY: fade.interpolate({ inputRange: [0, 1], outputRange: [8, 0] }) }] }}>
+          <CoachLine line={cards.length > 1 ? lines[Math.min(k, lines.length - 1)] : 'Your trading coach'} />
+          <View style={{ backgroundColor: C.card, borderRadius: 22, borderTopLeftRadius: 6, padding: 20 }}>
+            <Text style={{ color: accent, fontFamily: F.bold, fontSize: 11.5, letterSpacing: 0.8 }}>{c.kicker.toUpperCase()}</Text>
+            <Text style={{ color: C.txt, fontFamily: F.black, fontSize: 25, lineHeight: 31, letterSpacing: -0.6, marginTop: 8 }}>{c.title}</Text>
+            {c.body ? (
+              <RichText style={{ color: '#2B2F36', fontFamily: F.reg, fontSize: 16.5, lineHeight: 25, marginTop: 12 }} boldColor={C.txt}>
+                {c.body}
+              </RichText>
+            ) : null}
+            {c.vs ? (
+              <View style={{ flexDirection: 'row', gap: 10, marginTop: 16 }}>
+                {([['bad', C.redSoft, C.red], ['good', C.greenSoft, C.green]] as const).map(([key, bg, fg]) => {
+                  const v = c.vs![key];
+                  return (
+                    <View key={key} style={{ flex: 1, backgroundColor: bg, borderRadius: 16, padding: 14 }}>
+                      <Text style={{ color: fg, fontFamily: F.bold, fontSize: 13 }}>{v[0]}</Text>
+                      <Text style={{ color: fg, fontFamily: F.black, fontSize: 34, letterSpacing: -1, marginTop: 6 }}>{v[1]}</Text>
+                      <Text style={{ color: C.dim, fontFamily: F.med, fontSize: 12.5, marginTop: 2 }}>{v[2]}</Text>
+                    </View>
+                  );
+                })}
+              </View>
+            ) : null}
+            {c.math ? (
+              <View style={{ backgroundColor: C.bg, borderRadius: 14, padding: 14, marginTop: 14, gap: 10 }}>
+                {c.math.map(([l, v], j) => (
+                  <View key={j} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 10 }}>
+                    <Text style={{ color: C.dim, fontFamily: F.med, fontSize: 14 }}>{l}</Text>
+                    <Text style={{ color: C.txt, fontFamily: F.bold, fontSize: 14, flexShrink: 1, textAlign: 'right' }}>{v}</Text>
+                  </View>
+                ))}
+              </View>
+            ) : null}
+            {c.after ? (
+              <RichText style={{ color: '#2B2F36', fontFamily: F.reg, fontSize: 16, lineHeight: 24, marginTop: 14 }} boldColor={C.txt}>
+                {c.after}
+              </RichText>
+            ) : null}
+          </View>
+          {last ? <Text style={[T.dim, { marginTop: 16, textAlign: 'center' }]}>Next: {steps} questions on {title.toLowerCase()}. Rio explains every answer.</Text> : null}
+        </Animated.View>
+      </ScrollView>
+      <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, padding: 20, paddingBottom: ins.bottom + 16, backgroundColor: C.bg, flexDirection: 'row', gap: 10 }}>
+        {k > 0 ? <Btn outline label="Back" onPress={() => go(-1)} style={{ width: 96 }} /> : null}
+        <Btn label={last ? 'Start the questions' : 'Continue'} onPress={() => go(1)} style={{ flex: 1 }} />
+      </View>
     </View>
   );
 }

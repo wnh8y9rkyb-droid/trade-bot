@@ -29,8 +29,8 @@ export function DailyTab({ onStart }: { onStart: () => void }) {
   return (
     <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 140, gap: 14 }}>
       <FadeUp>
-        <View style={{ borderRadius: 20, borderWidth: 1, borderColor: '#2E3170', overflow: 'hidden' }}>
-          <LinearGradient colors={['#1E2150', '#121419']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ padding: 20 }}>
+        <View style={{ borderRadius: 20, borderWidth: 1, borderColor: '#C9CCFF', overflow: 'hidden' }}>
+          <LinearGradient colors={['#EEF0FF', '#F7F8FA']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ padding: 20 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
               <Calendar size={20} color={C.accent} />
               <Text style={[T.label, { color: C.accent }]}>
@@ -74,7 +74,7 @@ export function DailyTab({ onStart }: { onStart: () => void }) {
                 <View key={d.key} style={{ alignItems: 'center', gap: 6 }}>
                   <Text style={[T.label, { color: isT ? C.orange : C.faint }]}>{d.label}</Text>
                   <View style={{ width: 34, height: 34, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: xp ? C.orange : C.bg2, borderWidth: 1, borderColor: isT ? C.orange : xp ? C.orange : C.line }}>
-                    {xp ? <Check size={16} color="#0A0B0E" /> : null}
+                    {xp ? <Check size={16} color="#fff" /> : null}
                   </View>
                 </View>
               );
@@ -111,7 +111,7 @@ export function GymTab({ onStart }: { onStart: (g: GymItem) => void }) {
         <LiveMarketCard />
       </FadeUp>
       {GYM.map((g, i) => {
-        const tone = g.tone === 'good' ? { bg: C.greenSoft, fg: C.green } : g.tone === 'warn' ? { bg: '#2A2210', fg: C.gold } : { bg: C.accentSoft, fg: '#AEB2FF' };
+        const tone = g.tone === 'good' ? { bg: C.greenSoft, fg: C.green } : g.tone === 'warn' ? { bg: '#FFF6E0', fg: C.gold } : { bg: C.accentSoft, fg: '#AEB2FF' };
         return (
           <FadeUp key={g.k} delay={80 + i * 70}>
             <Pressable onPress={() => { haptic('tap'); onStart(g); }} style={({ pressed }) => ({ transform: [{ translateY: pressed ? 3 : 0 }] })}>
@@ -169,7 +169,7 @@ export function ProfileTab({ onChangeLevel, onReset, onDelete, remind, onRemind,
       <FadeUp delay={110}>
         <Card>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-            <View style={{ width: 44, height: 44, borderRadius: 12, backgroundColor: '#2A1C10', alignItems: 'center', justifyContent: 'center' }}>
+            <View style={{ width: 44, height: 44, borderRadius: 12, backgroundColor: '#FFF1E3', alignItems: 'center', justifyContent: 'center' }}>
               <Flame size={24} />
             </View>
             <View style={{ flex: 1 }}>
@@ -317,7 +317,7 @@ export function LeagueTab() {
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingVertical: 11, backgroundColor: r.me ? C.accentSoft : 'transparent' }}>
                 <Text style={{ width: 24, color: i < 5 ? C.green : s.league > 0 && i >= 25 ? C.red : C.faint, fontFamily: F.bold, fontSize: 14, textAlign: 'center' }}>{i + 1}</Text>
                 <View style={{ width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: r.me ? C.accent : avatarColor(r.name) }}>
-                  <Text style={{ color: '#0A0B0E', fontFamily: F.bold, fontSize: 13 }}>{r.name[0].toUpperCase()}</Text>
+                  <Text style={{ color: '#fff', fontFamily: F.bold, fontSize: 13 }}>{r.name[0].toUpperCase()}</Text>
                 </View>
                 <Text style={{ flex: 1, color: r.me ? C.txt : C.dim, fontFamily: r.me ? F.bold : F.med, fontSize: 15 }}>{r.name}</Text>
                 <Text style={{ color: r.me ? C.txt : C.dim, fontFamily: F.bold, fontSize: 14 }}>{r.xp} XP</Text>

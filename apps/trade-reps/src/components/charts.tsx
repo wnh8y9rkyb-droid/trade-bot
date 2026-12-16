@@ -75,16 +75,16 @@ export function CandleChart({
       {axis
         ? grid.map((v) => (
             <React.Fragment key={v}>
-              <Line x1={0} x2={left + plotW + 4} y1={Y(v)} y2={Y(v)} stroke="#22262E" strokeOpacity={0.7} strokeWidth={1} />
+              <Line x1={0} x2={left + plotW + 4} y1={Y(v)} y2={Y(v)} stroke="#E8EAEE" strokeOpacity={0.7} strokeWidth={1} />
               <SvgText x={left + plotW + 10} y={Y(v) + 3.5} fill="#5D636F" fontSize={10} fontFamily="Inter_500Medium">{fmtAxis(v)}</SvgText>
             </React.Fragment>
           ))
-        : [0.25, 0.5, 0.75].map((f) => <Line key={f} x1={0} x2={plotW} y1={height * f} y2={height * f} stroke="#1C2030" strokeWidth={1} />)}
+        : [0.25, 0.5, 0.75].map((f) => <Line key={f} x1={0} x2={plotW} y1={height * f} y2={height * f} stroke="#EEF0F3" strokeWidth={1} />)}
       {times
         ? times.map((t, i) =>
             t ? (
               <React.Fragment key={'t' + i}>
-                <Line x1={X(i) + w / 2} x2={X(i) + w / 2} y1={top} y2={top + plotH} stroke="#22262E" strokeOpacity={0.35} />
+                <Line x1={X(i) + w / 2} x2={X(i) + w / 2} y1={top} y2={top + plotH} stroke="#E8EAEE" strokeOpacity={0.35} />
                 <SvgText x={X(i) + w / 2} y={height - 7} fill="#5D636F" fontSize={10} fontFamily="Inter_500Medium" textAnchor="middle">{t}</SvgText>
               </React.Fragment>
             ) : null,

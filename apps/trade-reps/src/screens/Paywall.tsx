@@ -55,7 +55,7 @@ function Plan({ on, title, price, sub, tag, onPress }: { on: boolean; title: str
         <Text style={[T.dim, { fontSize: 12, lineHeight: 16, marginTop: 2 }]}>{sub}</Text>
         {tag ? (
           <View style={{ position: 'absolute', top: -10, right: 10, backgroundColor: C.green, borderRadius: 6, paddingHorizontal: 7, paddingVertical: 2 }}>
-            <Text style={{ color: '#06140D', fontFamily: F.black, fontSize: 10.5 }}>{tag}</Text>
+            <Text style={{ color: '#fff', fontFamily: F.black, fontSize: 10.5 }}>{tag}</Text>
           </View>
         ) : null}
       </View>
@@ -138,7 +138,7 @@ export default function Paywall({ expired, onTrial, onBuy, onClose, name, reason
   const tags = [...(canTrial ? [{ t: '3-DAY TRIAL', bg: C.accent, fg: '#fff' }] : []), { t: 'SAVE 40%', bg: C.greenSoft, fg: C.green }];
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
-      <LinearGradient colors={['#16183A', '#08090C']} locations={[0, 0.38]} style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 420 }} />
+      <LinearGradient colors={['#EEF0FF', '#FFFFFF']} locations={[0, 0.38]} style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 420 }} />
       <Svg width="100%" height={360} style={{ position: 'absolute', top: 0 }}>
         <Defs>
           <RadialGradient id="glow" cx="50%" cy="40%" r="50%">

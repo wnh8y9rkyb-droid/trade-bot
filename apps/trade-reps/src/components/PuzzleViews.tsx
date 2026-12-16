@@ -69,7 +69,7 @@ export function Option({ label, state, onPress, index }: { label: string; state:
 export function MCView({ p, width, selected, setSelected, locked }: { p: MC; width: number; selected: number | null; setSelected: (i: number) => void; locked: boolean }) {
   return (
     <View>
-      <RichText style={[T.body, { fontSize: 20, lineHeight: 27, fontFamily: F.bold, color: C.txt, letterSpacing: -0.3 }]} boldColor="#fff">{p.q}</RichText>
+      <RichText style={[T.body, { fontSize: 20, lineHeight: 27, fontFamily: F.bold, color: C.txt, letterSpacing: -0.3 }]} boldColor={C.accentDark}>{p.q}</RichText>
       <Visuals visuals={p.visuals} width={width} />
       <View style={{ gap: 8, marginTop: 16 }}>
         {p.opts.map((o, i) => {
@@ -87,7 +87,7 @@ export function BugView({ p, selected, setSelected, locked }: { p: Bug; selected
     <View>
       <Text style={[T.h2, { fontSize: 19 }]}>{p.title}</Text>
       <Text style={[T.body, { marginTop: 6 }]}>This code looks fine but makes the results look better than reality. Tap the line with the bug.</Text>
-      <View style={{ backgroundColor: '#06070A', borderRadius: 14, paddingVertical: 8, marginTop: 14, borderWidth: 1, borderColor: C.line }}>
+      <View style={{ backgroundColor: '#FFFFFF', borderRadius: 14, paddingVertical: 8, marginTop: 14, borderWidth: 1, borderColor: C.line }}>
         <ScrollView horizontal showsHorizontalScrollIndicator={false}>
           <View>
             {p.code.map((l, i) => {

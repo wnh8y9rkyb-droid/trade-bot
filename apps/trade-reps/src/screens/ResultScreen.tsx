@@ -27,7 +27,7 @@ function AccuracyRing({ value }: { value: number }) {
             <Stop offset="1" stopColor="#5B61E6" />
           </SvgGrad>
         </Defs>
-        <Circle cx={size / 2} cy={size / 2} r={r} stroke="#171A21" strokeWidth={8} fill="none" />
+        <Circle cx={size / 2} cy={size / 2} r={r} stroke="#E8EAEE" strokeWidth={8} fill="none" />
         <ACircle
           cx={size / 2} cy={size / 2} r={r} stroke="url(#rg)" strokeWidth={8} fill="none" strokeLinecap="round"
           strokeDasharray={a.interpolate({ inputRange: [0, 1], outputRange: [`0 ${circ}`, `${circ} ${circ}`] }) as any}
@@ -87,7 +87,7 @@ export default function ResultScreen({ xp, correct, total, ratingDelta, streakUp
                 <View key={i} style={{ alignItems: 'center', gap: 6 }}>
                   <Text style={[T.label, { color: i === dow ? C.orange : C.faint }]}>{d}</Text>
                   <View style={{ width: 32, height: 32, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? C.orange : C.card, borderWidth: 1, borderColor: on ? C.orange : C.line }}>
-                    {on && <Check size={16} color="#0A0B0E" />}
+                    {on && <Check size={16} color="#fff" />}
                   </View>
                 </View>
               );
@@ -124,7 +124,7 @@ export default function ResultScreen({ xp, correct, total, ratingDelta, streakUp
             <View key={m.n} style={{ backgroundColor: C.card, borderRadius: 18, borderWidth: 1, borderColor: C.line, padding: 16 }}>
               <Text style={{ color: C.red, fontFamily: F.bold, fontSize: 11, letterSpacing: 0.6 }}>Q{m.n} · {m.type.toUpperCase()}</Text>
               <Text style={{ color: C.txt, fontFamily: F.bold, fontSize: 15.5, lineHeight: 21, marginTop: 6 }}>{m.q}</Text>
-              <RichText style={{ color: C.dim, fontFamily: F.reg, fontSize: 14.5, lineHeight: 21, marginTop: 8 }} boldColor="#fff">{m.why}</RichText>
+              <RichText style={{ color: C.dim, fontFamily: F.reg, fontSize: 14.5, lineHeight: 21, marginTop: 8 }} boldColor={C.txt}>{m.why}</RichText>
             </View>
           ))}
         </ScrollView>

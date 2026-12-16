@@ -13,7 +13,7 @@ function Ring({ value, color, size = 46, label }: { value: number; color: string
   return (
     <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
       <Svg width={size} height={size} style={{ position: 'absolute' }}>
-        <Circle cx={size / 2} cy={size / 2} r={r} stroke="#1F232B" strokeWidth={4} fill="none" />
+        <Circle cx={size / 2} cy={size / 2} r={r} stroke="#E8EAEE" strokeWidth={4} fill="none" />
         <Circle cx={size / 2} cy={size / 2} r={r} stroke={color} strokeWidth={4} fill="none" strokeLinecap="round" strokeDasharray={`${circ * value} ${circ}`} transform={`rotate(-90 ${size / 2} ${size / 2})`} />
       </Svg>
       <Text style={{ color: C.txt, fontFamily: F.bold, fontSize: 11 }}>{label}</Text>
@@ -66,7 +66,7 @@ export default function PathScreen({ onStart, onChest, onGuide, header, footer, 
                       borderWidth: st === 'done' ? 0 : st === 'now' ? 1.5 : 1, borderColor: st === 'now' ? C.accent : C.line,
                     }}
                   >
-                    {st === 'done' ? <Check size={15} color="#06140D" /> : st === 'now' ? <Text style={{ color: C.accent, fontFamily: F.bold, fontSize: 13 }}>{u.n}</Text> : <Lock size={13} />}
+                    {st === 'done' ? <Check size={15} color="#fff" /> : st === 'now' ? <Text style={{ color: C.accent, fontFamily: F.bold, fontSize: 13 }}>{u.n}</Text> : <Lock size={13} />}
                   </View>
                   <View style={{ flex: 1 }}>
                     <Text style={{ color: st === 'lock' ? C.dim : C.txt, fontFamily: F.bold, fontSize: 15 }}>{u.title}</Text>
@@ -94,7 +94,7 @@ export default function PathScreen({ onStart, onChest, onGuide, header, footer, 
                   <Pressable onPress={() => { haptic('tap'); onGuide(u); }}>
                     <Text style={{ color: C.dim, fontFamily: F.med, fontSize: 13, paddingVertical: 8 }}>Read the 2-minute unit guide ›</Text>
                   </Pressable>
-                  {claimable ? <Btn label="Claim unit reward · 25 gems" small color={C.gold} textColor="#1A1406" onPress={() => onChest(u)} style={{ marginTop: 4 }} /> : null}
+                  {claimable ? <Btn label="Claim unit reward · 25 gems" small color={C.gold} textColor="#fff" onPress={() => onChest(u)} style={{ marginTop: 4 }} /> : null}
                 </View>
               ) : null}
             </View>

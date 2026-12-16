@@ -27,6 +27,8 @@ import { Bar, Btn, Pop, ScreenFade, T, haptic } from './src/components/ui';
 import Confetti from './src/components/Confetti';
 import { freshSet } from './src/content/fresh';
 import WeekPlan from './src/screens/WeekPlan';
+import LiveMarkets from './src/components/LiveMarkets';
+import { CoachRio } from './src/components/CoachRio';
 import LaunchIntro from './src/components/LaunchIntro';
 import { PAYMENTS_LIVE, isProActive } from './src/payments';
 import { dueKeys, makerFor } from './src/content/review';
@@ -204,6 +206,7 @@ function Main() {
             header={
               <View>
                 <NextStep onLesson={startLesson} onDaily={startDaily} onTrade={() => setTab('trade')} onDrills={() => setRoute({ name: 'sub', which: 'drills' })} />
+                <LiveMarkets onOpen={() => setTab('trade')} />
                 <WeekPlan onLesson={startNext} onDaily={startDaily} onTrade={() => setTab('trade')} />
                 {!rcfg.asked && !rcfg.on && Platform.OS !== 'web' && Object.keys(s.done).length >= 1 ? (
                   <RemindNudge onYes={() => updateRemind({ ...rcfg, on: true, asked: true })} onNo={() => { const c = { ...rcfg, asked: true }; setRcfg(c); saveCfg(c); }} />
@@ -295,12 +298,14 @@ function NextStep({ onLesson, onDaily, onTrade, onDrills }: { onLesson: (l: Less
       <Text style={{ color: C.dim, fontFamily: F.med, fontSize: 13, marginTop: 6 }}>{wd} · Day {day} of your plan</Text>
       <Text style={{ color: C.txt, fontFamily: F.bold, fontSize: 28, lineHeight: 34, letterSpacing: -0.7, marginTop: 4 }}>{dailyDone && doneN > 0 ? 'Nice rep today.' : 'Ready for today\u2019s rep?'}</Text>
       <View style={{ marginTop: 18, borderRadius: 22, borderWidth: 1, borderColor: '#7C83FF59', overflow: 'hidden' }}>
-        <LinearGradient colors={['#1A1C33', '#111318']} locations={[0, 0.55]} style={{ padding: 18, paddingHorizontal: 20, gap: 12 }}>
+        <LinearGradient colors={['#EEF0FF', '#F5F6F8']} locations={[0, 0.55]} style={{ padding: 18, paddingHorizontal: 20, gap: 12 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <View style={{ backgroundColor: C.accentSoft, borderRadius: 6, paddingHorizontal: 8, paddingVertical: 4 }}>
               <Text style={{ color: C.accent, fontFamily: F.bold, fontSize: 11, letterSpacing: 0.4 }}>▶ {tag.toUpperCase()}</Text>
             </View>
             {meta ? <Text style={{ color: C.dim, fontFamily: F.med, fontSize: 13 }}>{meta}</Text> : null}
+            <View style={{ flex: 1 }} />
+            <CoachRio size={30} />
           </View>
           <Text style={{ color: C.txt, fontFamily: F.bold, fontSize: 22, lineHeight: 28, letterSpacing: -0.4 }}>{title}</Text>
           {sub ? <Text style={{ color: C.dim, fontFamily: F.reg, fontSize: 14.5, lineHeight: 20, marginTop: -4 }}>{sub}</Text> : null}
@@ -480,8 +485,8 @@ export default function App() {
   return (
     <SafeAreaProvider>
       <StoreProvider>
-        <StatusBar style="light" />
-        <View style={{ flex: 1, backgroundColor: '#050608' }}>
+        <StatusBar style="dark" />
+        <View style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
           <View style={{ flex: 1, width: '100%', maxWidth: 520, alignSelf: 'center', backgroundColor: C.bg }}>{loaded ? <Main /> : null}</View>
         </View>
       </StoreProvider>
@@ -494,7 +499,7 @@ function RemindNudge({ onYes, onNo }: { onYes: () => void; onNo: () => void }) {
     <Pop>
       <View style={{ marginTop: 12, backgroundColor: C.card, borderRadius: 16, borderWidth: 1, borderColor: C.line, padding: 14 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: '#2A1C10', alignItems: 'center', justifyContent: 'center' }}>
+          <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: '#FFF1E3', alignItems: 'center', justifyContent: 'center' }}>
             <Flame size={22} />
           </View>
           <View style={{ flex: 1 }}>

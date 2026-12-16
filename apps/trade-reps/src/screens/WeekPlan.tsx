@@ -23,7 +23,7 @@ const DAYS: { title: string; why: string; goals: Goal[] }[] = [
     { t: 'Finish 2 lessons in total', ok: (x) => x.lessons >= 2, go: 'lesson' },
   ] },
   { title: 'Protect your money', why: 'Day 3 is where most people quit. Not you.', goals: [
-    { t: 'Finish Unit 1 (3 lessons)', ok: (x) => x.lessons >= 3, go: 'lesson' },
+    { t: 'Finish Unit 1 (4 lessons)', ok: (x) => x.lessons >= 4, go: 'lesson' },
     { t: 'Place a trade with a stop-loss', ok: (x) => x.stopTrades >= 1, go: 'trade' },
   ] },
   { title: 'Make it routine', why: 'Same time, every day.', goals: [
@@ -100,7 +100,7 @@ export default function WeekPlan({ onLesson, onDaily, onTrade }: { onLesson: () 
               return (
                 <Pressable key={g.t} disabled={ok} onPress={() => go(g)} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                   <View style={{ width: 22, height: 22, borderRadius: 11, borderWidth: ok ? 0 : 1.5, borderColor: C.faint, backgroundColor: ok ? C.green : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
-                    {ok ? <Text style={{ color: '#06140C', fontFamily: F.bold, fontSize: 13 }}>✓</Text> : null}
+                    {ok ? <Text style={{ color: '#fff', fontFamily: F.bold, fontSize: 13 }}>✓</Text> : null}
                   </View>
                   <Text style={{ flex: 1, color: ok ? C.faint : C.txt, fontFamily: F.med, fontSize: 14.5, textDecorationLine: ok ? 'line-through' : 'none' }}>{g.t}</Text>
                   {!ok ? <Text style={{ color: C.accent, fontFamily: F.bold, fontSize: 13 }}>Go ›</Text> : null}

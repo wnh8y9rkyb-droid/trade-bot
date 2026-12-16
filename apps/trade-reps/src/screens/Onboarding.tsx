@@ -114,7 +114,7 @@ function Building({ onDone }: { onDone: () => void }) {
     <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 28 }}>
       <View style={{ width: 170, height: 170, alignItems: 'center', justifyContent: 'center' }}>
         <Svg width={170} height={170} style={{ position: 'absolute' }}>
-          <Circle cx={85} cy={85} r={R} stroke="#1C1F26" strokeWidth={10} fill="none" />
+          <Circle cx={85} cy={85} r={R} stroke="#E8EAEE" strokeWidth={10} fill="none" />
           <Circle cx={85} cy={85} r={R} stroke={C.accent} strokeWidth={10} fill="none" strokeLinecap="round" strokeDasharray={`${L}`} strokeDashoffset={L * (1 - pct / 100)} transform="rotate(-90 85 85)" />
         </Svg>
         <Text style={{ color: C.txt, fontFamily: F.black, fontSize: 40, lineHeight: 48 }}>{pct}%</Text>

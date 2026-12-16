@@ -125,25 +125,89 @@ function useCandles(coin: Coin, tf: TF, on: boolean) {
   useEffect(() => {
     if (!on) return;
     let alive = true;
-    const load = async () => {
+    let ws: WebSocket | null = null;
+    let fallbackTimer: ReturnType<typeof setInterval> | null = null;
+    const loadCoinbase = async () => {
+      const r = await fetch(`https://api.exchange.coinbase.com/products/${coin}-USD/candles?granularity=${tf}`);
+      const j = await r.json();
+      if (!Array.isArray(j) || j.length < 20) throw new Error('bad');
+      const rows = j.slice(0, 70).reverse();
+      return { c: rows.map((x: number[]) => [x[3], x[2], x[1], x[4]] as Candle), t: rows.map((x: number[]) => x[0]) };
+    };
+    const loadBinance = async () => {
+      const iv = tf === 60 ? '1m' : tf === 300 ? '5m' : tf === 900 ? '15m' : tf === 3600 ? '1h' : '1d';
+      const r = await fetch(`https://data-api.binance.vision/api/v3/klines?symbol=${coin}USDT&interval=${iv}&limit=70`);
+      const j = await r.json();
+      if (!Array.isArray(j) || j.length < 20) throw new Error('bad');
+      return { c: j.map((x: any[]) => [+x[1], +x[2], +x[3], +x[4]] as Candle), t: j.map((x: any[]) => Math.floor(x[0] / 1000)) };
+    };
+    // Apply one live trade price to the last candle (or start a new candle when the period rolls over)
+    const tick = (price: number) => {
+      if (!alive || !price) return;
+      setD((p) => {
+        if (!p.c.length || !p.t) return p;
+        const c = p.c.slice();
+        const t = p.t.slice();
+        const bucket = Math.floor(Date.now() / 1000 / tf) * tf;
+        const lastT = t[t.length - 1];
+        if (bucket > lastT) {
+          const prev = c[c.length - 1][3];
+          c.push([prev, Math.max(prev, price), Math.min(prev, price), price]);
+          t.push(bucket);
+          if (c.length > 90) { c.shift(); t.shift(); }
+        } else {
+          const [o, h, l] = c[c.length - 1];
+          c[c.length - 1] = [o, Math.max(h, price), Math.min(l, price), price];
+        }
+        return { ...p, c, t };
+      });
+    };
+    const openStream = () => {
       try {
-        const r = await fetch(`https://api.exchange.coinbase.com/products/${coin}-USD/candles?granularity=${tf}`);
-        const j = await r.json();
-        if (!Array.isArray(j) || j.length < 20) throw new Error('bad');
-        const rows = j.slice(0, 70).reverse();
-        const c: Candle[] = rows.map((x: number[]) => [x[3], x[2], x[1], x[4]]);
-        if (alive) setD({ c, live: true, t: rows.map((x: number[]) => x[0]) });
+        ws = new WebSocket('wss://ws-feed.exchange.coinbase.com');
+        ws.onopen = () => ws?.send(JSON.stringify({ type: 'subscribe', product_ids: [`${coin}-USD`], channels: ['ticker'] }));
+        ws.onmessage = (m: any) => {
+          try {
+            const j = JSON.parse(m.data);
+            if (j.type === 'ticker' && j.price) tick(+j.price);
+          } catch {}
+        };
+        ws.onclose = () => { if (alive) setTimeout(() => alive && openStream(), 3000); };
+      } catch {}
+    };
+    const load = async (first: boolean) => {
+      try {
+        const r = await loadCoinbase();
+        if (alive) setD({ c: r.c, live: true, t: r.t });
+        if (first) openStream();
       } catch {
-        // Offline fallback: a real past BTC chart, clearly labeled
-        if (alive) setD((p) => (p.c.length ? p : { c: SEGS[3].c.slice(0, 70), live: false }));
+        try {
+          const r = await loadBinance();
+          if (alive) setD({ c: r.c, live: true, t: r.t });
+          // No Coinbase stream: refresh the last candle every 2 seconds instead
+          if (first && !fallbackTimer) {
+            fallbackTimer = setInterval(async () => {
+              try {
+                const q = await fetch(`https://data-api.binance.vision/api/v3/ticker/price?symbol=${coin}USDT`);
+                const j = await q.json();
+                tick(+j.price);
+              } catch {}
+            }, 2000);
+          }
+        } catch {
+          // Offline fallback: a real past BTC chart, clearly labeled
+          if (alive) setD((p) => (p.c.length ? p : { c: SEGS[3].c.slice(0, 70), live: false }));
+        }
       }
     };
     setD({ c: [], live: false });
-    load();
-    const t = setInterval(load, 10000);
+    load(true);
+    const t = setInterval(() => load(false), 60000);
     return () => {
       alive = false;
       clearInterval(t);
+      if (fallbackTimer) clearInterval(fallbackTimer);
+      if (ws) { ws.onclose = null; ws.close(); }
     };
   }, [coin, tf, on]);
   return d;
@@ -323,7 +387,7 @@ function TicketCard({ c, price, balance, side: side0, coin = 'BTC', onCancel, on
   const lossAtStop = dist ? qty * dist + feeIn + (stop ?? 0) * qty * FEE : null;
   const a = atr(c, 14);
   return (
-    <Card style={{ marginTop: 12, borderColor: side === 'long' ? '#1F5C42' : '#5C1F27' }}>
+    <Card style={{ marginTop: 12, borderColor: side === 'long' ? '#A8E5C9' : '#F5B8BA' }}>
       {adv ? (
         <View style={{ marginBottom: 10 }}>
           <Seg2 value={side} onPick={setSide} opts={[{ v: 'long', t: 'Buy / Long' }, { v: 'short', t: 'Sell / Short' }]} />
@@ -428,7 +492,7 @@ function CoachStop({ side, onPick }: { side: Side; onPick: (k: Ticket['stopK']) 
   ];
   return (
     <Pop>
-      <Card style={{ marginTop: 12, borderColor: '#3A3F8F', backgroundColor: '#12142A' }}>
+      <Card style={{ marginTop: 12, borderColor: '#C9CCFF', backgroundColor: '#EEF0FF' }}>
         <Text style={[T.label, { color: C.accent }]}>Coach pause</Text>
         <Text style={{ color: C.txt, fontFamily: F.black, fontSize: 17, marginTop: 4 }}>Before you {side === 'long' ? 'buy' : 'short'}: where would you put your stop?</Text>
         <View style={{ gap: 8, marginTop: 10 }}>
@@ -538,7 +602,7 @@ function TfRow({ tfs, tf, onTf, ind, onInd }: { tfs: TF[]; tf: TF; onTf?: (t: TF
 
 function BigChart({ c, marks, times, ema: e }: { c: Candle[]; marks?: { price: number; color: string; label: string }[]; times: (string | null)[]; ema?: boolean }) {
   return (
-    <View style={{ marginHorizontal: -16, marginTop: 10, backgroundColor: '#0B0C10' }}>
+    <View style={{ marginHorizontal: -16, marginTop: 10, backgroundColor: '#FFFFFF' }}>
       {c.length ? <CandleChart c={c} width={SW} height={SW < 380 ? 240 : 300} marks={marks} axis times={times} lastTag ema={e ? [20, 50] : undefined} /> : <View style={{ height: SW < 380 ? 240 : 300 }} />}
     </View>
   );
@@ -570,7 +634,7 @@ function PosCard({ pos, coin, unreal, children }: { pos: Pos; coin: Coin; unreal
 function BuySell({ onBuy, onSell, disabled }: { onBuy: () => void; onSell: () => void; disabled?: boolean }) {
   return (
     <View style={{ flexDirection: 'row', gap: 10, marginTop: 12 }}>
-      <Btn label="Buy" color={C.green} textColor="#06140D" disabled={disabled} onPress={onBuy} style={{ flex: 1 }} />
+      <Btn label="Buy" color={C.green} textColor="#fff" disabled={disabled} onPress={onBuy} style={{ flex: 1 }} />
       <Btn label="Sell" color={C.red} disabled={disabled} onPress={onSell} style={{ flex: 1 }} />
     </View>
   );
@@ -826,7 +890,7 @@ function Replay({ sim, save, pro, onPaywall, W, onMore }: { sim: Sim; save: (s: 
 
 function LiveTrade({ sim, save, W, onMore }: { sim: Sim; save: (s: Sim) => void; W: number; onMore: () => void }) {
   const [coin, setCoin] = useState<Coin>(sim.live?.coin || sim.livePending?.coin || 'BTC');
-  const [tf, setTf] = useState<TF>(300);
+  const [tf, setTf] = useState<TF>(60);
   const d = useCandles(coin, tf, true);
   const [ticket, setTicket] = useState<Side | null>(null);
   const [advT, setAdvT] = useState(false);
@@ -870,10 +934,10 @@ function LiveTrade({ sim, save, W, onMore }: { sim: Sim; save: (s: Sim) => void;
         coin={coin}
         price={price}
         chg={d.c.length ? price / d.c[0][0] - 1 : 0}
-        sub={d.live ? `Live · Coinbase · ${TF_LABEL[tf]}` : d.c.length ? 'Offline · showing a past BTC chart' : 'Loading…'}
+        sub={d.live ? `Live · ${TF_LABEL[tf]} candles` : d.c.length ? 'Offline · showing a past BTC chart' : 'Loading…'}
         onCoin={() => { setCoin(coin === 'BTC' ? 'ETH' : coin === 'ETH' ? 'SOL' : 'BTC'); setTicket(null); }}
       />
-      <TfRow tfs={[60, 300, 900, 3600]} tf={tf} onTf={setTf} ind={!!sim.ind} onInd={() => save({ ...sim, ind: !sim.ind })} />
+      <TfRow tfs={[60, 900, 3600]} tf={tf} onTf={setTf} ind={!!sim.ind} onInd={() => save({ ...sim, ind: !sim.ind })} />
       <BigChart c={d.c} marks={marksFor(pos, pend)} times={liveTimes(d.t, d.c.length)} ema={!!sim.ind} />
       {book && price ? <OrderBook mid={price} coin={coin} /> : null}
       {fill ? <FillReceipt f={fill} onClose={() => setFill(null)} /> : null}
@@ -1113,7 +1177,7 @@ export function ChartLab({ onExit }: { onExit: () => void }) {
         </Pressable>
         <View style={{ flex: 1, flexDirection: 'row', gap: 4 }}>
           {[1, 2, 3, 4, 5, 6].map((i) => (
-            <View key={i} style={{ flex: 1, height: 5, borderRadius: 3, backgroundColor: i < info.n || step === 'done' ? C.green : i === info.n ? C.accent : '#1C1F26' }} />
+            <View key={i} style={{ flex: 1, height: 5, borderRadius: 3, backgroundColor: i < info.n || step === 'done' ? C.green : i === info.n ? C.accent : '#E8EAEE' }} />
           ))}
         </View>
       </View>
@@ -1151,7 +1215,7 @@ export function ChartLab({ onExit }: { onExit: () => void }) {
 
       {msg ? (
         <Pop>
-          <View style={{ marginTop: 12, padding: 14, borderRadius: 14, backgroundColor: msg.ok ? C.greenSoft : C.redSoft, borderWidth: 1, borderColor: msg.ok ? '#1F5C42' : '#5C1F27' }}>
+          <View style={{ marginTop: 12, padding: 14, borderRadius: 14, backgroundColor: msg.ok ? C.greenSoft : C.redSoft, borderWidth: 1, borderColor: msg.ok ? '#A8E5C9' : '#F5B8BA' }}>
             <Text style={{ color: msg.ok ? C.green : C.red, fontFamily: F.black, fontSize: 15 }}>{msg.ok ? 'Correct' : 'Try again'}</Text>
             <Text style={{ color: C.txt, fontFamily: F.med, fontSize: 14, marginTop: 4 }}>{msg.t}</Text>
           </View>
@@ -1226,7 +1290,7 @@ export function ChartLab({ onExit }: { onExit: () => void }) {
 
 export default function SimScreen({ pro, onPaywall, onLab }: { pro: boolean; onPaywall: (r?: 'trade' | 'live' | 'journal') => void; onLab: () => void }) {
   const { sim, save } = useSim();
-  const [mode, setMode] = useState<'replay' | 'live' | 'journal'>('replay');
+  const [mode, setMode] = useState<'replay' | 'live' | 'journal'>('live');
   const [more, setMore] = useState(false);
   const W = Math.min(Dimensions.get('window').width, 520);
   const pnl = sim.balance - START_BAL;
@@ -1246,10 +1310,10 @@ export default function SimScreen({ pro, onPaywall, onLab }: { pro: boolean; onP
           <Pressable onPress={() => setMode('replay')} hitSlop={8}><Text style={{ color: C.dim, fontFamily: F.bold, fontSize: 14 }}>‹ Back</Text></Pressable>
         ) : (
           <View style={{ flexDirection: 'row', backgroundColor: C.card, borderWidth: 1, borderColor: C.line, borderRadius: 11, padding: 3, gap: 2 }}>
-            {(['replay', 'live'] as const).map((m) => (
-              <Pressable key={m} onPress={() => { haptic('tap'); m === 'live' && !pro ? onPaywall('live') : setMode(m); }}>
+            {(['live', 'replay'] as const).map((m) => (
+              <Pressable key={m} onPress={() => { haptic('tap'); setMode(m); }}>
                 <View style={{ backgroundColor: mode === m ? C.cardHi : 'transparent', borderRadius: 8, paddingHorizontal: SW < 380 ? 7 : 11, paddingVertical: 6 }}>
-                  <Text style={{ color: mode === m ? C.txt : C.faint, fontFamily: mode === m ? F.bold : F.med, fontSize: 13 }}>{m === 'replay' ? 'Replay' : pro ? 'Live' : 'Live 🔒'}</Text>
+                  <Text style={{ color: mode === m ? C.txt : C.faint, fontFamily: mode === m ? F.bold : F.med, fontSize: 13 }}>{m === 'replay' ? 'Replay' : 'Live'}</Text>
                 </View>
               </Pressable>
             ))}
@@ -1257,7 +1321,7 @@ export default function SimScreen({ pro, onPaywall, onLab }: { pro: boolean; onP
         )}
       </View>
       {mode === 'replay' ? <Replay sim={sim} save={save} pro={pro} onPaywall={() => onPaywall('trade')} W={W} onMore={() => setMore(!more)} /> : null}
-      {mode === 'live' && pro ? <LiveTrade sim={sim} save={save} W={W} onMore={() => setMore(!more)} /> : null}
+      {mode === 'live' ? <LiveTrade sim={sim} save={save} W={W} onMore={() => setMore(!more)} /> : null}
       {mode === 'journal' ? <Journal sim={sim} pro={pro} onPaywall={() => onPaywall('journal')} onReset={() => save({ ...EMPTY, replayDay: sim.replayDay, replaysToday: sim.replaysToday })} /> : null}
       {more && mode !== 'journal' ? (
         <Card style={{ marginTop: 12, paddingVertical: 4 }}>
