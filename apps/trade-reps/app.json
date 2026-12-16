@@ -22,7 +22,8 @@
       "buildNumber": "1",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
-      }
+      },
+      "usesAppleSignIn": true
     },
     "android": {
       "adaptiveIcon": {
@@ -38,10 +39,13 @@
       "favicon": "./assets/favicon.png"
     },
     "plugins": [
-      "expo-font"
+      "expo-font",
+      "expo-apple-authentication"
     ],
     "extra": {
-      "revenuecatIosKey": ""
+      "revenuecatIosKey": "",
+      "supabaseUrl": "",
+      "supabaseAnonKey": ""
     }
   }
 }

@@ -5,10 +5,11 @@ import { Seen, addSeen } from './content/fresh';
 import { Review, applyResults } from './content/review';
 import type { Puzzle } from './content/puzzles';
 import { PAYMENTS_LIVE } from './payments';
+import { CLOUD_ON, deleteCloudAccount, pullState, pushState } from './cloud';
 
 export type Level = 'beginner' | 'intermediate' | 'advanced';
 export type Profile = { coins: string[]; style: string; strategies: string[]; struggles: string[]; minutes: number; goal?: string; future?: string; regret?: string };
-export type Account = { name: string; email: string; via: 'email' | 'apple' | 'google' | 'guest'; at: number };
+export type Account = { name: string; email: string; via: 'email' | 'apple' | 'google' | 'guest'; at: number; uid?: string /* set when signed in online */ };
 export type State = {
   profile?: Profile | null;
   account?: Account | null;
@@ -66,7 +67,7 @@ type Ctx = {
   buyFreeze: () => boolean;
   reset: () => void;
   setProfile: (p: Profile, l: Level) => void;
-  signIn: (a: Account) => void;
+  signIn: (a: Account) => Promise<void>;
   syncPro: (v: boolean) => void;
   deleteAccount: () => Promise<void>;
   startTrial: () => void;
@@ -107,10 +108,16 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       .finally(() => setReady(true));
   }, []);
 
+  const pushTimer = useRef<any>(null);
   const commit = useCallback((n: State) => {
     ref.current = n;
     setS(n);
     AsyncStorage.setItem(KEY, JSON.stringify(n)).catch(() => {});
+    // signed in online: back up progress a few seconds after the last change
+    if (CLOUD_ON && n.account?.uid) {
+      clearTimeout(pushTimer.current);
+      pushTimer.current = setTimeout(() => { pushState(ref.current).catch(() => {}); }, 3000);
+    }
   }, []);
 
   const setLevel = useCallback((l: Level | null) => {
@@ -196,6 +203,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const reset = useCallback(() => commit(DEFAULT), [commit]);
   // Delete account: erase everything stored on this phone and start over from the first screen
   const deleteAccount = useCallback(async () => {
+    clearTimeout(pushTimer.current);
+    if (ref.current.account?.uid) await deleteCloudAccount(); // throws if the server delete fails, so nothing is wiped locally
     await AsyncStorage.multiRemove(['tradereps_sim_v1', 'tradereps_remind_v1']).catch(() => {});
     commit({ ...DEFAULT });
   }, [commit]);
@@ -203,7 +212,18 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     commit({ ...ref.current, profile: p });
     setLevel(l);
   }, [commit, setLevel]);
-  const signIn = useCallback((a: Account) => commit({ ...ref.current, account: a }), [commit]);
+  const signIn = useCallback(async (a: Account) => {
+    if (!a.uid) { commit({ ...ref.current, account: a }); return; }
+    // Online sign-in: keep whichever copy has more progress (a new phone has none), then back it up.
+    let remote: State | null = null;
+    try { remote = (await pullState())?.state ?? null; } catch {}
+    const local = ref.current;
+    const useRemote = !!remote && (remote.xp ?? 0) > (local.xp ?? 0);
+    const base = useRemote ? ({ ...DEFAULT, ...remote } as State) : local;
+    const n: State = { ...base, account: { ...a, name: a.name || base.account?.name || '' } };
+    commit(n);
+    pushState(n).catch(() => {});
+  }, [commit]);
   const startTrial = useCallback(() => commit({ ...ref.current, trialStart: Date.now(), paywallSeen: true }), [commit]);
   const setPro = useCallback(() => commit({ ...ref.current, pro: true, paywallSeen: true }), [commit]);
   const syncPro = useCallback((v: boolean) => { if (!!ref.current.pro !== v) commit({ ...ref.current, pro: v }); }, [commit]);

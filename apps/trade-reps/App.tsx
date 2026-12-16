@@ -52,6 +52,7 @@ type Route =
   | { name: 'guide'; unit: Unit }
   | { name: 'paywall'; reason?: PaywallReason }
   | { name: 'lab' }
+  | { name: 'signin' }
   | { name: 'sub'; which: 'daily' | 'drills' | 'league' };
 
 function Main() {
@@ -94,6 +95,7 @@ function Main() {
   if (!s.paywallSeen) return <Paywall onLegal={setLegal} name={name} onTrial={() => { startTrial(); askPermission().then(() => setPermTick((t) => t + 1)); }} onBuy={setPro} onClose={skipPaywall} />;
   const expired = !!s.trialStart && !pro;
   if (expired && !expiredSeen) return <Paywall onLegal={setLegal} expired name={name} onTrial={() => { startTrial(); askPermission().then(() => setPermTick((t) => t + 1)); }} onBuy={setPro} onClose={() => setExpiredSeen(true)} />;
+  if (route.name === 'signin') return <SignIn backup onClose={() => setRoute({ name: 'tabs' })} onDone={async (a) => { await signIn(a); setRoute({ name: 'tabs' }); }} />;
   if (route.name === 'lab') return <View style={{ flex: 1, backgroundColor: C.bg, paddingTop: ins.top }}><ChartLab onExit={() => setRoute({ name: 'tabs' })} /></View>;
   if (route.name === 'paywall')
     return <Paywall onLegal={setLegal} expired={expired} reason={route.reason} name={name} onTrial={() => { startTrial(); askPermission().then(() => setPermTick((t) => t + 1)); setRoute({ name: 'tabs' }); }} onBuy={() => { setPro(); setRoute({ name: 'tabs' }); }} onClose={() => setRoute({ name: 'tabs' })} />;
@@ -227,10 +229,14 @@ function Main() {
         {tab === 'me' && (
           <ProfileTab
             onChangeLevel={() => setLevel(null)}
+            onBackup={() => setRoute({ name: 'signin' })}
             onDelete={() => {
-              const go = () => { setRcfg(DEFAULT_CFG); saveCfg(DEFAULT_CFG); deleteAccount(); setTab('learn'); setRoute({ name: 'tabs' }); };
+              const go = async () => {
+                try { await deleteAccount(); } catch { Alert.alert('Could not delete', 'We could not reach the server, so nothing was deleted. Check your connection and try again.'); return; }
+                setRcfg(DEFAULT_CFG); saveCfg(DEFAULT_CFG); setTab('learn'); setRoute({ name: 'tabs' });
+              };
               if (Platform.OS === 'web') go();
-              else Alert.alert('Delete your account?', 'This permanently erases your account, plan, streak, rank, trades and settings from this phone. It cannot be undone.', [{ text: 'Cancel', style: 'cancel' }, { text: 'Delete', style: 'destructive', onPress: go }]);
+              else Alert.alert('Delete your account?', 'This permanently erases your account, plan, streak, rank, trades and settings, from this phone and from our server if you signed in online. It cannot be undone.', [{ text: 'Cancel', style: 'cancel' }, { text: 'Delete', style: 'destructive', onPress: go }]);
             }}
             remind={rcfg}
             onRemind={updateRemind}

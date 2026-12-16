@@ -1,6 +1,7 @@
 import { Platform, Switch } from 'react-native';
 import { HOURS, RemindCfg, hourLabel } from '../reminders';
 import { LegalDoc, LegalLinks } from './Legal';
+import { CLOUD_ON } from '../cloud';
 import React from 'react';
 import { Dimensions, Pressable, ScrollView, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -137,7 +138,7 @@ export function GymTab({ onStart }: { onStart: (g: GymItem) => void }) {
   );
 }
 
-export function ProfileTab({ onChangeLevel, onReset, onDelete, remind, onRemind, onLegal }: { onChangeLevel: () => void; onReset: () => void; onDelete: () => void; remind: RemindCfg; onRemind: (c: RemindCfg) => void; onLegal: (d: LegalDoc) => void }) {
+export function ProfileTab({ onChangeLevel, onReset, onDelete, onBackup, remind, onRemind, onLegal }: { onChangeLevel: () => void; onReset: () => void; onDelete: () => void; onBackup: () => void; remind: RemindCfg; onRemind: (c: RemindCfg) => void; onLegal: (d: LegalDoc) => void }) {
   const { s, buyFreeze } = useStore();
   const rk = rankIndex(s.rating);
   const cur = RANKS[rk];
@@ -260,10 +261,17 @@ export function ProfileTab({ onChangeLevel, onReset, onDelete, remind, onRemind,
       <Card>
         <Text style={{ color: C.txt, fontFamily: F.head, fontSize: 17 }}>Account</Text>
         <Text style={[T.dim, { marginTop: 2 }]}>{s.account?.email ? `${s.account.name ? s.account.name + ' · ' : ''}${s.account.email}` : 'Guest (no email saved)'}</Text>
+        {CLOUD_ON ? (
+          s.account?.uid ? (
+            <Text style={{ color: C.green, fontFamily: F.bold, fontSize: 13, marginTop: 6 }}>Signed in with {s.account.via === 'apple' ? 'Apple' : 'email'} · progress backed up online</Text>
+          ) : (
+            <Btn label="Back up progress" small onPress={onBackup} style={{ marginTop: 12 }} />
+          )
+        ) : null}
         <Pressable onPress={onDelete} hitSlop={8} style={{ marginTop: 12 }}>
           <Text style={{ color: C.red, fontFamily: F.bold, fontSize: 14.5 }}>Delete account</Text>
         </Pressable>
-        <Text style={[T.dim, { fontSize: 12, marginTop: 4 }]}>Erases your account and all progress from this phone for good.</Text>
+        <Text style={[T.dim, { fontSize: 12, marginTop: 4 }]}>{s.account?.uid ? 'Erases your account and all progress from this phone and our server for good.' : 'Erases your account and all progress from this phone for good.'}</Text>
       </Card>
       <Text style={[T.dim, { textAlign: 'center', fontSize: 12 }]}>Practice only. No real money, not financial advice.</Text>
       <LegalLinks onOpen={onLegal} />
