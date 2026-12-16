@@ -1,5 +1,6 @@
 // Turns on Sign in with Apple for com.tradereps.app through the App Store Connect API,
-// and deletes the old App Store provisioning profiles so EAS makes a new one that includes it.
+// When it has to turn it on, it also deletes the old App Store provisioning profiles, which no longer match.
+// EAS then needs one interactive run to make a new profile (done for build 7 on 2026-12-16).
 // Needs EXPO_ASC_API_KEY_PATH, EXPO_ASC_KEY_ID, EXPO_ASC_ISSUER_ID. Safe to run again.
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -43,13 +44,12 @@ if (!caps.includes('APPLE_ID_AUTH')) {
   });
   console.log('enable Sign in with Apple:', r.status, r.status >= 300 ? JSON.stringify(r.json).slice(0, 500) : 'OK');
   if (r.status >= 300) process.exit(1);
+  for (const p of included.filter((x) => x.type === 'profiles')) {
+    const a = p.attributes;
+    if (a.profileType !== 'IOS_APP_STORE') continue;
+    const d = await api('DELETE', `/profiles/${p.id}`);
+    console.log('deleted old profile', a.name, a.profileState, d.status);
+  }
 } else {
   console.log('Sign in with Apple already on');
-}
-
-for (const p of included.filter((x) => x.type === 'profiles')) {
-  const a = p.attributes;
-  if (a.profileType !== 'IOS_APP_STORE') continue;
-  const r = await api('DELETE', `/profiles/${p.id}`);
-  console.log('deleted old profile', a.name, a.profileState, r.status);
 }
