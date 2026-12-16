@@ -80,12 +80,20 @@ jobs:
             if(process.env.ASC_KEY_P8){ios.ascApiKeyPath=process.env.RUNNER_TEMP+'/asc_key.p8';ios.ascApiKeyId=process.env.EXPO_ASC_KEY_ID;ios.ascApiKeyIssuerId=process.env.EXPO_ASC_ISSUER_ID;}
             fs.writeFileSync('eas.json',JSON.stringify(j,null,2));"
 
+      - name: Turn on Sign in with Apple for the App ID (EAS's own capability sync sends a setting Apple rejects)
+        if: env.EXPO_ASC_API_KEY_PATH != ''
+        env:
+          EXPO_ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          EXPO_ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: node scripts/asc-apple-signin.mjs
+
       - name: Build and upload to TestFlight
         env:
           EXPO_ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           EXPO_ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           EXPO_APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
           EXPO_APPLE_TEAM_TYPE: INDIVIDUAL
+          EXPO_NO_CAPABILITY_SYNC: '1'
         run: |
           if [ -n "$EXPO_ASC_KEY_ID" ]; then
             # Interactive run on a fake terminal so EAS can sync capabilities (Sign in with Apple)
