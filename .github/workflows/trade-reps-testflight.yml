@@ -47,9 +47,16 @@ jobs:
         run: |
           node -e "
             const fs=require('fs');const j=JSON.parse(fs.readFileSync('app.json'));
-            j.expo.extra=j.expo.extra||{};j.expo.extra.revenuecatIosKey=process.env.RC_KEY||'';
+            j.expo.extra=j.expo.extra||{};j.expo.extra.revenuecatIosKey=process.env.RC_KEY||j.expo.extra.revenuecatIosKey||'';
             fs.writeFileSync('app.json',JSON.stringify(j,null,2));
-            console.log('payments', process.env.RC_KEY ? 'ON' : 'OFF (no REVENUECAT_IOS_KEY secret)');"
+            console.log('payments', j.expo.extra.revenuecatIosKey ? 'ON' : 'OFF (no RevenueCat key)');"
+
+      - name: Check RevenueCat setup (offering, packages, products)
+        continue-on-error: true
+        run: |
+          KEY=$(node -p "require('./app.json').expo.extra.revenuecatIosKey||''")
+          [ -z "$KEY" ] && exit 0
+          curl -s -H "Authorization: Bearer $KEY" -H 'X-Platform: ios' https://api.revenuecat.com/v1/subscribers/ci_setup_check/offerings | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{try{const j=JSON.parse(s);console.log('RC current offering:',j.current_offering_id);for(const o of j.offerings||[])console.log('RC offering',o.identifier,'packages',JSON.stringify((o.packages||[]).map(p=>p.identifier+'='+p.platform_product_identifier)));}catch(e){console.log('RC raw',s.slice(0,500))}})"
 
       - name: Link to the Expo project
         run: |
