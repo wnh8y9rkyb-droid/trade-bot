@@ -34,7 +34,7 @@ function AccuracyRing({ value }: { value: number }) {
           transform={`rotate(-90 ${size / 2} ${size / 2})`}
         />
       </Svg>
-      <CountUp to={Math.round(value * 100)} suffix="%" style={{ color: C.txt, fontFamily: F.serif, fontSize: 32, lineHeight: 38, letterSpacing: -0.2 }} delay={200} duration={1100} />
+      <CountUp to={Math.round(value * 100)} suffix="%" style={{ color: C.txt, fontFamily: F.serif, fontSize: 32, lineHeight: 38, letterSpacing: -0.9 }} delay={200} duration={1100} />
       <Text style={[T.dim, { fontSize: 12, marginTop: -2 }]}>accuracy</Text>
     </View>
   );

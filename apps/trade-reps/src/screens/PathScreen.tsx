@@ -41,7 +41,7 @@ export default function PathScreen({ onStart, onChest, onGuide, header, footer, 
   const nextId = nextLessonId(s.done);
   const [open, setOpen] = useState<string | null>(null);
   return (
-    <ScrollView contentContainerStyle={{ paddingBottom: 120, paddingTop: 4 }}>
+    <ScrollView style={{ backgroundColor: C.bg }} contentContainerStyle={{ paddingBottom: 40 }}>
       {header}
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginHorizontal: 24, marginBottom: 10 }}>
         <Text style={{ color: C.txt, fontFamily: F.bold, fontSize: 17 }}>Your path</Text>

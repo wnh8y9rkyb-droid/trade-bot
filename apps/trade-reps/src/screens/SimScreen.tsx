@@ -492,7 +492,7 @@ function CoachStop({ side, onPick }: { side: Side; onPick: (k: Ticket['stopK']) 
   ];
   return (
     <Pop>
-      <Card style={{ marginTop: 12, borderColor: '#C9CCFF', backgroundColor: '#ECF8CF' }}>
+      <Card style={{ marginTop: 12, borderColor: '#C9CCFF', backgroundColor: '#E8EDFF' }}>
         <Text style={[T.label, { color: C.accent }]}>Coach pause</Text>
         <Text style={{ color: C.txt, fontFamily: F.black, fontSize: 17, marginTop: 4 }}>Before you {side === 'long' ? 'buy' : 'short'}: where would you put your stop?</Text>
         <View style={{ gap: 8, marginTop: 10 }}>
@@ -1177,7 +1177,7 @@ export function ChartLab({ onExit }: { onExit: () => void }) {
         </Pressable>
         <View style={{ flex: 1, flexDirection: 'row', gap: 4 }}>
           {[1, 2, 3, 4, 5, 6].map((i) => (
-            <View key={i} style={{ flex: 1, height: 5, borderRadius: 3, backgroundColor: i < info.n || step === 'done' ? C.green : i === info.n ? C.accent : '#E2DDD2' }} />
+            <View key={i} style={{ flex: 1, height: 5, borderRadius: 3, backgroundColor: i < info.n || step === 'done' ? C.green : i === info.n ? C.accent : '#E3E6EE' }} />
           ))}
         </View>
       </View>

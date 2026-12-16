@@ -124,12 +124,12 @@ function Building({ a, onDone }: { a: Answers; onDone: () => void }) {
     <View style={{ flex: 1, paddingHorizontal: 24, justifyContent: 'center' }}>
       <View style={{ alignItems: 'center' }}>
         <View style={{ width: 150, height: 150, alignItems: 'center', justifyContent: 'center' }}>
-          <Animated.View style={{ position: 'absolute', width: 150, height: 150, borderRadius: 75, backgroundColor: C.accentSoft, opacity: glow.interpolate({ inputRange: [0, 1], outputRange: [0.5, 1] }), transform: [{ scale: glow.interpolate({ inputRange: [0, 1], outputRange: [0.85, 1.05] }) }] }} />
-          <View style={{ position: 'absolute', width: 112, height: 112, borderRadius: 56, backgroundColor: C.lime }} />
+          <Animated.View style={{ position: 'absolute', width: 150, height: 150, borderRadius: 75, backgroundColor: 'rgba(255,255,255,0.10)', opacity: glow.interpolate({ inputRange: [0, 1], outputRange: [0.5, 1] }), transform: [{ scale: glow.interpolate({ inputRange: [0, 1], outputRange: [0.85, 1.05] }) }] }} />
+          <View style={{ position: 'absolute', width: 112, height: 112, borderRadius: 56, backgroundColor: 'rgba(255,255,255,0.16)' }} />
           <CoachRio size={76} mood={n >= ROWS.length ? 'happy' : 'idle'} />
         </View>
-        <Text style={{ color: C.accent, fontFamily: F.bold, fontSize: 12, letterSpacing: 1, marginTop: 18 }}>COACH RIO IS BUILDING YOUR PLAN</Text>
-        <Text style={{ color: C.txt, fontFamily: F.serif, fontSize: 26, letterSpacing: -0.2, marginTop: 6, textAlign: 'center' }}>{MSG[Math.min(n, MSG.length - 1)]}</Text>
+        <Text style={{ color: '#FFB27A', fontFamily: F.bold, fontSize: 12, letterSpacing: 1, marginTop: 18 }}>COACH RIO IS BUILDING YOUR PLAN</Text>
+        <Text style={{ color: '#fff', fontFamily: F.black, fontSize: 26, letterSpacing: -0.8, marginTop: 6, textAlign: 'center' }}>{MSG[Math.min(n, MSG.length - 1)]}</Text>
       </View>
       <View style={{ marginTop: 26, backgroundColor: C.bg, borderRadius: 20, borderWidth: 1, borderColor: C.line, padding: 6, shadowColor: '#1B1F3B', shadowOpacity: 0.08, shadowRadius: 18, shadowOffset: { width: 0, height: 8 }, elevation: 3 }}>
         {ROWS.map((r, i) => {
@@ -151,8 +151,8 @@ function Building({ a, onDone }: { a: Answers; onDone: () => void }) {
           );
         })}
       </View>
-      <View style={{ height: 6, borderRadius: 3, backgroundColor: C.card, marginTop: 22, overflow: 'hidden' }}>
-        <Animated.View style={{ height: 6, borderRadius: 3, backgroundColor: C.accent, width: prog.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }) }} />
+      <View style={{ height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.2)', marginTop: 22, overflow: 'hidden' }}>
+        <Animated.View style={{ height: 6, borderRadius: 3, backgroundColor: '#fff', width: prog.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }) }} />
       </View>
     </View>
   );
@@ -208,7 +208,7 @@ export default function Onboarding({ onDone }: { onDone: (p: Profile, l: Level) 
   const [step, setStep] = useState(-1); // -1 hero, 0..QS-1 questions, QS = building, QS+1 = reveal
   const [a, setA] = useState<Answers>({ level: [], goal: [], regret: [], struggles: [], future: [], minutes: [] });
   if (step === -1) return <WelcomeHero onStart={() => setStep(0)} />;
-  if (step === QS.length) return <View style={{ flex: 1, backgroundColor: C.bg, paddingTop: ins.top }}><Building a={a} onDone={() => setStep(QS.length + 1)} /></View>;
+  if (step === QS.length) return <View style={{ flex: 1, backgroundColor: C.cobalt, paddingTop: ins.top }}><Building a={a} onDone={() => setStep(QS.length + 1)} /></View>;
   if (step === QS.length + 1)
     return (
       <View style={{ flex: 1, backgroundColor: C.bg, paddingTop: ins.top }}>

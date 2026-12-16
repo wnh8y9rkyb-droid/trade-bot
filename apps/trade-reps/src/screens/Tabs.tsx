@@ -29,15 +29,15 @@ export function DailyTab({ onStart }: { onStart: () => void }) {
   return (
     <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 140, gap: 14 }}>
       <FadeUp>
-        <View style={{ borderRadius: 20, borderWidth: 1, borderColor: '#D9EFA0', overflow: 'hidden' }}>
-          <LinearGradient colors={['#ECF8CF', '#F4F1EA']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ padding: 20 }}>
+        <View style={{ borderRadius: 20, borderWidth: 1, borderColor: '#C7D3FF', overflow: 'hidden' }}>
+          <LinearGradient colors={['#E8EDFF', '#F2F3F7']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ padding: 20 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
               <Calendar size={20} color={C.accent} />
               <Text style={[T.label, { color: C.accent }]}>
                 {new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })}
               </Text>
             </View>
-            <Text style={{ color: C.txt, fontFamily: F.serif, fontSize: 30, lineHeight: 38, letterSpacing: -0.2, marginTop: 8 }}>Daily 5</Text>
+            <Text style={{ color: C.txt, fontFamily: F.serif, fontSize: 30, lineHeight: 38, letterSpacing: -0.9, marginTop: 8 }}>Daily 5</Text>
             <Text style={[T.dim, { fontSize: 15, lineHeight: 22, marginTop: 2 }]}>
               5 puzzles today: sizing, fees, a hands-on chart task, a backtest verdict and one more, all on real BTC data.
             </Text>

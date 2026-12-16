@@ -198,7 +198,7 @@ function Main() {
     );
   }
   return (
-    <View style={{ flex: 1, backgroundColor: C.bg, paddingTop: ins.top }}>
+    <View style={{ flex: 1, backgroundColor: tab === 'learn' ? C.cobalt : C.bg, paddingTop: ins.top }}>
       {tab === 'learn' ? <TopBar /> : <View style={{ height: 8 }} />}
       <ScreenFade key={tab}>
         {tab === 'learn' && (
@@ -295,39 +295,39 @@ function NextStep({ onLesson, onDaily, onTrade, onDrills }: { onLesson: (l: Less
   const day = s.account ? Math.floor((Date.now() - s.account.at) / 86400000) + 1 : 1;
   const wd = new Date().toLocaleDateString('en-US', { weekday: 'long' });
   return (
-    <View style={{ marginHorizontal: 24, marginBottom: 22 }}>
-      <Text style={{ color: C.dim, fontFamily: F.med, fontSize: 13, marginTop: 6 }}>{wd} · Day {day} of your plan</Text>
-      <Text style={{ color: C.txt, fontFamily: F.serif, fontSize: 40, lineHeight: 44, letterSpacing: -0.4, marginTop: 6 }}>{dailyDone && doneN > 0 ? 'Nice rep today.' : 'Ready for today\u2019s rep?'}</Text>
-      <View style={{ marginTop: 18, borderRadius: 28, overflow: 'hidden', backgroundColor: C.ink }}>
-        <View style={{ padding: 22, gap: 14 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <View style={{ backgroundColor: C.lime, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 }}>
-              <Text style={{ color: C.ink, fontFamily: F.bold, fontSize: 11, letterSpacing: 0.6 }}>{tag.toUpperCase()}</Text>
-            </View>
-            {meta ? <Text style={{ color: '#A7A39A', fontFamily: F.med, fontSize: 13 }}>{meta}</Text> : null}
-            <View style={{ flex: 1 }} />
-            <CoachRio size={34} />
+    <View style={{ marginBottom: 22 }}>
+      <View style={{ backgroundColor: C.cobalt, paddingHorizontal: 24, paddingBottom: 92 }}>
+        <Text style={{ color: 'rgba(255,255,255,0.7)', fontFamily: F.med, fontSize: 14, marginTop: 6 }}>{wd} · Day {day} of your plan</Text>
+        <Text style={{ color: '#fff', fontFamily: F.black, fontSize: 34, lineHeight: 40, letterSpacing: -1.1, marginTop: 4 }}>{dailyDone && doneN > 0 ? 'Nice rep today.' : 'Ready for today\u2019s rep?'}</Text>
+      </View>
+      <View style={{ marginHorizontal: 16, marginTop: -72, backgroundColor: C.card, borderRadius: 24, padding: 18, gap: 12, shadowColor: '#0B1020', shadowOpacity: 0.12, shadowRadius: 20, shadowOffset: { width: 0, height: 10 }, elevation: 6 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <View style={{ backgroundColor: '#FFF1E6', borderRadius: 8, paddingHorizontal: 8, paddingVertical: 4 }}>
+            <Text style={{ color: C.orange2, fontFamily: F.bold, fontSize: 11, letterSpacing: 0.4 }}>{tag.toUpperCase()}</Text>
           </View>
-          <Text style={{ color: '#FFFFFF', fontFamily: F.serif, fontSize: 36, lineHeight: 40, letterSpacing: -0.3 }}>{title}</Text>
-          {sub ? <Text style={{ color: '#BDB9AF', fontFamily: F.reg, fontSize: 15, lineHeight: 21, marginTop: -4 }}>{sub}</Text> : null}
-          {chart ? (
-            <View style={{ backgroundColor: '#1C1C1C', borderRadius: 18, paddingVertical: 10, paddingHorizontal: 10 }}>
-              <CandleChart c={mini} width={W - 48 - 44 - 20} height={70} marks={[{ price: mini[mini.length - 1][3], color: C.lime, label: 'Entry' }]} />
-            </View>
-          ) : null}
-          {unit && lesson && chart && meta ? (
-            <View style={{ gap: 8 }}>
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                <Text style={{ color: '#8C887F', fontFamily: F.med, fontSize: 12 }}>{unit.title}</Text>
-                <Text style={{ color: '#8C887F', fontFamily: F.med, fontSize: 12 }}>{uDone} of {unit.lessons.length} lessons</Text>
-              </View>
-              <View style={{ height: 4, borderRadius: 2, backgroundColor: '#2E2E2E' }}>
-                <View style={{ height: 4, borderRadius: 2, backgroundColor: C.lime, width: `${Math.max(4, (uDone / unit.lessons.length) * 100)}%` }} />
-              </View>
-            </View>
-          ) : null}
-          <Btn label={cta + '  →'} color={C.lime} textColor={C.ink} onPress={go} style={{ marginTop: 2 }} />
+          {meta ? <Text style={{ color: C.dim, fontFamily: F.med, fontSize: 13 }}>{meta}</Text> : null}
+          <View style={{ flex: 1 }} />
+          <CoachRio size={34} />
         </View>
+        <Text style={{ color: C.txt, fontFamily: F.black, fontSize: 24, lineHeight: 30, letterSpacing: -0.7 }}>{title}</Text>
+        {sub ? <Text style={{ color: C.dim, fontFamily: F.reg, fontSize: 15, lineHeight: 21, marginTop: -4 }}>{sub}</Text> : null}
+        {chart ? (
+          <View style={{ backgroundColor: C.bg, borderRadius: 16, paddingVertical: 8, paddingHorizontal: 10 }}>
+            <CandleChart c={mini} width={W - 32 - 36 - 20} height={70} marks={[{ price: mini[mini.length - 1][3], color: C.cobalt, label: 'Entry' }]} />
+          </View>
+        ) : null}
+        {unit && lesson && chart && meta ? (
+          <View style={{ gap: 8 }}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+              <Text style={{ color: C.faint, fontFamily: F.med, fontSize: 12 }}>{unit.title}</Text>
+              <Text style={{ color: C.faint, fontFamily: F.med, fontSize: 12 }}>{uDone} of {unit.lessons.length} lessons</Text>
+            </View>
+            <View style={{ height: 6, borderRadius: 3, backgroundColor: C.cardHi }}>
+              <View style={{ height: 6, borderRadius: 3, backgroundColor: C.orange2, width: `${Math.max(4, (uDone / unit.lessons.length) * 100)}%` }} />
+            </View>
+          </View>
+        ) : null}
+        <Btn label={cta} onPress={go} style={{ marginTop: 2 }} />
       </View>
     </View>
   );
@@ -394,19 +394,19 @@ function TopBar() {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 24, paddingVertical: 10 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-        <LogoMark size={32} />
+        <View style={{ borderRadius: 10, borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.35)' }}><LogoMark size={30} /></View>
         <View>
-          <Text style={{ color: C.txt, fontFamily: F.bold, fontSize: 17, lineHeight: 21, letterSpacing: -0.3 }}>Trade Reps</Text>
+          <Text style={{ color: '#fff', fontFamily: F.bold, fontSize: 17, lineHeight: 21, letterSpacing: -0.3 }}>Trade Reps</Text>
         </View>
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginRight: 44 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 11, paddingVertical: 6, borderRadius: 20, backgroundColor: C.card }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 11, paddingVertical: 6, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.16)' }}>
           <Flame size={15} dim={!s.streak} />
-          <Text style={{ color: C.txt, fontFamily: F.bold, fontSize: 14 }}>{s.streak}</Text>
+          <Text style={{ color: '#fff', fontFamily: F.bold, fontSize: 14 }}>{s.streak}</Text>
         </View>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 11, paddingVertical: 6, borderRadius: 20, backgroundColor: C.card }}>
-          <Text style={{ color: C.accent, fontSize: 12 }}>◆</Text>
-          <Text style={{ color: C.txt, fontFamily: F.bold, fontSize: 14 }}>{s.xp}</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 11, paddingVertical: 6, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.16)' }}>
+          <Text style={{ color: '#FFB27A', fontSize: 12 }}>◆</Text>
+          <Text style={{ color: '#fff', fontFamily: F.bold, fontSize: 14 }}>{s.xp}</Text>
         </View>
       </View>
     </View>
@@ -428,20 +428,16 @@ function TabBar({ tab, setTab, bottom }: { tab: Tab; setTab: (t: Tab) => void; b
     { k: 'me', l: 'Profile', icon: (c) => <User size={24} color={c} /> },
   ];
   return (
-    <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, bottom: bottom + 10, alignItems: 'center' }}>
-      <View style={{ flexDirection: 'row', backgroundColor: C.ink, borderRadius: 999, padding: 6, gap: 4, shadowColor: '#000', shadowOpacity: 0.18, shadowRadius: 18, shadowOffset: { width: 0, height: 8 }, elevation: 8 }}>
-        {items.map((it) => {
-          const on = tab === it.k;
-          return (
-            <Pressable key={it.k} accessibilityRole="tab" accessibilityLabel={it.l} onPress={() => { if (!on) haptic('tap'); setTab(it.k); }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, height: 50, paddingHorizontal: on ? 20 : 18, borderRadius: 999, backgroundColor: on ? C.lime : 'transparent' }}>
-                {on ? <Pop>{it.icon(C.ink)}</Pop> : it.icon('#8C887F')}
-                {on ? <Text style={{ color: C.ink, fontFamily: F.bold, fontSize: 14 }}>{it.l}</Text> : null}
-              </View>
-            </Pressable>
-          );
-        })}
-      </View>
+    <View style={{ flexDirection: 'row', borderTopWidth: 0.5, borderColor: '#C9CEDA', backgroundColor: 'rgba(255,255,255,0.96)', paddingBottom: bottom + 2, paddingTop: 8 }}>
+      {items.map((it) => {
+        const on = tab === it.k;
+        return (
+          <Pressable key={it.k} accessibilityRole="tab" accessibilityLabel={it.l} style={{ flex: 1, alignItems: 'center', gap: 3, minHeight: 44 }} onPress={() => { if (!on) haptic('tap'); setTab(it.k); }}>
+            {on ? <Pop>{it.icon(C.cobalt)}</Pop> : it.icon('#9AA1B2')}
+            <Text style={{ color: on ? C.cobalt : '#9AA1B2', fontFamily: F.bold, fontSize: 10.5 }}>{it.l}</Text>
+          </Pressable>
+        );
+      })}
     </View>
   );
 }

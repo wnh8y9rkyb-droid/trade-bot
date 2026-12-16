@@ -77,7 +77,7 @@ export function Terms({ words }: { words: string[] }) {
         <Text style={[T.dim, { fontSize: 12.5, alignSelf: 'center' }]}>Tap a word:</Text>
         {words.map((w) => (
           <Pressable key={w} onPress={() => { haptic('tap'); setOpen(open === w ? null : w); }}>
-            <View style={{ paddingHorizontal: 10, height: 28, borderRadius: 14, justifyContent: 'center', borderWidth: 1, borderColor: open === w ? C.accent : '#D9EFA0', backgroundColor: open === w ? C.accentSoft : 'transparent' }}>
+            <View style={{ paddingHorizontal: 10, height: 28, borderRadius: 14, justifyContent: 'center', borderWidth: 1, borderColor: open === w ? C.accent : '#C7D3FF', backgroundColor: open === w ? C.accentSoft : 'transparent' }}>
               <Text style={{ color: C.txt, fontFamily: F.bold, fontSize: 12.5 }}>{w}</Text>
             </View>
           </Pressable>
@@ -264,7 +264,7 @@ export default function ChartTaskView({ p, width, onGraded }: { p: ChartTaskP; w
 
   return (
     <View>
-      <Card style={{ backgroundColor: '#ECF8CF', borderColor: '#D9EFA0' }}>
+      <Card style={{ backgroundColor: '#E8EDFF', borderColor: '#C7D3FF' }}>
         <Text style={[T.label, { color: C.accent }]}>Learn</Text>
         <Text style={{ color: C.txt, fontFamily: F.med, fontSize: 15, lineHeight: 22, marginTop: 4 }}>{LEARN[p.task]}</Text>
         <Terms words={TERMS[p.task]} />

@@ -44,13 +44,13 @@ export function CoachRio({ size = 44, mood = 'idle' }: { size?: number; mood?: M
         shadowColor: C.accent, shadowOpacity: 0.35, shadowRadius: size * 0.25, shadowOffset: { width: 0, height: size * 0.12 },
       }}
     >
-      <LinearGradient colors={['#2B2B2B', '#0A0A0A']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ width: size, height: size, borderRadius: size * 0.31 }}>
+      <LinearGradient colors={['#FFA24D', '#FF6A00']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ width: size, height: size, borderRadius: size * 0.31 }}>
         {[0, 1].map((k) => (
           <Animated.View
             key={k}
             style={{
               position: 'absolute', top: top + shift, [k ? 'right' : 'left']: size * 0.27, width: ew, height: eh,
-              borderRadius: ew / 2, backgroundColor: '#C5F04A',
+              borderRadius: ew / 2, backgroundColor: '#fff',
               borderTopLeftRadius: mood === 'happy' ? ew : ew / 2, borderTopRightRadius: mood === 'happy' ? ew : ew / 2,
               transform: [{ scaleY: blink }],
             }}

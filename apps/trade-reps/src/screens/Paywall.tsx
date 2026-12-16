@@ -138,27 +138,27 @@ export default function Paywall({ expired, onTrial, onBuy, onClose, name, reason
   const tags = [...(canTrial ? [{ t: '3-DAY TRIAL', bg: C.accent, fg: '#fff' }] : []), { t: 'SAVE 40%', bg: C.greenSoft, fg: C.green }];
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
-      <LinearGradient colors={['#ECF8CF', C.bg]} locations={[0, 0.38]} style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 420 }} />
+      <LinearGradient colors={['#2F5BFF', '#1A36D9']} style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 268 + ins.top, borderBottomLeftRadius: 32, borderBottomRightRadius: 32 }} />
       <Svg width="100%" height={360} style={{ position: 'absolute', top: 0 }}>
         <Defs>
           <RadialGradient id="glow" cx="50%" cy="40%" r="50%">
-            <Stop offset="0" stopColor="#C5F04A" stopOpacity={0.35} />
-            <Stop offset="1" stopColor="#C5F04A" stopOpacity={0} />
+            <Stop offset="0" stopColor="#FFFFFF" stopOpacity={0.18} />
+            <Stop offset="1" stopColor="#2453FF" stopOpacity={0} />
           </RadialGradient>
         </Defs>
         <Rect x="0" y="0" width="100%" height="360" fill="url(#glow)" />
       </Svg>
       <ScrollView contentContainerStyle={{ paddingTop: ins.top + 16, paddingBottom: ins.bottom + 24, paddingHorizontal: 24, gap: 18 }}>
         <Pressable onPress={doRestore} hitSlop={10} style={{ alignSelf: 'flex-end' }}>
-          <Text style={{ color: C.dim, fontFamily: F.med, fontSize: 14 }}>Restore</Text>
+          <Text style={{ color: 'rgba(255,255,255,0.85)', fontFamily: F.med, fontSize: 14 }}>Restore</Text>
         </Pressable>
         <FadeUp style={{ alignItems: 'center', gap: 6 }}>
-          <View style={{ shadowColor: '#111111', shadowOpacity: 0.5, shadowRadius: 24, shadowOffset: { width: 0, height: 10 }, marginBottom: 12 }}>
+          <View style={{ shadowColor: '#2453FF', shadowOpacity: 0.5, shadowRadius: 24, shadowOffset: { width: 0, height: 10 }, marginBottom: 12 }}>
             <LogoMark size={64} />
           </View>
-          <Text style={{ color: C.accent, fontFamily: F.bold, fontSize: 11, letterSpacing: 0.9 }}>TRADE REPS PRO</Text>
-          <Text style={[T.h1, { textAlign: 'center' }]}>{expired ? 'Your free trial ended' : name ? `${name}, your plan is ready` : 'Your plan is ready to start'}</Text>
-          {reason || expired ? <Text style={[T.dim, { textAlign: 'center', fontSize: 14 }]}>{reason ? REASON[reason] : 'Keep your streak, rank and full plan with Pro.'}</Text> : null}
+          <Text style={{ color: '#FFB27A', fontFamily: F.bold, fontSize: 11, letterSpacing: 0.9 }}>TRADE REPS PRO</Text>
+          <Text style={[T.h1, { textAlign: 'center', color: '#fff' }]}>{expired ? 'Your free trial ended' : name ? `${name}, your plan is ready` : 'Your plan is ready to start'}</Text>
+          {reason || expired ? <Text style={[T.dim, { textAlign: 'center', fontSize: 14, color: 'rgba(255,255,255,0.8)' }]}>{reason ? REASON[reason] : 'Keep your streak, rank and full plan with Pro.'}</Text> : null}
         </FadeUp>
 
         {goal || fix ? (

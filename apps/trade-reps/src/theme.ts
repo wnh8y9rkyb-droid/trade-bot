@@ -1,15 +1,15 @@
 export const C = {
-  bg: '#F4F1EA',
-  bg2: '#EDE9E0',
+  bg: '#F2F3F7',
+  bg2: '#E9ECF3',
   card: '#FFFFFF',
-  cardHi: '#ECE8DF',
-  line: '#E2DDD2',
-  txt: '#111111',
-  dim: '#625D54',
-  faint: '#A39E93',
-  accent: '#111111',
-  accentDark: '#111111',
-  accentSoft: '#ECF8CF',
+  cardHi: '#EEF1F7',
+  line: '#E3E6EE',
+  txt: '#0B1020',
+  dim: '#5A6275',
+  faint: '#9AA1B2',
+  accent: '#2453FF',
+  accentDark: '#2453FF',
+  accentSoft: '#E8EDFF',
   green: '#0E9F5A',
   greenDark: '#048A52',
   greenSoft: '#E2F3E8',
@@ -27,8 +27,11 @@ export const C = {
   teal: '#0FA5A0',
   candleUp: '#0E9F5A',
   candleDown: '#E5484D',
-  lime: '#C5F04A',
-  ink: '#111111',
+  lime: '#FF7A1A',
+  ink: '#2453FF',
+  cobalt: '#2453FF',
+  cobaltDeep: '#1A36D9',
+  orange2: '#FF7A1A',
 };
 
 export const F = {
@@ -37,7 +40,7 @@ export const F = {
   bold: 'Inter_600SemiBold',
   black: 'Inter_700Bold',
   head: 'Inter_600SemiBold',
-  serif: 'InstrumentSerif_400Regular',
+  serif: 'Inter_700Bold',
 };
 
 export const RANKS: { name: string; min: number; color: string }[] = [
