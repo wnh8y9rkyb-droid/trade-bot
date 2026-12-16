@@ -1,0 +1,51 @@
+{
+  "expo": {
+    "name": "Trade Reps",
+    "slug": "monkey-blast300",
+    "owner": "monkey-blast300s-team",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "backgroundColor": "#FFFFFF",
+    "runtimeVersion": {
+      "policy": "sdkVersion"
+    },
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#FFFFFF"
+    },
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.tradereps.app",
+      "buildNumber": "1",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      },
+      "usesAppleSignIn": true
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#5B61E6",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "package": "com.tradereps.app"
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-font",
+      "expo-apple-authentication"
+    ],
+    "extra": {
+      "revenuecatIosKey": "",
+      "supabaseUrl": "https://tnqmzhqlirujyjerqzth.supabase.co",
+      "supabaseAnonKey": "sb_publishable_4c087Aovq6Xfcwgar5UykA_K0-AqkZ5"
+    }
+  }
+}
