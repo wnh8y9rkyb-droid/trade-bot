@@ -1,4 +1,4 @@
-export const C = {
+const BASE = {
   bg: '#F6F7FB',
   bg2: '#F7F8FA',
   card: '#FFFFFF',
@@ -32,7 +32,19 @@ export const C = {
   cobalt: '#5B61E6',
   cobaltDeep: '#4A50D4',
   orange2: '#5B61E6',
+  hero: '#5B61E6',
+  onHero: '#FFFFFF',
+  onHeroDim: 'rgba(255,255,255,0.75)',
+  onHeroSoft: 'rgba(255,255,255,0.16)',
+  heroBtn: '#FFFFFF',
+  heroBtnTxt: '#5B61E6',
 };
+/** Design variant for review screenshots: 'white' (Butlers cut colors) or 'dark' (first TestFlight colors). */
+export const VARIANT = 'white' as 'white' | 'dark';
+const WHITE = { bg: '#FFFFFF', bg2: '#F7F8FA', card: '#F5F6F8', cardHi: '#ECEEF2', line: '#E5E7EB', hero: '#FFFFFF', onHero: '#0A0B0D', onHeroDim: '#5B616E', onHeroSoft: '#EEF0FF', heroBtn: '#5B61E6', heroBtnTxt: '#FFFFFF' };
+const DARK = { bg: '#0B0C10', bg2: '#111318', card: '#16181F', cardHi: '#1E212B', line: '#272B36', txt: '#F2F3F5', dim: '#A0A6B4', faint: '#6B7180', accent: '#7C83FF', accentDark: '#5B61E6', accentSoft: '#1E2142', greenSoft: '#0F2A1E', redSoft: '#2E1416', hero: '#0B0C10', onHero: '#FFFFFF', onHeroDim: '#A0A6B4', onHeroSoft: '#1E212B', heroBtn: '#5B61E6', heroBtnTxt: '#FFFFFF', cobalt: '#7C83FF', ink: '#7C83FF', orange2: '#7C83FF' };
+export const C = { ...BASE, ...(VARIANT === 'dark' ? DARK : WHITE) };
+
 
 export const F = {
   reg: 'Inter_400Regular',

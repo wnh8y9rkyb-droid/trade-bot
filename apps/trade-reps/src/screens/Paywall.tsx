@@ -138,7 +138,7 @@ export default function Paywall({ expired, onTrial, onBuy, onClose, name, reason
   const tags = [...(canTrial ? [{ t: '3-DAY TRIAL', bg: C.accent, fg: '#fff' }] : []), { t: 'SAVE 40%', bg: C.greenSoft, fg: C.green }];
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
-      <LinearGradient colors={['#6E74F0', '#4A50D4']} style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 268 + ins.top, borderBottomLeftRadius: 32, borderBottomRightRadius: 32 }} />
+      <LinearGradient colors={[C.hero, C.hero]} style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 268 + ins.top, borderBottomLeftRadius: 32, borderBottomRightRadius: 32 }} />
       <Svg width="100%" height={360} style={{ position: 'absolute', top: 0 }}>
         <Defs>
           <RadialGradient id="glow" cx="50%" cy="40%" r="50%">
@@ -150,15 +150,15 @@ export default function Paywall({ expired, onTrial, onBuy, onClose, name, reason
       </Svg>
       <ScrollView contentContainerStyle={{ paddingTop: ins.top + 16, paddingBottom: ins.bottom + 24, paddingHorizontal: 24, gap: 18 }}>
         <Pressable onPress={doRestore} hitSlop={10} style={{ alignSelf: 'flex-end' }}>
-          <Text style={{ color: 'rgba(255,255,255,0.85)', fontFamily: F.med, fontSize: 14 }}>Restore</Text>
+          <Text style={{ color: C.onHeroDim, fontFamily: F.med, fontSize: 14 }}>Restore</Text>
         </Pressable>
         <FadeUp style={{ alignItems: 'center', gap: 6 }}>
           <View style={{ shadowColor: '#5B61E6', shadowOpacity: 0.5, shadowRadius: 24, shadowOffset: { width: 0, height: 10 }, marginBottom: 12 }}>
             <LogoMark size={64} />
           </View>
-          <Text style={{ color: '#C9CCFF', fontFamily: F.bold, fontSize: 11, letterSpacing: 0.9 }}>TRADE REPS PRO</Text>
-          <Text style={[T.h1, { textAlign: 'center', color: '#fff' }]}>{expired ? 'Your free trial ended' : name ? `${name}, your plan is ready` : 'Your plan is ready to start'}</Text>
-          {reason || expired ? <Text style={[T.dim, { textAlign: 'center', fontSize: 14, color: 'rgba(255,255,255,0.8)' }]}>{reason ? REASON[reason] : 'Keep your streak, rank and full plan with Pro.'}</Text> : null}
+          <Text style={{ color: C.accent, fontFamily: F.bold, fontSize: 11, letterSpacing: 0.9 }}>TRADE REPS PRO</Text>
+          <Text style={[T.h1, { textAlign: 'center', color: C.onHero }]}>{expired ? 'Your free trial ended' : name ? `${name}, your plan is ready` : 'Your plan is ready to start'}</Text>
+          {reason || expired ? <Text style={[T.dim, { textAlign: 'center', fontSize: 14, color: C.onHeroDim }]}>{reason ? REASON[reason] : 'Keep your streak, rank and full plan with Pro.'}</Text> : null}
         </FadeUp>
 
         {goal || fix ? (

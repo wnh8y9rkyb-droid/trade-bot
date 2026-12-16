@@ -5,7 +5,7 @@ import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-cont
 import { useFonts, Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold } from '@expo-google-fonts/inter';
 import { InstrumentSerif_400Regular } from '@expo-google-fonts/instrument-serif';
 import { LogoMark } from './src/components/LogoMark';
-import { C, F } from './src/theme';
+import { C, F, VARIANT } from './src/theme';
 import { StoreProvider, useStore, today, hasPro, trialLeft, nextLessonId, TRIAL_MS } from './src/store';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Lesson, Unit, GymItem, GYM_GEN, Tip, UNITS, ALL_LESSONS } from './src/content/course';
@@ -199,7 +199,7 @@ function Main() {
     );
   }
   return (
-    <View style={{ flex: 1, backgroundColor: tab === 'learn' ? C.cobalt : C.bg, paddingTop: ins.top }}>
+    <View style={{ flex: 1, backgroundColor: tab === 'learn' ? C.hero : C.bg, paddingTop: ins.top }}>
       {tab === 'learn' ? <TopBar /> : <View style={{ height: 8 }} />}
       <ScreenFade key={tab}>
         {tab === 'learn' && (
@@ -297,9 +297,9 @@ function NextStep({ onLesson, onDaily, onTrade, onDrills }: { onLesson: (l: Less
   const wd = new Date().toLocaleDateString('en-US', { weekday: 'long' });
   return (
     <View style={{ marginBottom: 22 }}>
-      <View style={{ backgroundColor: C.cobalt, paddingHorizontal: 24, paddingBottom: 84 }}>
-        <Text style={{ color: 'rgba(255,255,255,0.7)', fontFamily: F.med, fontSize: 14, marginTop: 6 }}>{wd} · Day {day} of your plan</Text>
-        <Text style={{ color: '#fff', fontFamily: F.black, fontSize: 34, lineHeight: 40, letterSpacing: -1.1, marginTop: 4 }}>{dailyDone && doneN > 0 ? 'Nice rep today.' : 'Ready for today\u2019s rep?'}</Text>
+      <View style={{ backgroundColor: C.hero, paddingHorizontal: 24, paddingBottom: 84 }}>
+        <Text style={{ color: C.onHeroDim, fontFamily: F.med, fontSize: 14, marginTop: 6 }}>{wd} · Day {day} of your plan</Text>
+        <Text style={{ color: C.onHero, fontFamily: F.black, fontSize: 34, lineHeight: 40, letterSpacing: -1.1, marginTop: 4 }}>{dailyDone && doneN > 0 ? 'Nice rep today.' : 'Ready for today\u2019s rep?'}</Text>
         <StatRing pct={doneN / ALL_LESSONS.length} lessons={doneN} total={ALL_LESSONS.length} streak={s.streak} rp={s.rating} />
       </View>
       <View style={{ marginHorizontal: 16, marginTop: -72, backgroundColor: C.card, borderRadius: 24, padding: 18, gap: 12, shadowColor: '#14163A', shadowOpacity: 0.12, shadowRadius: 20, shadowOffset: { width: 0, height: 10 }, elevation: 6 }}>
@@ -362,15 +362,15 @@ function StatRing({ pct, lessons, total, streak, rp }: { pct: number; lessons: n
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16, marginTop: 18 }}>
       <View style={{ width: 76, height: 76, alignItems: 'center', justifyContent: 'center' }}>
         <Svg width={76} height={76} style={{ position: 'absolute' }}>
-          <SvgCircle cx={38} cy={38} r={R} stroke="rgba(255,255,255,0.22)" strokeWidth={7} fill="none" />
-          <SvgCircle cx={38} cy={38} r={R} stroke="#fff" strokeWidth={7} fill="none" strokeLinecap="round" strokeDasharray={`${L}`} strokeDashoffset={L * (1 - Math.max(0.03, pct))} transform="rotate(-90 38 38)" />
+          <SvgCircle cx={38} cy={38} r={R} stroke={C.onHeroSoft} strokeWidth={7} fill="none" />
+          <SvgCircle cx={38} cy={38} r={R} stroke={C.onHero} strokeWidth={7} fill="none" strokeLinecap="round" strokeDasharray={`${L}`} strokeDashoffset={L * (1 - Math.max(0.03, pct))} transform="rotate(-90 38 38)" />
         </Svg>
-        <Text style={{ color: '#fff', fontFamily: F.black, fontSize: 17 }}>{Math.round(pct * 100)}%</Text>
+        <Text style={{ color: C.onHero, fontFamily: F.black, fontSize: 17 }}>{Math.round(pct * 100)}%</Text>
       </View>
       {[[`${lessons}/${total}`, 'lessons'], [`${streak}`, 'day streak'], [`${rp}`, 'rank pts']].map(([v, l]) => (
         <View key={l}>
-          <Text style={{ color: '#fff', fontFamily: F.black, fontSize: 20, letterSpacing: -0.5 }}>{v}</Text>
-          <Text style={{ color: 'rgba(255,255,255,0.7)', fontFamily: F.med, fontSize: 12 }}>{l}</Text>
+          <Text style={{ color: C.onHero, fontFamily: F.black, fontSize: 20, letterSpacing: -0.5 }}>{v}</Text>
+          <Text style={{ color: C.onHeroDim, fontFamily: F.med, fontSize: 12 }}>{l}</Text>
         </View>
       ))}
     </View>
@@ -438,19 +438,19 @@ function TopBar() {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 24, paddingVertical: 10 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-        <View style={{ borderRadius: 10, borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.35)' }}><LogoMark size={30} /></View>
+        <View style={{ borderRadius: 10, borderWidth: 1.5, borderColor: C.onHeroSoft }}><LogoMark size={30} /></View>
         <View>
-          <Text style={{ color: '#fff', fontFamily: F.bold, fontSize: 17, lineHeight: 21, letterSpacing: -0.3 }}>Trade Reps</Text>
+          <Text style={{ color: C.onHero, fontFamily: F.bold, fontSize: 17, lineHeight: 21, letterSpacing: -0.3 }}>Trade Reps</Text>
         </View>
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginRight: 44 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 11, paddingVertical: 6, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.16)' }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 11, paddingVertical: 6, borderRadius: 20, backgroundColor: C.onHeroSoft }}>
           <Flame size={15} dim={!s.streak} />
-          <Text style={{ color: '#fff', fontFamily: F.bold, fontSize: 14 }}>{s.streak}</Text>
+          <Text style={{ color: C.onHero, fontFamily: F.bold, fontSize: 14 }}>{s.streak}</Text>
         </View>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 11, paddingVertical: 6, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.16)' }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 11, paddingVertical: 6, borderRadius: 20, backgroundColor: C.onHeroSoft }}>
           <Text style={{ color: '#C9CCFF', fontSize: 12 }}>◆</Text>
-          <Text style={{ color: '#fff', fontFamily: F.bold, fontSize: 14 }}>{s.xp}</Text>
+          <Text style={{ color: C.onHero, fontFamily: F.bold, fontSize: 14 }}>{s.xp}</Text>
         </View>
       </View>
     </View>
@@ -472,7 +472,7 @@ function TabBar({ tab, setTab, bottom }: { tab: Tab; setTab: (t: Tab) => void; b
     { k: 'me', l: 'Profile', icon: (c) => <User size={24} color={c} /> },
   ];
   return (
-    <View style={{ flexDirection: 'row', borderTopWidth: 0.5, borderColor: '#D5D8E0', backgroundColor: 'rgba(255,255,255,0.96)', paddingBottom: bottom + 2, paddingTop: 8 }}>
+    <View style={{ flexDirection: 'row', borderTopWidth: 0.5, borderColor: C.line, backgroundColor: C.bg, paddingBottom: bottom + 2, paddingTop: 8 }}>
       {items.map((it) => {
         const on = tab === it.k;
         return (
@@ -529,7 +529,7 @@ export default function App() {
   return (
     <SafeAreaProvider>
       <StoreProvider>
-        <StatusBar style="dark" />
+        <StatusBar style={VARIANT === 'dark' ? 'light' : 'dark'} />
         <View style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
           <View style={{ flex: 1, width: '100%', maxWidth: 520, alignSelf: 'center', backgroundColor: C.bg }}>{loaded ? <Main /> : null}</View>
         </View>

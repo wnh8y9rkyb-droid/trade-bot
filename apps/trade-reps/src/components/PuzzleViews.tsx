@@ -54,7 +54,7 @@ export function Option({ label, state, onPress, index, tile }: { label: string; 
   if (tile)
     return (
       <Pressable onPress={onPress} disabled={state === 'off' || state === 'right' || state === 'wrong'} style={({ pressed }) => ({ width: '48.5%', opacity: pressed ? 0.85 : 1 })}>
-        <View style={{ borderWidth: strong ? 2 : 1, borderColor: strong ? col : C.line, backgroundColor: state === 'idle' || state === 'off' ? '#fff' : bg, borderRadius: 20, padding: 14, minHeight: 104, justifyContent: 'space-between', shadowColor: '#14163A', shadowOpacity: state === 'idle' ? 0.05 : 0, shadowRadius: 8, shadowOffset: { width: 0, height: 3 } }}>
+        <View style={{ borderWidth: strong ? 2 : 1, borderColor: strong ? col : C.line, backgroundColor: state === 'idle' || state === 'off' ? C.card : bg, borderRadius: 20, padding: 14, minHeight: 104, justifyContent: 'space-between', shadowColor: '#14163A', shadowOpacity: state === 'idle' ? 0.05 : 0, shadowRadius: 8, shadowOffset: { width: 0, height: 3 } }}>
           <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: badgeBg, alignItems: 'center', justifyContent: 'center' }}>
             {state === 'wrong' ? <Cross size={12} color="#fff" /> : state === 'right' ? <Check size={13} color={C.green} /> : (
               <Text style={{ color: state === 'sel' ? '#fff' : C.dim, fontFamily: F.bold, fontSize: 12.5 }}>{letter}</Text>
@@ -66,7 +66,7 @@ export function Option({ label, state, onPress, index, tile }: { label: string; 
     );
   return (
     <Pressable onPress={onPress} disabled={state === 'off' || state === 'right' || state === 'wrong'} style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1 })}>
-      <View style={{ borderWidth: strong ? 2 : 1, borderColor: strong ? col : C.line, backgroundColor: state === 'idle' || state === 'off' ? '#fff' : bg, borderRadius: 18, paddingVertical: 15, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+      <View style={{ borderWidth: strong ? 2 : 1, borderColor: strong ? col : C.line, backgroundColor: state === 'idle' || state === 'off' ? C.card : bg, borderRadius: 18, paddingVertical: 15, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <View style={{ width: 26, height: 26, borderRadius: 8, backgroundColor: badgeBg, alignItems: 'center', justifyContent: 'center' }}>
           {state === 'wrong' ? <Cross size={12} color="#fff" /> : state === 'right' ? <Check size={13} color={C.green} /> : (
             <Text style={{ color: state === 'sel' ? '#fff' : C.dim, fontFamily: F.bold, fontSize: 12 }}>{letter}</Text>
@@ -82,7 +82,7 @@ export function Option({ label, state, onPress, index, tile }: { label: string; 
 export function MCView({ p, width, selected, setSelected, locked }: { p: MC; width: number; selected: number | null; setSelected: (i: number) => void; locked: boolean }) {
   return (
     <View>
-      <View style={{ backgroundColor: '#fff', borderRadius: 24, padding: 18, shadowColor: '#14163A', shadowOpacity: 0.06, shadowRadius: 12, shadowOffset: { width: 0, height: 4 } }}>
+      <View style={{ backgroundColor: C.card, borderRadius: 24, padding: 18, shadowColor: '#14163A', shadowOpacity: 0.06, shadowRadius: 12, shadowOffset: { width: 0, height: 4 } }}>
         <RichText style={[T.body, { fontSize: 21, lineHeight: 28, fontFamily: F.bold, color: C.txt, letterSpacing: -0.4 }]} boldColor={C.accentDark}>{p.q}</RichText>
         <Visuals visuals={p.visuals} width={width - 36} />
       </View>
