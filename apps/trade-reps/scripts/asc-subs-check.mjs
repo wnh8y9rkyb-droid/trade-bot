@@ -21,8 +21,11 @@ for (const s of (g.json.included || []).filter((x) => x.type === 'subscriptions'
   console.log('SUBS sub', a.productId, 'state=' + a.state, 'period=' + a.subscriptionPeriod, 'name=' + a.name);
   const loc = await get(`/v1/subscriptions/${s.id}/subscriptionLocalizations`);
   console.log('SUBS   localizations', (loc.json?.data || []).map((l) => `${l.attributes.locale}:${l.attributes.state}`).join(', ') || 'NONE');
-  const pr = await get(`/v1/subscriptions/${s.id}/prices?limit=3`);
-  console.log('SUBS   prices', pr.status, (pr.json?.data || []).length);
+  const pr = await get(`/v1/subscriptions/${s.id}/prices?limit=200&include=territory`);
+  console.log('SUBS   prices', pr.status, (pr.json?.data || []).length, 'total', pr.json?.meta?.paging?.total ?? '?');
+  const av = await get(`/v1/subscriptions/${s.id}/subscriptionAvailability?include=availableTerritories`);
+  console.log('SUBS   availability', av.status, av.json?.data ? 'newTerritories=' + av.json.data.attributes?.availableInNewTerritories + ' territories=' + (av.json.data.relationships?.availableTerritories?.meta?.paging?.total ?? (av.json.included || []).length) : 'NONE ' + JSON.stringify(av.json?.errors?.[0]?.detail || ''));
+  console.log('SUBS   attrs', JSON.stringify(a));
   const shot = await get(`/v1/subscriptions/${s.id}/appStoreReviewScreenshot`);
   console.log('SUBS   review screenshot', shot.status, shot.json?.data ? shot.json.data.attributes?.assetDeliveryState?.state : 'NONE');
   const ofr = await get(`/v1/subscriptions/${s.id}/introductoryOffers?limit=3`);
