@@ -9,6 +9,9 @@ import { CLOUD_ON, CloudUser, appleAvailable, sendEmailCode, signInApple, verify
 
 // Sign-in is optional. With online accounts set up (CLOUD_ON): Sign in with Apple, or email + 6-digit code,
 // and progress is backed up online. Without them: name + email saved on this phone only.
+// EMAIL_CODE: Supabase's free default emails send a link, not a 6-digit code (editing templates needs custom SMTP),
+// so online email sign-in is off. Apple is the only online sign-in; without Apple, email stays on this phone.
+const EMAIL_CODE = false;
 export default function SignIn({ onDone, backup, onClose }: { onDone: (a: Account) => void | Promise<void>; backup?: boolean; onClose?: () => void }) {
   const ins = useSafeAreaInsets();
   const [name, setName] = useState('');
@@ -54,7 +57,7 @@ export default function SignIn({ onDone, backup, onClose }: { onDone: (a: Accoun
           <Text style={[T.dim, { fontSize: 15, marginTop: 6 }]}>
             {step === 'code'
               ? `We sent a 6-digit code to ${mail}. Enter it below.`
-              : CLOUD_ON
+              : CLOUD_ON && (apple || EMAIL_CODE)
                 ? 'Sign in to keep your streak, rank and lessons safe, and pick up on any phone. Optional.'
                 : 'Add your name and email so your plan feels like yours. Optional, and it stays on this phone.'}
           </Text>
@@ -72,24 +75,28 @@ export default function SignIn({ onDone, backup, onClose }: { onDone: (a: Accoun
                   style={{ height: 56, width: '100%' }}
                   onPress={() => run(async () => { const u = await signInApple(); if (u) await finish(u); })}
                 />
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginVertical: 4 }}>
-                  <View style={{ flex: 1, height: 1, backgroundColor: C.line }} />
-                  <Text style={[T.dim, { fontSize: 13 }]}>or use email</Text>
-                  <View style={{ flex: 1, height: 1, backgroundColor: C.line }} />
-                </View>
+                {EMAIL_CODE ? (
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginVertical: 4 }}>
+                    <View style={{ flex: 1, height: 1, backgroundColor: C.line }} />
+                    <Text style={[T.dim, { fontSize: 13 }]}>or use email</Text>
+                    <View style={{ flex: 1, height: 1, backgroundColor: C.line }} />
+                  </View>
+                ) : null}
               </>
             ) : null}
+            {AppleButton && CLOUD_ON && !EMAIL_CODE ? null : (<>
             <TextInput value={name} onChangeText={setName} placeholder="First name" placeholderTextColor={C.faint} style={input} autoCapitalize="words" textContentType="givenName" />
             <TextInput value={email} onChangeText={setEmail} placeholder="you@email.com" placeholderTextColor={C.faint} style={input} autoCapitalize="none" keyboardType="email-address" textContentType="emailAddress" autoCorrect={false} />
             <Btn
-              label={CLOUD_ON ? 'Send code' : 'Continue'}
+              label={CLOUD_ON && EMAIL_CODE ? 'Send code' : 'Continue'}
               disabled={!ok || busy}
               onPress={() =>
-                CLOUD_ON
+                CLOUD_ON && EMAIL_CODE
                   ? run(async () => { await sendEmailCode(mail, name.trim()); setStep('code'); })
                   : onDone({ name: name.trim(), email: mail, via: 'email', at: Date.now() })
               }
             />
+            </>)}
             {!onClose ? (
               <Pressable onPress={guest} hitSlop={8}>
                 <Text style={[T.dim, { textAlign: 'center', marginTop: 4 }]}>Skip for now</Text>
