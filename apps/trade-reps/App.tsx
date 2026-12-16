@@ -20,8 +20,9 @@ import PathScreen from './src/screens/PathScreen';
 import LessonScreen, { LessonResult } from './src/screens/LessonScreen';
 import ResultScreen from './src/screens/ResultScreen';
 import { DailyTab, GymTab, ProfileTab, LeagueTab } from './src/screens/Tabs';
-import { Book, Calendar, Dumbbell, Flame, Gem, Bolt, Shield, Chest, Trophy, Chart, User } from './src/components/icons';
+import { Book, Calendar, Check, Dumbbell, Flame, Gem, Bolt, Shield, Chest, Trophy, Chart, User } from './src/components/icons';
 import { LinearGradient } from 'expo-linear-gradient';
+import Svg, { Circle as SvgCircle } from 'react-native-svg';
 import { CandleChart } from './src/components/charts';
 import { SEGS } from './src/content/puzzles';
 import { Bar, Btn, Pop, ScreenFade, T, haptic } from './src/components/ui';
@@ -296,13 +297,14 @@ function NextStep({ onLesson, onDaily, onTrade, onDrills }: { onLesson: (l: Less
   const wd = new Date().toLocaleDateString('en-US', { weekday: 'long' });
   return (
     <View style={{ marginBottom: 22 }}>
-      <View style={{ backgroundColor: C.cobalt, paddingHorizontal: 24, paddingBottom: 92 }}>
+      <View style={{ backgroundColor: C.cobalt, paddingHorizontal: 24, paddingBottom: 84 }}>
         <Text style={{ color: 'rgba(255,255,255,0.7)', fontFamily: F.med, fontSize: 14, marginTop: 6 }}>{wd} · Day {day} of your plan</Text>
         <Text style={{ color: '#fff', fontFamily: F.black, fontSize: 34, lineHeight: 40, letterSpacing: -1.1, marginTop: 4 }}>{dailyDone && doneN > 0 ? 'Nice rep today.' : 'Ready for today\u2019s rep?'}</Text>
+        <StatRing pct={doneN / ALL_LESSONS.length} lessons={doneN} total={ALL_LESSONS.length} streak={s.streak} rp={s.rating} />
       </View>
-      <View style={{ marginHorizontal: 16, marginTop: -72, backgroundColor: C.card, borderRadius: 24, padding: 18, gap: 12, shadowColor: '#0B1020', shadowOpacity: 0.12, shadowRadius: 20, shadowOffset: { width: 0, height: 10 }, elevation: 6 }}>
+      <View style={{ marginHorizontal: 16, marginTop: -72, backgroundColor: C.card, borderRadius: 24, padding: 18, gap: 12, shadowColor: '#14163A', shadowOpacity: 0.12, shadowRadius: 20, shadowOffset: { width: 0, height: 10 }, elevation: 6 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <View style={{ backgroundColor: '#FFF1E6', borderRadius: 8, paddingHorizontal: 8, paddingVertical: 4 }}>
+          <View style={{ backgroundColor: '#EEF0FF', borderRadius: 8, paddingHorizontal: 8, paddingVertical: 4 }}>
             <Text style={{ color: C.orange2, fontFamily: F.bold, fontSize: 11, letterSpacing: 0.4 }}>{tag.toUpperCase()}</Text>
           </View>
           {meta ? <Text style={{ color: C.dim, fontFamily: F.med, fontSize: 13 }}>{meta}</Text> : null}
@@ -329,6 +331,48 @@ function NextStep({ onLesson, onDaily, onTrade, onDrills }: { onLesson: (l: Less
         ) : null}
         <Btn label={cta} onPress={go} style={{ marginTop: 2 }} />
       </View>
+      <Text style={{ color: C.txt, fontFamily: F.black, fontSize: 22, letterSpacing: -0.6, marginHorizontal: 20, marginTop: 24, marginBottom: 12 }}>Today's reps</Text>
+      <View style={{ flexDirection: 'row', gap: 10, marginHorizontal: 20 }}>
+        {[
+          { t: 'Lesson', d: lesson ? lesson.title : 'All done', ok: false, icon: <Book size={22} color={C.accent} />, on: () => lesson && unit && onLesson(lesson, unit) },
+          { t: 'Daily 5', d: dailyDone ? 'Done today' : '3 minutes', ok: dailyDone, icon: <Calendar size={22} color={C.accent} />, on: onDaily },
+          { t: 'Trade', d: trades ? `${trades} trades so far` : 'First practice trade', ok: !!trades, icon: <Chart size={22} color={C.accent} />, on: onTrade },
+        ].map((m) => (
+          <Pressable key={m.t} onPress={() => { haptic('tap'); m.on(); }} style={{ flex: 1 }} accessibilityLabel={m.t}>
+            <View style={{ backgroundColor: C.card, borderRadius: 22, padding: 14, minHeight: 128, justifyContent: 'space-between', borderWidth: 1, borderColor: C.line }}>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                <View style={{ width: 40, height: 40, borderRadius: 14, backgroundColor: C.accentSoft, alignItems: 'center', justifyContent: 'center' }}>{m.icon}</View>
+                {m.ok ? <View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: C.green, alignItems: 'center', justifyContent: 'center' }}><Check size={12} color="#fff" /></View> : null}
+              </View>
+              <View>
+                <Text style={{ color: C.txt, fontFamily: F.bold, fontSize: 15 }}>{m.t}</Text>
+                <Text numberOfLines={2} style={{ color: C.dim, fontFamily: F.reg, fontSize: 12, lineHeight: 16, marginTop: 2 }}>{m.d}</Text>
+              </View>
+            </View>
+          </Pressable>
+        ))}
+      </View>
+    </View>
+  );
+}
+
+function StatRing({ pct, lessons, total, streak, rp }: { pct: number; lessons: number; total: number; streak: number; rp: number }) {
+  const R = 30, L = 2 * Math.PI * R;
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16, marginTop: 18 }}>
+      <View style={{ width: 76, height: 76, alignItems: 'center', justifyContent: 'center' }}>
+        <Svg width={76} height={76} style={{ position: 'absolute' }}>
+          <SvgCircle cx={38} cy={38} r={R} stroke="rgba(255,255,255,0.22)" strokeWidth={7} fill="none" />
+          <SvgCircle cx={38} cy={38} r={R} stroke="#fff" strokeWidth={7} fill="none" strokeLinecap="round" strokeDasharray={`${L}`} strokeDashoffset={L * (1 - Math.max(0.03, pct))} transform="rotate(-90 38 38)" />
+        </Svg>
+        <Text style={{ color: '#fff', fontFamily: F.black, fontSize: 17 }}>{Math.round(pct * 100)}%</Text>
+      </View>
+      {[[`${lessons}/${total}`, 'lessons'], [`${streak}`, 'day streak'], [`${rp}`, 'rank pts']].map(([v, l]) => (
+        <View key={l}>
+          <Text style={{ color: '#fff', fontFamily: F.black, fontSize: 20, letterSpacing: -0.5 }}>{v}</Text>
+          <Text style={{ color: 'rgba(255,255,255,0.7)', fontFamily: F.med, fontSize: 12 }}>{l}</Text>
+        </View>
+      ))}
     </View>
   );
 }
@@ -405,7 +449,7 @@ function TopBar() {
           <Text style={{ color: '#fff', fontFamily: F.bold, fontSize: 14 }}>{s.streak}</Text>
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 11, paddingVertical: 6, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.16)' }}>
-          <Text style={{ color: '#FFB27A', fontSize: 12 }}>◆</Text>
+          <Text style={{ color: '#C9CCFF', fontSize: 12 }}>◆</Text>
           <Text style={{ color: '#fff', fontFamily: F.bold, fontSize: 14 }}>{s.xp}</Text>
         </View>
       </View>
@@ -428,13 +472,13 @@ function TabBar({ tab, setTab, bottom }: { tab: Tab; setTab: (t: Tab) => void; b
     { k: 'me', l: 'Profile', icon: (c) => <User size={24} color={c} /> },
   ];
   return (
-    <View style={{ flexDirection: 'row', borderTopWidth: 0.5, borderColor: '#C9CEDA', backgroundColor: 'rgba(255,255,255,0.96)', paddingBottom: bottom + 2, paddingTop: 8 }}>
+    <View style={{ flexDirection: 'row', borderTopWidth: 0.5, borderColor: '#D5D8E0', backgroundColor: 'rgba(255,255,255,0.96)', paddingBottom: bottom + 2, paddingTop: 8 }}>
       {items.map((it) => {
         const on = tab === it.k;
         return (
           <Pressable key={it.k} accessibilityRole="tab" accessibilityLabel={it.l} style={{ flex: 1, alignItems: 'center', gap: 3, minHeight: 44 }} onPress={() => { if (!on) haptic('tap'); setTab(it.k); }}>
-            {on ? <Pop>{it.icon(C.cobalt)}</Pop> : it.icon('#9AA1B2')}
-            <Text style={{ color: on ? C.cobalt : '#9AA1B2', fontFamily: F.bold, fontSize: 10.5 }}>{it.l}</Text>
+            {on ? <Pop>{it.icon(C.cobalt)}</Pop> : it.icon('#9AA0AC')}
+            <Text style={{ color: on ? C.cobalt : '#9AA0AC', fontFamily: F.bold, fontSize: 10.5 }}>{it.l}</Text>
           </Pressable>
         );
       })}

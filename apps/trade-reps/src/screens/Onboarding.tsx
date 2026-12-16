@@ -128,7 +128,7 @@ function Building({ a, onDone }: { a: Answers; onDone: () => void }) {
           <View style={{ position: 'absolute', width: 112, height: 112, borderRadius: 56, backgroundColor: 'rgba(255,255,255,0.16)' }} />
           <CoachRio size={76} mood={n >= ROWS.length ? 'happy' : 'idle'} />
         </View>
-        <Text style={{ color: '#FFB27A', fontFamily: F.bold, fontSize: 12, letterSpacing: 1, marginTop: 18 }}>COACH RIO IS BUILDING YOUR PLAN</Text>
+        <Text style={{ color: '#C9CCFF', fontFamily: F.bold, fontSize: 12, letterSpacing: 1, marginTop: 18 }}>COACH RIO IS BUILDING YOUR PLAN</Text>
         <Text style={{ color: '#fff', fontFamily: F.black, fontSize: 26, letterSpacing: -0.8, marginTop: 6, textAlign: 'center' }}>{MSG[Math.min(n, MSG.length - 1)]}</Text>
       </View>
       <View style={{ marginTop: 26, backgroundColor: C.bg, borderRadius: 20, borderWidth: 1, borderColor: C.line, padding: 6, shadowColor: '#1B1F3B', shadowOpacity: 0.08, shadowRadius: 18, shadowOffset: { width: 0, height: 8 }, elevation: 3 }}>

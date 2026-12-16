@@ -29,8 +29,8 @@ export function DailyTab({ onStart }: { onStart: () => void }) {
   return (
     <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 140, gap: 14 }}>
       <FadeUp>
-        <View style={{ borderRadius: 20, borderWidth: 1, borderColor: '#C7D3FF', overflow: 'hidden' }}>
-          <LinearGradient colors={['#E8EDFF', '#F2F3F7']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ padding: 20 }}>
+        <View style={{ borderRadius: 20, borderWidth: 1, borderColor: '#C9CCFF', overflow: 'hidden' }}>
+          <LinearGradient colors={['#EEF0FF', '#F2F3F7']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ padding: 20 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
               <Calendar size={20} color={C.accent} />
               <Text style={[T.label, { color: C.accent }]}>

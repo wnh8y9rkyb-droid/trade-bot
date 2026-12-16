@@ -492,7 +492,7 @@ function CoachStop({ side, onPick }: { side: Side; onPick: (k: Ticket['stopK']) 
   ];
   return (
     <Pop>
-      <Card style={{ marginTop: 12, borderColor: '#C9CCFF', backgroundColor: '#E8EDFF' }}>
+      <Card style={{ marginTop: 12, borderColor: '#C9CCFF', backgroundColor: '#EEF0FF' }}>
         <Text style={[T.label, { color: C.accent }]}>Coach pause</Text>
         <Text style={{ color: C.txt, fontFamily: F.black, fontSize: 17, marginTop: 4 }}>Before you {side === 'long' ? 'buy' : 'short'}: where would you put your stop?</Text>
         <View style={{ gap: 8, marginTop: 10 }}>

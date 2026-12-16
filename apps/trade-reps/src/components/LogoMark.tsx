@@ -13,7 +13,7 @@ export function LogoMark({ size = 30 }: { size?: number }) {
     <Svg width={size} height={size} viewBox="0 0 100 100">
       <Defs>
         <LinearGradient id="lm" x1="0" y1="0" x2="1" y2="1">
-          <Stop offset="0" stopColor="#4D74FF" />
+          <Stop offset="0" stopColor="#9AA0FF" />
           <Stop offset="1" stopColor="#1A36D9" />
         </LinearGradient>
       </Defs>

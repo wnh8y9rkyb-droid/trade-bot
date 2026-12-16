@@ -44,7 +44,7 @@ export function CoachRio({ size = 44, mood = 'idle' }: { size?: number; mood?: M
         shadowColor: C.accent, shadowOpacity: 0.35, shadowRadius: size * 0.25, shadowOffset: { width: 0, height: size * 0.12 },
       }}
     >
-      <LinearGradient colors={['#FFA24D', '#FF6A00']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ width: size, height: size, borderRadius: size * 0.31 }}>
+      <LinearGradient colors={['#9AA0FF', '#4F55D9']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ width: size, height: size, borderRadius: size * 0.31 }}>
         {[0, 1].map((k) => (
           <Animated.View
             key={k}
