@@ -25,6 +25,18 @@ jobs:
           node-version: 22
       - run: npm ci
       - run: eas init --non-interactive --force
+      - name: App Store subscriptions + RevenueCat offering (read-only)
+        continue-on-error: true
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          ASC_APP_ID: ${{ secrets.ASC_APP_ID }}
+          EXPO_ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          EXPO_ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          printf '%s\n' "$ASC_KEY_P8" > "$RUNNER_TEMP/asc_key.p8"
+          EXPO_ASC_API_KEY_PATH="$RUNNER_TEMP/asc_key.p8" node scripts/asc-subs-check.mjs
+          KEY=$(node -p "require('./app.json').expo.extra.revenuecatIosKey||''")
+          curl -s -H "Authorization: Bearer $KEY" -H 'X-Platform: ios' https://api.revenuecat.com/v1/subscribers/ci_status_check/offerings | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{try{const j=JSON.parse(s);console.log('RC current offering:',j.current_offering_id);for(const o of j.offerings||[])console.log('RC offering',o.identifier,'packages',JSON.stringify((o.packages||[]).map(p=>p.identifier+'='+p.platform_product_identifier)));}catch(e){console.log('RC raw',s.slice(0,500))}})"
       - name: Latest iOS builds
         run: eas build:list --platform ios --limit 3 --non-interactive --json | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{for(const b of JSON.parse(s))console.log('BUILD',b.id,b.status,b.appBuildVersion,b.createdAt,b.completedAt||'',(b.error&&b.error.message)||'')})"
       - name: Latest submissions

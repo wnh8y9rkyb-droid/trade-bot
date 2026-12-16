@@ -1,0 +1,34 @@
+// Read-only: prints the app's subscription groups/subscriptions and their App Store Connect state,
+// plus agreements-relevant hints. Needs EXPO_ASC_API_KEY_PATH, EXPO_ASC_KEY_ID, EXPO_ASC_ISSUER_ID, ASC_APP_ID.
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+
+const key = fs.readFileSync(process.env.EXPO_ASC_API_KEY_PATH, 'utf8');
+const b64 = (o) => Buffer.from(typeof o === 'string' ? o : JSON.stringify(o)).toString('base64url');
+const now = Math.floor(Date.now() / 1000);
+const head = b64({ alg: 'ES256', kid: process.env.EXPO_ASC_KEY_ID, typ: 'JWT' });
+const body = b64({ iss: process.env.EXPO_ASC_ISSUER_ID, iat: now, exp: now + 900, aud: 'appstoreconnect-v1' });
+const sig = crypto.sign('sha256', Buffer.from(`${head}.${body}`), { key, dsaEncoding: 'ieee-p1363' }).toString('base64url');
+const jwt = `${head}.${body}.${sig}`;
+const get = async (path) => { const r = await fetch('https://api.appstoreconnect.apple.com' + path, { headers: { Authorization: `Bearer ${jwt}` } }); const t = await r.text(); return { status: r.status, json: t ? JSON.parse(t) : null }; };
+
+const app = process.env.ASC_APP_ID;
+const g = await get(`/v1/apps/${app}/subscriptionGroups?include=subscriptions&limit=10`);
+if (g.status !== 200) { console.log('SUBS groups error', g.status, JSON.stringify(g.json).slice(0, 400)); process.exit(0); }
+for (const grp of g.json.data) console.log('SUBS group', grp.id, grp.attributes.referenceName);
+for (const s of (g.json.included || []).filter((x) => x.type === 'subscriptions')) {
+  const a = s.attributes;
+  console.log('SUBS sub', a.productId, 'state=' + a.state, 'period=' + a.subscriptionPeriod, 'name=' + a.name);
+  const loc = await get(`/v1/subscriptions/${s.id}/subscriptionLocalizations`);
+  console.log('SUBS   localizations', (loc.json?.data || []).map((l) => `${l.attributes.locale}:${l.attributes.state}`).join(', ') || 'NONE');
+  const pr = await get(`/v1/subscriptions/${s.id}/prices?limit=3`);
+  console.log('SUBS   prices', pr.status, (pr.json?.data || []).length);
+  const shot = await get(`/v1/subscriptions/${s.id}/appStoreReviewScreenshot`);
+  console.log('SUBS   review screenshot', shot.status, shot.json?.data ? shot.json.data.attributes?.assetDeliveryState?.state : 'NONE');
+  const ofr = await get(`/v1/subscriptions/${s.id}/introductoryOffers?limit=3`);
+  console.log('SUBS   intro offers', (ofr.json?.data || []).map((o) => o.attributes.offerMode + '/' + o.attributes.duration).join(', ') || 'none');
+}
+for (const grp of g.json.data) {
+  const gl = await get(`/v1/subscriptionGroups/${grp.id}/subscriptionGroupLocalizations`);
+  console.log('SUBS group localizations', (gl.json?.data || []).map((l) => `${l.attributes.locale}:${l.attributes.state}`).join(', ') || 'NONE');
+}
