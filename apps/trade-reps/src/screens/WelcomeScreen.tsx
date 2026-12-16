@@ -46,9 +46,9 @@ export default function WelcomeScreen({ onStart }: { onStart: () => void }) {
           <View style={{ paddingHorizontal: 24 }}>
             <FadeUp>
               <LogoMark size={56} />
-              <Text style={{ color: C.txt, fontFamily: F.serif, fontSize: 40, lineHeight: 50, letterSpacing: -0.9, marginTop: 22 }}>Trade Reps</Text>
-              <Text style={[T.dim, { fontSize: 17, lineHeight: 25, marginTop: 6, maxWidth: 340 }]}>
-                Daily training for crypto traders. Build the skills you control: sizing, stops, fees and honest testing.
+              <Text style={{ color: C.txt, fontFamily: F.black, fontSize: 44, lineHeight: 48, letterSpacing: -1.6, marginTop: 22 }}>Practice crypto.{'\n'}Risk <Text style={{ color: C.green }}>$0.</Text></Text>
+              <Text style={[T.dim, { fontSize: 17, lineHeight: 25, marginTop: 10, maxWidth: 340 }]}>
+                Real BTC, ETH and SOL charts. $10K in paper money to trade. Bite-size lessons every day.
               </Text>
             </FadeUp>
           </View>

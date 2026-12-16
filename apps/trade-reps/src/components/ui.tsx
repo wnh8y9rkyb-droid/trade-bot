@@ -1,3 +1,4 @@
+import { LinearGradient } from 'expo-linear-gradient';
 import React, { useEffect, useRef } from 'react';
 import { Animated, Easing, Pressable, StyleSheet, Text, TextStyle, View, ViewStyle } from 'react-native';
 import * as Haptics from 'expo-haptics';
@@ -37,6 +38,7 @@ export function Btn({
   label: string; onPress?: () => void; color?: string; dark?: string; textColor?: string; disabled?: boolean; style?: ViewStyle; small?: boolean; outline?: boolean; icon?: React.ReactNode;
 }) {
   const press = useRef(new Animated.Value(0)).current;
+  const grad = !disabled && !outline && (color === C.accentDark || color === '#5B61E6');
   const bg = disabled ? '#E3E6EE' : outline ? C.card : color;
   return (
     <Pressable
@@ -59,12 +61,15 @@ export function Btn({
           justifyContent: 'center',
           flexDirection: 'row',
           gap: 8,
+          shadowColor: '#4F55D9', shadowOpacity: grad ? 0.35 : 0, shadowRadius: 14, shadowOffset: { width: 0, height: 6 },
           borderWidth: outline ? 1.5 : 0,
           borderColor: C.line,
           opacity: press.interpolate({ inputRange: [0, 1], outputRange: [1, 0.85] }),
           transform: [{ scale: press.interpolate({ inputRange: [0, 1], outputRange: [1, 0.98] }) }],
         }}
       >
+        {grad ? <LinearGradient colors={['#7C83FF', '#4F55D9']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, borderRadius: 16 }} /> : null}
+        {grad ? <LinearGradient colors={['rgba(255,255,255,0.22)', 'rgba(255,255,255,0)']} style={{ position: 'absolute', left: 1, right: 1, top: 1, height: '50%', borderTopLeftRadius: 15, borderTopRightRadius: 15 }} /> : null}
         {icon}
         <Text style={{ color: disabled ? '#9AA0AC' : outline ? C.txt : textColor, fontFamily: F.bold, fontSize: small ? 14 : 16 }}>{label}</Text>
       </Animated.View>

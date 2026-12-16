@@ -41,10 +41,11 @@ export function CoachRio({ size = 44, mood = 'idle' }: { size?: number; mood?: M
       style={{
         width: size, height: size,
         transform: [{ translateY: bounce.interpolate({ inputRange: [0, 1], outputRange: [0, mood === 'sad' ? 3 : -6] }) }],
-        shadowColor: C.accent, shadowOpacity: 0.35, shadowRadius: size * 0.25, shadowOffset: { width: 0, height: size * 0.12 },
+        borderRadius: size * 0.31, shadowColor: '#4F55D9', shadowOpacity: 0.35, shadowRadius: size * 0.22, shadowOffset: { width: 0, height: size * 0.1 },
       }}
     >
       <LinearGradient colors={['#9AA0FF', '#4F55D9']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ width: size, height: size, borderRadius: size * 0.31 }}>
+        <LinearGradient colors={['rgba(255,255,255,0.35)', 'rgba(255,255,255,0)']} style={{ position: 'absolute', left: size * 0.08, right: size * 0.08, top: size * 0.05, height: size * 0.42, borderRadius: size * 0.25 }} />
         {[0, 1].map((k) => (
           <Animated.View
             key={k}

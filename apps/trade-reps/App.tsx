@@ -30,6 +30,7 @@ import Confetti from './src/components/Confetti';
 import { freshSet } from './src/content/fresh';
 import WeekPlan from './src/screens/WeekPlan';
 import LiveMarkets from './src/components/LiveMarkets';
+import { Aura } from './src/components/Aura';
 import { CoachRio } from './src/components/CoachRio';
 import LaunchIntro from './src/components/LaunchIntro';
 import { PAYMENTS_LIVE, isProActive } from './src/payments';
@@ -297,7 +298,8 @@ function NextStep({ onLesson, onDaily, onTrade, onDrills }: { onLesson: (l: Less
   const wd = new Date().toLocaleDateString('en-US', { weekday: 'long' });
   return (
     <View style={{ marginBottom: 22 }}>
-      <View style={{ backgroundColor: C.hero, paddingHorizontal: 24, paddingBottom: 84 }}>
+      <View style={{ backgroundColor: C.hero, paddingHorizontal: 24, paddingBottom: 84, overflow: 'hidden' }}>
+        <Aura size={360} color="#7C83FF" strength={0.28} style={{ right: -140, top: -150 }} />
         <Text style={{ color: C.onHeroDim, fontFamily: F.med, fontSize: 14, marginTop: 6 }}>{wd} · Day {day} of your plan</Text>
         <Text style={{ color: C.onHero, fontFamily: F.black, fontSize: 34, lineHeight: 40, letterSpacing: -1.1, marginTop: 4 }}>{dailyDone && doneN > 0 ? 'Nice rep today.' : 'Ready for today\u2019s rep?'}</Text>
         <StatRing pct={doneN / ALL_LESSONS.length} lessons={doneN} total={ALL_LESSONS.length} streak={s.streak} rp={s.rating} />
@@ -339,7 +341,7 @@ function NextStep({ onLesson, onDaily, onTrade, onDrills }: { onLesson: (l: Less
           { t: 'Trade', d: trades ? `${trades} trades so far` : 'First practice trade', ok: !!trades, icon: <Chart size={22} color={C.accent} />, on: onTrade },
         ].map((m) => (
           <Pressable key={m.t} onPress={() => { haptic('tap'); m.on(); }} style={{ flex: 1 }} accessibilityLabel={m.t}>
-            <View style={{ backgroundColor: C.card, borderRadius: 22, padding: 14, minHeight: 128, justifyContent: 'space-between', borderWidth: 1, borderColor: C.line }}>
+            <View style={{ backgroundColor: C.card, borderRadius: 22, padding: 14, minHeight: 128, justifyContent: 'space-between', shadowColor: '#14163A', shadowOpacity: 0.07, shadowRadius: 14, shadowOffset: { width: 0, height: 6 } }}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
                 <View style={{ width: 40, height: 40, borderRadius: 14, backgroundColor: C.accentSoft, alignItems: 'center', justifyContent: 'center' }}>{m.icon}</View>
                 {m.ok ? <View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: C.green, alignItems: 'center', justifyContent: 'center' }}><Check size={12} color="#fff" /></View> : null}

@@ -41,7 +41,7 @@ const BASE = {
 };
 /** Design variant for review screenshots: 'white' (Butlers cut colors) or 'dark' (first TestFlight colors). */
 export const VARIANT = 'white' as 'white' | 'dark';
-const WHITE = { bg: '#FFFFFF', bg2: '#F7F8FA', card: '#F5F6F8', cardHi: '#ECEEF2', line: '#E5E7EB', hero: '#FFFFFF', onHero: '#0A0B0D', onHeroDim: '#5B616E', onHeroSoft: '#EEF0FF', heroBtn: '#5B61E6', heroBtnTxt: '#FFFFFF' };
+const WHITE = { bg: '#F7F7FC', bg2: '#F7F8FA', card: '#FFFFFF', cardHi: '#ECEEF2', line: '#E5E7EB', hero: '#F7F7FC', onHero: '#0A0B0D', onHeroDim: '#5B616E', onHeroSoft: '#EEF0FF', heroBtn: '#5B61E6', heroBtnTxt: '#FFFFFF' };
 const DARK = { bg: '#0B0C10', bg2: '#111318', card: '#16181F', cardHi: '#1E212B', line: '#272B36', txt: '#F2F3F5', dim: '#A0A6B4', faint: '#6B7180', accent: '#7C83FF', accentDark: '#5B61E6', accentSoft: '#1E2142', greenSoft: '#0F2A1E', redSoft: '#2E1416', hero: '#0B0C10', onHero: '#FFFFFF', onHeroDim: '#A0A6B4', onHeroSoft: '#1E212B', heroBtn: '#5B61E6', heroBtnTxt: '#FFFFFF', cobalt: '#7C83FF', ink: '#7C83FF', orange2: '#7C83FF' };
 export const C = { ...BASE, ...(VARIANT === 'dark' ? DARK : WHITE) };
 

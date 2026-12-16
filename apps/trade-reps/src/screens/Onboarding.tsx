@@ -9,6 +9,8 @@ import { UNITS, LEVEL_START } from '../content/course';
 import { Check } from '../components/icons';
 import WelcomeHero from './WelcomeScreen';
 import { CoachRio } from '../components/CoachRio';
+import { Aura } from '../components/Aura';
+import { LinearGradient } from 'expo-linear-gradient';
 
 type Q = { k: keyof Answers; title: string; sub?: string; multi?: boolean; opts: { v: string; t: string; d?: string }[] };
 type Answers = { level: string[]; goal: string[]; regret: string[]; struggles: string[]; future: string[]; minutes: string[] };
@@ -124,35 +126,36 @@ function Building({ a, onDone }: { a: Answers; onDone: () => void }) {
     <View style={{ flex: 1, paddingHorizontal: 24, justifyContent: 'center' }}>
       <View style={{ alignItems: 'center' }}>
         <View style={{ width: 150, height: 150, alignItems: 'center', justifyContent: 'center' }}>
-          <Animated.View style={{ position: 'absolute', width: 150, height: 150, borderRadius: 75, backgroundColor: C.onHeroSoft, opacity: glow.interpolate({ inputRange: [0, 1], outputRange: [0.5, 1] }), transform: [{ scale: glow.interpolate({ inputRange: [0, 1], outputRange: [0.85, 1.05] }) }] }} />
-          <View style={{ position: 'absolute', width: 112, height: 112, borderRadius: 56, backgroundColor: C.onHeroSoft }} />
+          <Aura size={340} color="#7C83FF" strength={0.6} style={{ left: -95, top: -95 }} />
+          <Animated.View style={{ position: 'absolute', width: 150, height: 150, borderRadius: 75, backgroundColor: 'transparent', opacity: glow.interpolate({ inputRange: [0, 1], outputRange: [0.5, 1] }), transform: [{ scale: glow.interpolate({ inputRange: [0, 1], outputRange: [0.85, 1.05] }) }] }} />
+          
           <CoachRio size={76} mood={n >= ROWS.length ? 'happy' : 'idle'} />
         </View>
-        <Text style={{ color: C.accent, fontFamily: F.bold, fontSize: 12, letterSpacing: 1, marginTop: 18 }}>COACH RIO IS BUILDING YOUR PLAN</Text>
-        <Text style={{ color: C.onHero, fontFamily: F.black, fontSize: 26, letterSpacing: -0.8, marginTop: 6, textAlign: 'center' }}>{MSG[Math.min(n, MSG.length - 1)]}</Text>
+        <Text style={{ color: '#A9AEFF', fontFamily: F.bold, fontSize: 12, letterSpacing: 1, marginTop: 18 }}>COACH RIO IS BUILDING YOUR PLAN</Text>
+        <Text style={{ color: '#FFFFFF', fontFamily: F.black, fontSize: 26, letterSpacing: -0.8, marginTop: 6, textAlign: 'center' }}>{MSG[Math.min(n, MSG.length - 1)]}</Text>
       </View>
-      <View style={{ marginTop: 26, backgroundColor: C.bg, borderRadius: 20, borderWidth: 1, borderColor: C.line, padding: 6, shadowColor: '#1B1F3B', shadowOpacity: 0.08, shadowRadius: 18, shadowOffset: { width: 0, height: 8 }, elevation: 3 }}>
+      <View style={{ marginTop: 26, backgroundColor: 'rgba(255,255,255,0.06)', borderRadius: 20, borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)', padding: 6, shadowColor: '#1B1F3B', shadowOpacity: 0.08, shadowRadius: 18, shadowOffset: { width: 0, height: 8 }, elevation: 3 }}>
         {ROWS.map((r, i) => {
           const on = i < n;
           return (
-            <View key={r.k} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 13, paddingHorizontal: 12, borderTopWidth: i ? 1 : 0, borderColor: C.line }}>
-              <View style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: on ? C.greenSoft : C.card, alignItems: 'center', justifyContent: 'center' }}>
-                {on ? <Check size={14} color={C.green} /> : <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: C.faint }} />}
+            <View key={r.k} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 13, paddingHorizontal: 12, borderTopWidth: i ? 1 : 0, borderColor: 'rgba(255,255,255,0.10)' }}>
+              <View style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: on ? 'rgba(5,177,105,0.22)' : 'rgba(255,255,255,0.08)', alignItems: 'center', justifyContent: 'center' }}>
+                {on ? <Check size={14} color={C.green} /> : <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.4)' }} />}
               </View>
               <View style={{ flex: 1 }}>
-                <Text style={{ color: C.faint, fontFamily: F.med, fontSize: 12 }}>{r.k}</Text>
+                <Text style={{ color: 'rgba(255,255,255,0.55)', fontFamily: F.med, fontSize: 12 }}>{r.k}</Text>
                 {on ? (
-                  <Animated.Text style={{ color: C.txt, fontFamily: F.bold, fontSize: 15.5, marginTop: 1, opacity: rows[i], transform: [{ translateX: rows[i].interpolate({ inputRange: [0, 1], outputRange: [12, 0] }) }] }}>{r.v}</Animated.Text>
+                  <Animated.Text style={{ color: '#FFFFFF', fontFamily: F.bold, fontSize: 15.5, marginTop: 1, opacity: rows[i], transform: [{ translateX: rows[i].interpolate({ inputRange: [0, 1], outputRange: [12, 0] }) }] }}>{r.v}</Animated.Text>
                 ) : (
-                  <View style={{ height: 12, width: 120 + i * 20, borderRadius: 6, backgroundColor: C.card, marginTop: 5 }} />
+                  <View style={{ height: 12, width: 120 + i * 20, borderRadius: 6, backgroundColor: 'rgba(255,255,255,0.08)', marginTop: 5 }} />
                 )}
               </View>
             </View>
           );
         })}
       </View>
-      <View style={{ height: 6, borderRadius: 3, backgroundColor: C.onHeroSoft, marginTop: 22, overflow: 'hidden' }}>
-        <Animated.View style={{ height: 6, borderRadius: 3, backgroundColor: C.onHero, width: prog.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }) }} />
+      <View style={{ height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.10)', marginTop: 22, overflow: 'hidden' }}>
+        <Animated.View style={{ height: 6, borderRadius: 3, backgroundColor: '#FFFFFF', width: prog.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }) }} />
       </View>
     </View>
   );
@@ -208,7 +211,7 @@ export default function Onboarding({ onDone }: { onDone: (p: Profile, l: Level) 
   const [step, setStep] = useState(-1); // -1 hero, 0..QS-1 questions, QS = building, QS+1 = reveal
   const [a, setA] = useState<Answers>({ level: [], goal: [], regret: [], struggles: [], future: [], minutes: [] });
   if (step === -1) return <WelcomeHero onStart={() => setStep(0)} />;
-  if (step === QS.length) return <View style={{ flex: 1, backgroundColor: C.hero, paddingTop: ins.top }}><Building a={a} onDone={() => setStep(QS.length + 1)} /></View>;
+  if (step === QS.length) return <View style={{ flex: 1, backgroundColor: '#0B0C10', paddingTop: ins.top }}><LinearGradient colors={['#2B2F7A', '#171A45', '#0B0C10']} locations={[0, 0.5, 1]} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} /><Building a={a} onDone={() => setStep(QS.length + 1)} /></View>;
   if (step === QS.length + 1)
     return (
       <View style={{ flex: 1, backgroundColor: C.bg, paddingTop: ins.top }}>

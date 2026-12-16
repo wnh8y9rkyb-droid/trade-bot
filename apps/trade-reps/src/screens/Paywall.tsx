@@ -70,7 +70,7 @@ const FIX_SHORT: Record<string, string> = {
   fees: 'Beating the fees',
   start: 'Learning the basics',
 };
-const FEATS = ['All 8 units and every drill', 'Unlimited sim trades on real replays', 'Live BTC, ETH and SOL charts', 'Journal stats and the weekly league'];
+const FEATS = ['Real BTC, ETH and SOL charts', '$10K in paper money to trade', 'Bite-size lessons every day', 'All 8 units, every drill, unlimited trades'];
 const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 
 function PlanRow({ on, title, price, sub, tags, onPress }: { on: boolean; title: string; price: string; sub: string; tags?: { t: string; bg: string; fg: string }[]; onPress: () => void }) {
