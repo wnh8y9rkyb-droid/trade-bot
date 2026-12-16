@@ -94,23 +94,4 @@ jobs:
           EXPO_APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
           EXPO_APPLE_TEAM_TYPE: INDIVIDUAL
           EXPO_NO_CAPABILITY_SYNC: '1'
-        run: |
-          if [ -n "$EXPO_ASC_KEY_ID" ]; then
-            # Interactive run on a fake terminal so EAS can sync capabilities (Sign in with Apple)
-            # and remake the provisioning profile with the API key. Every question gets its default.
-            sudo apt-get install -y expect >/dev/null
-            cat > "$RUNNER_TEMP/build.exp" <<'EXP'
-          set timeout 1500
-          spawn eas build --platform ios --profile production --auto-submit --no-wait
-          expect {
-            -re {\? .*} { sleep 1; send "\r"; exp_continue }
-            -re {\(Y/n\)} { send "y\r"; exp_continue }
-            eof
-          }
-          catch wait result
-          exit [lindex $result 3]
-          EXP
-            CI= expect "$RUNNER_TEMP/build.exp"
-          else
-            eas build --platform ios --profile production --non-interactive --auto-submit --no-wait
-          fi
+        run: eas build --platform ios --profile production --non-interactive --auto-submit --no-wait
