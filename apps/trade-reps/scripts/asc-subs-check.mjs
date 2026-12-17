@@ -28,8 +28,10 @@ for (const s of (g.json.included || []).filter((x) => x.type === 'subscriptions'
   console.log('SUBS   attrs', JSON.stringify(a));
   const shot = await get(`/v1/subscriptions/${s.id}/appStoreReviewScreenshot`);
   console.log('SUBS   review screenshot', shot.status, shot.json?.data ? shot.json.data.attributes?.assetDeliveryState?.state : 'NONE');
-  const ofr = await get(`/v1/subscriptions/${s.id}/introductoryOffers?limit=3`);
-  console.log('SUBS   intro offers', (ofr.json?.data || []).map((o) => o.attributes.offerMode + '/' + o.attributes.duration).join(', ') || 'none');
+  const ofr = await get(`/v1/subscriptions/${s.id}/introductoryOffers?limit=200&include=territory`);
+  const offers = ofr.json?.data || [];
+  const terr = offers.map((o) => o.relationships?.territory?.data?.id).filter(Boolean);
+  console.log('SUBS   intro offers', offers.length, offers[0] ? offers[0].attributes.offerMode + '/' + offers[0].attributes.duration + ' start=' + offers[0].attributes.startDate + ' end=' + offers[0].attributes.endDate : 'none', 'USA=' + terr.includes('USA'));
 }
 for (const grp of g.json.data) {
   const gl = await get(`/v1/subscriptionGroups/${grp.id}/subscriptionGroupLocalizations`);
