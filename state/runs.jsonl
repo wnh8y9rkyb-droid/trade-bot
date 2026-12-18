@@ -2262,3 +2262,4 @@
 {"run": "2026-12-18T03:25:11+00:00", "equity": 928.5199999999895, "kill_switch": false, "paused_from_peak": false, "news_day": false, "dry_run": false, "events": [], "btc_above_50d": false, "btc_above_200d": false}
 {"run": "2026-12-18T03:30:17+00:00", "equity": 923.929999999993, "kill_switch": false, "paused_from_peak": false, "news_day": false, "dry_run": false, "events": [], "btc_above_50d": false, "btc_above_200d": false}
 {"run": "2026-12-18T03:35:16+00:00", "equity": 920.2399999999907, "kill_switch": false, "paused_from_peak": false, "news_day": false, "dry_run": false, "events": [], "btc_above_50d": false, "btc_above_200d": false}
+{"run": "2026-12-18T03:40:23+00:00", "equity": 917.4699999999866, "kill_switch": true, "paused_from_peak": true, "news_day": false, "dry_run": false, "events": ["PAUSED: equity 917 is 10%+ below peak 1021. Needs review."], "btc_above_50d": false, "btc_above_200d": false}
