@@ -1,10 +1,10 @@
 {
- "updated": "2026-12-18T19:22:47+00:00",
+ "updated": "2026-12-18T19:31:39+00:00",
  "bankroll": 400.0,
- "balance": 220.57,
- "pnl": -179.43,
- "bets": 590,
- "win_pct": 27.8,
+ "balance": 216.79,
+ "pnl": -183.21,
+ "bets": 592,
+ "win_pct": 27.7,
  "breakeven_pct": 27.8,
  "active": [
   "ALL:CVL",
@@ -14,20 +14,20 @@
  ],
  "last_bet": {
   "strategy": "ALL:J330",
-  "ticker": "KXBTC15M-26DEC181215-15",
-  "open": "2026-12-18T17:00:00Z",
+  "ticker": "KXETH15M-26DEC181430-30",
+  "open": "2026-12-18T19:15:00Z",
   "side": "yes",
-  "price": 0.17,
-  "contracts": 10,
+  "price": 0.21,
+  "contracts": 8,
   "fee": null,
-  "cost": 1.8,
+  "cost": 1.78,
   "result": "no",
   "won": false,
-  "pnl": -1.8,
-  "why": "min 7: chart says yes worth 0.44, ask 0.34; bought min 8 at 0.17, held to end (first signal of 3 coins, 2% of $87.60)"
+  "pnl": -1.78,
+  "why": "min 2: chart says yes worth 0.72, ask 0.54; bought min 3 at 0.21, held to end (first signal of 3 coins, 2% of $85.80)"
  },
- "bets_today_utc": 40,
- "pnl_today_utc": -20.64,
+ "bets_today_utc": 42,
+ "pnl_today_utc": -24.42,
  "strategies": {
   "ALL:CVLX3": {
    "bets": 118,
@@ -52,33 +52,33 @@
    "weeks_green": "1/2"
   },
   "ALL:J300": {
-   "bets": 205,
-   "win_pct": 32.2,
+   "bets": 206,
+   "win_pct": 32.0,
    "breakeven_pct": 27.9,
-   "pnl": 16.47,
+   "pnl": 14.47,
    "bankroll": 100.0,
-   "balance": 116.47,
+   "balance": 114.47,
    "retired": false,
    "days_green": "3/8",
    "weeks_green": "1/2"
   },
   "ALL:J330": {
-   "bets": 201,
-   "win_pct": 30.8,
-   "breakeven_pct": 28.9,
-   "pnl": -14.2,
+   "bets": 202,
+   "win_pct": 30.7,
+   "breakeven_pct": 28.8,
+   "pnl": -15.98,
    "bankroll": 100.0,
-   "balance": 85.8,
+   "balance": 84.02,
    "retired": false,
    "days_green": "3/8",
-   "weeks_green": "1/2"
+   "weeks_green": "0/2"
   }
  },
  "ticker": {
   "ALL:CVL": "LWLWLLLLLL",
   "ALL:CVLX3": "LLLLLLWLLL",
-  "ALL:J300": "LLLLLWLLLL",
-  "ALL:J330": "LLLLLWLLLL"
+  "ALL:J300": "LLLLWLLLLL",
+  "ALL:J330": "LLLLWLLLLL"
  },
  "recent": "",
  "model": {
