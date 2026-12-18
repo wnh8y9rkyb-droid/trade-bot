@@ -36,4 +36,10 @@ jobs:
           git config user.email "paper-bot@users.noreply.github.com"
           git add state
           git diff --cached --quiet || git commit -m "bot run $(date -u +%Y-%m-%dT%H:%MZ)"
-          git pull --rebase origin main && git push
+          # 2026-12-17 guard: a rebase conflict once lost state.json and the bot re-bought the same signals for 5 hours.
+          # Keep this run's state on conflict and retry the push.
+          for i in 1 2 3 4; do
+            git pull --rebase -X theirs origin main && git push && exit 0
+            git rebase --abort 2>/dev/null; sleep $((i * 3))
+          done
+          exit 1

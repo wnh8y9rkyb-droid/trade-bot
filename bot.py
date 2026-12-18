@@ -404,6 +404,29 @@ def held(symbol):
         raise
 
 
+def reconcile(st, log, stocks_open):
+    """2026-12-17 guard: the bot must never hold what it doesn't track. A run whose state failed to save
+    (git conflict) re-bought the same signals every 5 min for 5 hours (~$4,000 of untracked positions).
+    Any Alpaca position larger than the tracked quantity by $5+ is sold back down to what state.json knows."""
+    tracked = {}
+    for k, p in st["positions"].items():
+        sym = k.split("|")[1].replace("/", "")
+        tracked[sym] = tracked.get(sym, 0.0) + p["qty"]
+    open_syms = {o["symbol"].replace("/", "") for o in req("GET", f"{TRADE_URL}/v2/orders?status=open&limit=500")}
+    for p in req("GET", f"{TRADE_URL}/v2/positions"):
+        sym, qty, px = p["symbol"], float(p["qty"]), float(p["current_price"])
+        extra = qty - tracked.get(sym, 0.0)
+        is_crypto = p["asset_class"] == "crypto"
+        if extra * px < 5 or sym in open_syms or (not is_crypto and not stocks_open):
+            continue
+        order_sym = sym[:-3] + "/USD" if is_crypto and sym.endswith("USD") else sym
+        try:
+            o = market(order_sym, "sell", extra, False)
+            log["events"].append(f"ORPHAN SOLD {order_sym}: {extra:.6f} (${extra * px:.2f}) not tracked by the bot, status {o.get('status')}")
+        except urllib.error.HTTPError as e:
+            log["events"].append(f"ORPHAN SELL FAILED {order_sym}: HTTP {e.code}")
+
+
 def market(symbol, side, qty, dry):
     if dry:
         return {"filled_avg_price": None, "id": "dry-run", "status": "dry"}
@@ -507,6 +530,9 @@ def main():
         log["events"].append(f"PAUSED: equity {equity:.0f} is 10%+ below peak {st['peak']:.0f}. Needs review.")
 
     clock = req("GET", f"{TRADE_URL}/v2/clock")
+    if not dry:
+        reconcile(st, log, clock["is_open"])
+        json.dump(st, open(sp, "w"), indent=1)
     bd = [x["c"] for x in bars("BTC/USD", "1Day")]
     BTC_ABOVE.update({50: bd[-1] > sma(bd, 50), 200: bd[-1] > sma(bd, 200)} if len(bd) >= 200 else {})
     log["btc_above_50d"], log["btc_above_200d"] = BTC_ABOVE.get(50), BTC_ABOVE.get(200)
@@ -547,7 +573,15 @@ def main():
                     reason, why = "Time exit", f"held {MAX_BARS[name]} bars without a bounce"
                 if reason:
                     sell_qty = pos["qty"] if dry else min(pos["qty"], held(sym))
-                    o = market(sym, "sell", sell_qty, dry)
+                    if sell_qty * bar["c"] < 1:  # 2026-12-17 guard: nothing left at Alpaca (sold by a run whose state was lost)
+                        o = {}
+                        why = (why or "") + " (already sold earlier; state was out of date)"
+                    else:
+                        try:
+                            o = market(sym, "sell", sell_qty, dry)
+                        except urllib.error.HTTPError as e:
+                            log["events"].append(f"SELL FAILED {key}: HTTP {e.code}; will retry next run")
+                            continue
                     px = float(o.get("filled_avg_price") or bar["c"])
                     pnl = (px - pos["entry"]) * pos["qty"]
                     risk = (pos["entry"] - pos["initial_stop"]) * pos["qty"]
@@ -563,6 +597,8 @@ def main():
                         f.write(json.dumps(t) + "\n")
                     del st["positions"][key]
                     log["events"].append(f"CLOSED {key} at {px:.2f}: {reason}, P&L ${pnl:.2f}")
+                    if not dry:
+                        json.dump(st, open(sp, "w"), indent=1)
                 continue
             if enter and name in RETIRED:
                 continue
@@ -597,7 +633,11 @@ def main():
                     log["events"].append(f"SKIPPED entry {key}: under the $10 minimum order (not enough free cash)")
                     continue
                 before = 0.0 if dry else held(sym)
-                o = market(sym, "buy", qty, dry)
+                try:
+                    o = market(sym, "buy", qty, dry)
+                except urllib.error.HTTPError as e:
+                    log["events"].append(f"BUY FAILED {key}: HTTP {e.code}")
+                    continue
                 if not dry and o["status"] != "filled":
                     log["events"].append(f"ORDER NOT FILLED {key}: {o['status']}")
                     continue
@@ -609,6 +649,8 @@ def main():
                 st["positions"][key] = dict(qty=qty, entry=px, stop=stop, initial_stop=stop,
                                             opened=log["run"], entry_bar=last_t, why=why_in, order=o.get("id"))
                 log["events"].append(f"OPENED {key}: {qty} at {px:.2f}, stop {stop:.2f}. {why_in}")
+                if not dry:
+                    json.dump(st, open(sp, "w"), indent=1)  # save after each open so a crash can't buy twice
             elif enter and killed:
                 log["events"].append(f"SKIPPED entry {key}: " + ("10% from peak pause" if paused else "daily -2% stop"))
 
