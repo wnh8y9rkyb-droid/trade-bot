@@ -544,7 +544,13 @@ def main():
         jobs += [(s_, t_, STOCK_STRATEGIES) for s_ in STOCKS for t_ in ("1Hour", "4Hour", "1Day")]
         jobs += [(s_, "5Min", PRACTICE_STRATEGIES) for s_ in ACTIVITY_STOCKS]
     for sym, tf, book in jobs:
-        b = bars(sym, tf)
+        try:
+            b = bars(sym, tf)
+        except (urllib.error.URLError, TimeoutError, OSError) as e:
+            # 2026-12-18 guard: one slow data call crashed the whole run before it saved, and the next run
+            # had to sell and re-buy what this run had bought. Skip only this chart and carry on.
+            log["events"].append(f"DATA ERROR {sym} {tf}: {type(e).__name__}, skipped this run")
+            continue
         if len(b) < (60 if book is MEME_STRATEGIES else 210):
             log["events"].append(f"{sym} {tf}: only {len(b)} bars, skipped")
             continue
