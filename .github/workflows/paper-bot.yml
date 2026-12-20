@@ -18,6 +18,10 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+        with:
+          # 2026-12-19 guard: a run that waited in the queue checked out the OLD commit (from when it was triggered),
+          # missed the positions the run before it had just bought, and sold them as "untracked". Always run on latest main.
+          ref: main
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
