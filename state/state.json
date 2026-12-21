@@ -90,36 +90,6 @@
    "why": "20-bar average crossed above the 50-bar average: short uptrend starting",
    "order": "c1f85852-fba6-48d4-b34e-87258c185e56"
   },
-  "Practice: 5m RSI(2) snapback (stocks/ETFs)|NVDA": {
-   "qty": 0.210467,
-   "entry": 142.306,
-   "stop": 140.88060000000002,
-   "initial_stop": 140.88060000000002,
-   "opened": "2026-12-21T16:05:16+00:00",
-   "entry_bar": "2026-12-21T16:00:00Z",
-   "why": "RSI(2) 9 on a fast chart while above its 50-bar average: quick snapback try",
-   "order": "5cab7031-bc57-4688-98c1-0268b49215bd"
-  },
-  "Practice: 5m RSI(2) snapback (stocks/ETFs)|XLK": {
-   "qty": 0.178805,
-   "entry": 167.696,
-   "stop": 166.0182,
-   "initial_stop": 166.0182,
-   "opened": "2026-12-21T16:15:30+00:00",
-   "entry_bar": "2026-12-21T16:10:00Z",
-   "why": "RSI(2) 4 on a fast chart while above its 50-bar average: quick snapback try",
-   "order": "401e3807-6b68-45ec-b4af-27576ce54499"
-  },
-  "Practice: 5m RSI(2) snapback (stocks/ETFs)|SPY": {
-   "qty": 0.041049,
-   "entry": 730.764,
-   "stop": 723.45575,
-   "initial_stop": 723.45575,
-   "opened": "2026-12-21T16:20:20+00:00",
-   "entry_bar": "2026-12-21T16:15:00Z",
-   "why": "RSI(2) 6 on a fast chart while above its 50-bar average: quick snapback try",
-   "order": "f379b703-8af9-49bf-9a28-603991daf8c6"
-  },
   "Practice: 5m RSI(2) snapback (stocks/ETFs)|DIA": {
    "qty": 0.060314,
    "entry": 497.294,
@@ -129,16 +99,6 @@
    "entry_bar": "2026-12-21T16:15:00Z",
    "why": "RSI(2) 10 on a fast chart while above its 50-bar average: quick snapback try",
    "order": "206bda1a-726e-4e89-a00b-77d6609d0a36"
-  },
-  "Practice: 5m RSI(2) snapback (stocks/ETFs)|TSLA": {
-   "qty": 0.076089,
-   "entry": 394.53,
-   "stop": 390.58729999999997,
-   "initial_stop": 390.58729999999997,
-   "opened": "2026-12-21T16:25:32+00:00",
-   "entry_bar": "2026-12-21T16:20:00Z",
-   "why": "RSI(2) 6 on a fast chart while above its 50-bar average: quick snapback try",
-   "order": "2988206d-0295-450e-ba48-fdba5b3a29dd"
   },
   "Practice: 5m RSI(2) snapback (stocks/ETFs)|GOOGL": {
    "qty": 0.102725,
@@ -189,16 +149,6 @@
    "entry_bar": "2026-12-21T16:40:00Z",
    "why": "RSI(2) 8 on a fast chart while above its 50-bar average: quick snapback try",
    "order": "c24d2b73-4f52-496a-baf6-05f04fb3c5df"
-  },
-  "Practice: 5m RSI(2) snapback (stocks/ETFs)|META": {
-   "qty": 0.041221,
-   "entry": 727.798,
-   "stop": 720.5202,
-   "initial_stop": 720.5202,
-   "opened": "2026-12-21T16:50:17+00:00",
-   "entry_bar": "2026-12-21T16:45:00Z",
-   "why": "RSI(2) 5 on a fast chart while above its 50-bar average: quick snapback try",
-   "order": "f6680049-659f-4d2d-b3b8-4862b4fa0ee4"
   }
  },
  "day": "2026-12-21",
@@ -273,22 +223,22 @@
   "AMZN|1Day": "2026-12-18T05:00:00Z",
   "GOOGL|4Hour": "2026-12-21T12:00:00Z",
   "GOOGL|1Day": "2026-12-18T05:00:00Z",
-  "SPY|5Min|practice": "2026-12-21T16:55:00Z",
-  "QQQ|5Min|practice": "2026-12-21T16:55:00Z",
-  "IWM|5Min|practice": "2026-12-21T16:55:00Z",
-  "DIA|5Min|practice": "2026-12-21T16:55:00Z",
-  "XLF|5Min|practice": "2026-12-21T16:55:00Z",
-  "XLE|5Min|practice": "2026-12-21T16:55:00Z",
-  "XLK|5Min|practice": "2026-12-21T16:55:00Z",
-  "XLV|5Min|practice": "2026-12-21T16:55:00Z",
-  "AAPL|5Min|practice": "2026-12-21T16:55:00Z",
-  "NVDA|5Min|practice": "2026-12-21T16:55:00Z",
-  "TSLA|5Min|practice": "2026-12-21T16:55:00Z",
-  "AMD|5Min|practice": "2026-12-21T16:55:00Z",
-  "META|5Min|practice": "2026-12-21T16:55:00Z",
-  "MSFT|5Min|practice": "2026-12-21T16:55:00Z",
-  "AMZN|5Min|practice": "2026-12-21T16:55:00Z",
-  "GOOGL|5Min|practice": "2026-12-21T16:55:00Z"
+  "SPY|5Min|practice": "2026-12-21T17:00:00Z",
+  "QQQ|5Min|practice": "2026-12-21T17:00:00Z",
+  "IWM|5Min|practice": "2026-12-21T17:00:00Z",
+  "DIA|5Min|practice": "2026-12-21T17:00:00Z",
+  "XLF|5Min|practice": "2026-12-21T17:00:00Z",
+  "XLE|5Min|practice": "2026-12-21T17:00:00Z",
+  "XLK|5Min|practice": "2026-12-21T17:00:00Z",
+  "XLV|5Min|practice": "2026-12-21T17:00:00Z",
+  "AAPL|5Min|practice": "2026-12-21T17:00:00Z",
+  "NVDA|5Min|practice": "2026-12-21T17:00:00Z",
+  "TSLA|5Min|practice": "2026-12-21T17:00:00Z",
+  "AMD|5Min|practice": "2026-12-21T17:00:00Z",
+  "META|5Min|practice": "2026-12-21T17:00:00Z",
+  "MSFT|5Min|practice": "2026-12-21T17:00:00Z",
+  "AMZN|5Min|practice": "2026-12-21T17:00:00Z",
+  "GOOGL|5Min|practice": "2026-12-21T17:00:00Z"
  },
  "peak": 1021.4799999999959,
  "switch_equity": 100016.21,
@@ -325,6 +275,6 @@
   "2026-12-18": 0.0,
   "2026-12-19": -0.26,
   "2026-12-20": -3.11,
-  "2026-12-21": -0.38
+  "2026-12-21": -0.66
  }
 }
