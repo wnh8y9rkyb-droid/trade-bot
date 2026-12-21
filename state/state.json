@@ -120,26 +120,6 @@
    "why": "RSI(2) 6 on a fast chart while above its 50-bar average: quick snapback try",
    "order": "f2c8ec2f-c519-447a-a905-0fe66e14f2eb"
   },
-  "Practice: 5m RSI(2) snapback (stocks/ETFs)|AAPL": {
-   "qty": 0.088178,
-   "entry": 340.172,
-   "stop": 336.76980000000003,
-   "initial_stop": 336.76980000000003,
-   "opened": "2026-12-21T16:35:30+00:00",
-   "entry_bar": "2026-12-21T16:30:00Z",
-   "why": "RSI(2) 4 on a fast chart while above its 50-bar average: quick snapback try",
-   "order": "5a964ba0-aeaa-47a8-b156-cff0b5036b43"
-  },
-  "Practice: 5m RSI(2) snapback (stocks/ETFs)|XLV": {
-   "qty": 0.168899,
-   "entry": 177.598,
-   "stop": 175.82180000000002,
-   "initial_stop": 175.82180000000002,
-   "opened": "2026-12-21T16:45:19+00:00",
-   "entry_bar": "2026-12-21T16:40:00Z",
-   "why": "RSI(2) 4 on a fast chart while above its 50-bar average: quick snapback try",
-   "order": "264ba5fc-faec-4b97-ad7e-956f72b7afb2"
-  },
   "Practice: 5m RSI(2) snapback (stocks/ETFs)|MSFT": {
    "qty": 0.064697,
    "entry": 463.822,
@@ -169,6 +149,16 @@
    "entry_bar": "2026-12-21T17:15:00Z",
    "why": "RSI(2) 10 on a fast chart while above its 50-bar average: quick snapback try",
    "order": "5dfaa366-b1f6-436f-91da-73b56cd2c6da"
+  },
+  "Practice: 5m RSI(2) snapback (stocks/ETFs)|XLE": {
+   "qty": 0.497182,
+   "entry": 60.368,
+   "stop": 59.7646,
+   "initial_stop": 59.7646,
+   "opened": "2026-12-21T17:25:18+00:00",
+   "entry_bar": "2026-12-21T17:20:00Z",
+   "why": "RSI(2) 3 on a fast chart while above its 50-bar average: quick snapback try",
+   "order": "da2fd6a4-817f-4757-8d1f-c51af4488624"
   }
  },
  "day": "2026-12-21",
@@ -243,22 +233,22 @@
   "AMZN|1Day": "2026-12-18T05:00:00Z",
   "GOOGL|4Hour": "2026-12-21T12:00:00Z",
   "GOOGL|1Day": "2026-12-18T05:00:00Z",
-  "SPY|5Min|practice": "2026-12-21T17:15:00Z",
-  "QQQ|5Min|practice": "2026-12-21T17:15:00Z",
-  "IWM|5Min|practice": "2026-12-21T17:15:00Z",
-  "DIA|5Min|practice": "2026-12-21T17:15:00Z",
-  "XLF|5Min|practice": "2026-12-21T17:15:00Z",
-  "XLE|5Min|practice": "2026-12-21T17:15:00Z",
-  "XLK|5Min|practice": "2026-12-21T17:15:00Z",
-  "XLV|5Min|practice": "2026-12-21T17:15:00Z",
-  "AAPL|5Min|practice": "2026-12-21T17:15:00Z",
-  "NVDA|5Min|practice": "2026-12-21T17:15:00Z",
-  "TSLA|5Min|practice": "2026-12-21T17:15:00Z",
-  "AMD|5Min|practice": "2026-12-21T17:15:00Z",
-  "META|5Min|practice": "2026-12-21T17:15:00Z",
-  "MSFT|5Min|practice": "2026-12-21T17:15:00Z",
-  "AMZN|5Min|practice": "2026-12-21T17:15:00Z",
-  "GOOGL|5Min|practice": "2026-12-21T17:15:00Z"
+  "SPY|5Min|practice": "2026-12-21T17:20:00Z",
+  "QQQ|5Min|practice": "2026-12-21T17:20:00Z",
+  "IWM|5Min|practice": "2026-12-21T17:20:00Z",
+  "DIA|5Min|practice": "2026-12-21T17:20:00Z",
+  "XLF|5Min|practice": "2026-12-21T17:20:00Z",
+  "XLE|5Min|practice": "2026-12-21T17:20:00Z",
+  "XLK|5Min|practice": "2026-12-21T17:20:00Z",
+  "XLV|5Min|practice": "2026-12-21T17:20:00Z",
+  "AAPL|5Min|practice": "2026-12-21T17:20:00Z",
+  "NVDA|5Min|practice": "2026-12-21T17:20:00Z",
+  "TSLA|5Min|practice": "2026-12-21T17:20:00Z",
+  "AMD|5Min|practice": "2026-12-21T17:20:00Z",
+  "META|5Min|practice": "2026-12-21T17:20:00Z",
+  "MSFT|5Min|practice": "2026-12-21T17:20:00Z",
+  "AMZN|5Min|practice": "2026-12-21T17:20:00Z",
+  "GOOGL|5Min|practice": "2026-12-21T17:20:00Z"
  },
  "peak": 1021.4799999999959,
  "switch_equity": 100016.21,
@@ -295,6 +285,6 @@
   "2026-12-18": 0.0,
   "2026-12-19": -0.26,
   "2026-12-20": -3.11,
-  "2026-12-21": -0.66
+  "2026-12-21": -0.75
  }
 }
