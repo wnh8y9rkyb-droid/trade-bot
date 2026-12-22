@@ -37,3 +37,20 @@ for (const grp of g.json.data) {
   const gl = await get(`/v1/subscriptionGroups/${grp.id}/subscriptionGroupLocalizations`);
   console.log('SUBS group localizations', (gl.json?.data || []).map((l) => `${l.attributes.locale}:${l.attributes.state}`).join(', ') || 'NONE');
 }
+
+// Review status (read-only): app versions, review submissions + their items.
+const vers = await get(`/v1/apps/${app}/appStoreVersions?limit=5&include=build`);
+for (const v of vers.json?.data || []) {
+  const a = v.attributes;
+  const b = (vers.json.included || []).find((x) => x.type === 'builds' && x.id === v.relationships?.build?.data?.id);
+  console.log('REVIEW version', a.versionString, a.platform, 'appStoreState=' + a.appStoreState, 'appVersionState=' + a.appVersionState, 'created=' + a.createdDate, 'build=' + (b ? b.attributes.version : 'none'));
+}
+if (vers.status !== 200) console.log('REVIEW versions error', vers.status, JSON.stringify(vers.json).slice(0, 300));
+const subsR = await get(`/v1/reviewSubmissions?filter[app]=${app}&limit=10`);
+if (subsR.status !== 200) console.log('REVIEW submissions error', subsR.status, JSON.stringify(subsR.json).slice(0, 300));
+for (const r of subsR.json?.data || []) {
+  const a = r.attributes;
+  console.log('REVIEW submission', r.id, 'state=' + a.state, 'submitted=' + a.submittedDate, 'platform=' + a.platform);
+  const it = await get(`/v1/reviewSubmissions/${r.id}/items?limit=20`);
+  for (const i of it.json?.data || []) console.log('REVIEW   item', i.id, 'state=' + i.attributes.state, 'rel=' + Object.keys(i.relationships || {}).filter((k) => i.relationships[k]?.data).join(','));
+}
