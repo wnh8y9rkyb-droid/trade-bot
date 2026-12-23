@@ -110,16 +110,6 @@
    "why": "50-bar average (58.09) crossed above 200-bar average (58.08): new uptrend",
    "order": "3315c22a-f45c-460f-b3f1-26ae1092b212"
   },
-  "Practice: 15m RSI(2) snapback (crypto)|DOT/USD": {
-   "qty": 19.616632255,
-   "entry": 0.5604,
-   "stop": 0.5473375714285714,
-   "initial_stop": 0.5473375714285714,
-   "opened": "2026-12-22T23:30:27+00:00",
-   "entry_bar": "2026-12-22T23:15:00Z",
-   "why": "RSI(2) 5 on a fast chart while above its 100-bar average: quick snapback try",
-   "order": "a016d91f-d182-477e-aa7b-107a2fd9ee21"
-  },
   "Practice: 15m RSI(2) snapback (crypto)|BCH/USD": {
    "qty": 0.059416994,
    "entry": 185.116,
@@ -199,6 +189,26 @@
    "entry_bar": "2026-12-22T23:30:00Z",
    "why": "RSI(2) 8 on a fast chart while above its 100-bar average: quick snapback try",
    "order": "3084f7aa-5361-47a0-b602-308d6ceb635a"
+  },
+  "Practice: 15m RSI(2) snapback (crypto)|ETH/USD": {
+   "qty": 0.007131276,
+   "entry": 1537.6,
+   "stop": 1508.383857142857,
+   "initial_stop": 1508.383857142857,
+   "opened": "2026-12-23T00:15:19+00:00",
+   "entry_bar": "2026-12-23T00:00:00Z",
+   "why": "RSI(2) 8 on a fast chart while above its 100-bar average: quick snapback try",
+   "order": "f6378a78-1034-4715-88ed-378d0517dc92"
+  },
+  "Practice: 15m RSI(2) snapback (crypto)|LINK/USD": {
+   "qty": 1.397684314,
+   "entry": 7.85659,
+   "stop": 7.708949285714286,
+   "initial_stop": 7.708949285714286,
+   "opened": "2026-12-23T00:15:19+00:00",
+   "entry_bar": "2026-12-23T00:00:00Z",
+   "why": "RSI(2) 6 on a fast chart while above its 100-bar average: quick snapback try",
+   "order": "c893f65e-6b44-49b0-8541-be0fce68a6cd"
   }
  },
  "day": "2026-12-23",
@@ -238,21 +248,21 @@
   "ETH/USD|4Hour|practice": "2026-12-22T20:00:00Z",
   "SOL/USD|1Hour|practice": "2026-12-22T23:00:00Z",
   "SOL/USD|4Hour|practice": "2026-12-22T20:00:00Z",
-  "BTC/USD|15Min|practice": "2026-12-22T23:45:00Z",
-  "ETH/USD|15Min|practice": "2026-12-22T23:45:00Z",
-  "SOL/USD|15Min|practice": "2026-12-22T23:45:00Z",
-  "XRP/USD|15Min|practice": "2026-12-22T23:45:00Z",
-  "DOGE/USD|15Min|practice": "2026-12-22T23:45:00Z",
-  "LTC/USD|15Min|practice": "2026-12-22T23:45:00Z",
-  "LINK/USD|15Min|practice": "2026-12-22T23:45:00Z",
-  "AVAX/USD|15Min|practice": "2026-12-22T23:45:00Z",
-  "ADA/USD|15Min|practice": "2026-12-22T23:45:00Z",
-  "DOT/USD|15Min|practice": "2026-12-22T23:45:00Z",
-  "BCH/USD|15Min|practice": "2026-12-22T23:45:00Z",
-  "UNI/USD|15Min|practice": "2026-12-22T23:45:00Z",
-  "AAVE/USD|15Min|practice": "2026-12-22T23:45:00Z",
-  "SHIB/USD|15Min|practice": "2026-12-22T23:45:00Z",
-  "PEPE/USD|15Min|practice": "2026-12-22T23:45:00Z",
+  "BTC/USD|15Min|practice": "2026-12-23T00:00:00Z",
+  "ETH/USD|15Min|practice": "2026-12-23T00:00:00Z",
+  "SOL/USD|15Min|practice": "2026-12-23T00:00:00Z",
+  "XRP/USD|15Min|practice": "2026-12-23T00:00:00Z",
+  "DOGE/USD|15Min|practice": "2026-12-23T00:00:00Z",
+  "LTC/USD|15Min|practice": "2026-12-23T00:00:00Z",
+  "LINK/USD|15Min|practice": "2026-12-23T00:00:00Z",
+  "AVAX/USD|15Min|practice": "2026-12-23T00:00:00Z",
+  "ADA/USD|15Min|practice": "2026-12-23T00:00:00Z",
+  "DOT/USD|15Min|practice": "2026-12-23T00:00:00Z",
+  "BCH/USD|15Min|practice": "2026-12-23T00:00:00Z",
+  "UNI/USD|15Min|practice": "2026-12-23T00:00:00Z",
+  "AAVE/USD|15Min|practice": "2026-12-23T00:00:00Z",
+  "SHIB/USD|15Min|practice": "2026-12-23T00:00:00Z",
+  "PEPE/USD|15Min|practice": "2026-12-23T00:00:00Z",
   "SPY|4Hour": "2026-12-22T16:00:00Z",
   "SPY|1Day": "2026-12-21T05:00:00Z",
   "QQQ|4Hour": "2026-12-22T16:00:00Z",
@@ -317,6 +327,7 @@
   "2026-12-19": -0.26,
   "2026-12-20": -3.11,
   "2026-12-21": -1.66,
-  "2026-12-22": -1.42
+  "2026-12-22": -1.42,
+  "2026-12-23": -0.04
  }
 }
