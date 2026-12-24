@@ -1,0 +1,104 @@
+name: Trade Reps to TestFlight
+
+# Builds the iPhone app on Expo's servers and uploads it to TestFlight.
+# Run it by hand from the Actions tab (Run workflow), from a phone or laptop.
+# Setup: the app must exist in App Store Connect. Signing either comes from one laptop run of
+# `eas build -p ios`, or from an App Store Connect Team API key in secrets ASC_KEY_P8, ASC_KEY_ID,
+# ASC_ISSUER_ID, APPLE_TEAM_ID (+ ASC_APP_ID for the upload).
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/project-thread-e0o6b2]
+    paths: [apps/trade-reps/build-ios.txt]
+
+concurrency:
+  group: trade-reps-testflight
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/trade-reps
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/trade-reps/package-lock.json
+
+      - uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+
+      - run: npm ci
+
+      - name: Type check
+        run: npx tsc --noEmit
+
+      - name: Add the RevenueCat key if it is set (payments stay off without it)
+        env:
+          RC_KEY: ${{ secrets.REVENUECAT_IOS_KEY }}
+        run: |
+          node -e "
+            const fs=require('fs');const j=JSON.parse(fs.readFileSync('app.json'));
+            j.expo.extra=j.expo.extra||{};j.expo.extra.revenuecatIosKey=process.env.RC_KEY||j.expo.extra.revenuecatIosKey||'';
+            fs.writeFileSync('app.json',JSON.stringify(j,null,2));
+            console.log('payments', j.expo.extra.revenuecatIosKey ? 'ON' : 'OFF (no RevenueCat key)');"
+
+      - name: Check RevenueCat setup (offering, packages, products)
+        continue-on-error: true
+        run: |
+          KEY=$(node -p "require('./app.json').expo.extra.revenuecatIosKey||''")
+          [ -z "$KEY" ] && exit 0
+          curl -s -H "Authorization: Bearer $KEY" -H 'X-Platform: ios' https://api.revenuecat.com/v1/subscribers/ci_setup_check/offerings | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{try{const j=JSON.parse(s);console.log('RC current offering:',j.current_offering_id);for(const o of j.offerings||[])console.log('RC offering',o.identifier,'packages',JSON.stringify((o.packages||[]).map(p=>p.identifier+'='+p.platform_product_identifier)));}catch(e){console.log('RC raw',s.slice(0,500))}})"
+
+      - name: Link to the Expo project
+        run: |
+          eas init --non-interactive --force
+          node -e "
+            const fs=require('fs');const j=JSON.parse(fs.readFileSync('app.json'));
+            j.expo.updates={url:'https://u.expo.dev/'+j.expo.extra.eas.projectId};
+            fs.writeFileSync('app.json',JSON.stringify(j,null,2));"
+
+      - name: Use the App Store Connect API key if it is set (lets the build make signing files and upload without a laptop)
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          ASC_APP_ID: ${{ secrets.ASC_APP_ID }}
+          EXPO_ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          EXPO_ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          if [ -n "$ASC_KEY_P8" ]; then
+            printf '%s\n' "$ASC_KEY_P8" > "$RUNNER_TEMP/asc_key.p8"
+            echo "EXPO_ASC_API_KEY_PATH=$RUNNER_TEMP/asc_key.p8" >> "$GITHUB_ENV"
+            echo "ASC key: ON"
+          else
+            echo "ASC key: OFF (no ASC_KEY_P8 secret)"
+          fi
+          node -e "
+            const fs=require('fs');const j=JSON.parse(fs.readFileSync('eas.json'));
+            const ios=j.submit.production.ios;
+            if(process.env.ASC_APP_ID) ios.ascAppId=process.env.ASC_APP_ID;
+            if(process.env.ASC_KEY_P8){ios.ascApiKeyPath=process.env.RUNNER_TEMP+'/asc_key.p8';ios.ascApiKeyId=process.env.EXPO_ASC_KEY_ID;ios.ascApiKeyIssuerId=process.env.EXPO_ASC_ISSUER_ID;}
+            fs.writeFileSync('eas.json',JSON.stringify(j,null,2));"
+
+      - name: Turn on Sign in with Apple for the App ID (EAS's own capability sync sends a setting Apple rejects)
+        if: env.EXPO_ASC_API_KEY_PATH != ''
+        env:
+          EXPO_ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          EXPO_ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: node scripts/asc-apple-signin.mjs
+
+      - name: Build and upload to TestFlight
+        env:
+          EXPO_ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          EXPO_ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          EXPO_APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          EXPO_APPLE_TEAM_TYPE: INDIVIDUAL
+          EXPO_NO_CAPABILITY_SYNC: '1'
+        run: eas build --platform ios --profile production --non-interactive --auto-submit --no-wait

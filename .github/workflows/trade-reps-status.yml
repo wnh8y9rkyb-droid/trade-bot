@@ -1,0 +1,50 @@
+name: Trade Reps build status
+
+# Prints the latest iOS builds and submissions from Expo into the log.
+# Runs when apps/trade-reps/status-check.txt changes.
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/project-thread-e0o6b2]
+    paths: [apps/trade-reps/status-check.txt]
+
+jobs:
+  status:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/trade-reps
+    steps:
+      - uses: actions/checkout@v4
+      - uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: eas init --non-interactive --force
+      - name: App Store subscriptions + RevenueCat offering (read-only)
+        continue-on-error: true
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          ASC_APP_ID: ${{ secrets.ASC_APP_ID }}
+          EXPO_ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          EXPO_ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          printf '%s\n' "$ASC_KEY_P8" > "$RUNNER_TEMP/asc_key.p8"
+          EXPO_ASC_API_KEY_PATH="$RUNNER_TEMP/asc_key.p8" node scripts/asc-subs-check.mjs
+          KEY=$(node -p "require('./app.json').expo.extra.revenuecatIosKey||''")
+          curl -s -H "Authorization: Bearer $KEY" -H 'X-Platform: ios' https://api.revenuecat.com/v1/subscribers/ci_status_check/offerings | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{try{const j=JSON.parse(s);console.log('RC current offering:',j.current_offering_id);for(const o of j.offerings||[])console.log('RC offering',o.identifier,'packages',JSON.stringify((o.packages||[]).map(p=>p.identifier+'='+p.platform_product_identifier)));}catch(e){console.log('RC raw',s.slice(0,500))}})"
+      - name: Latest iOS builds
+        run: eas build:list --platform ios --limit 3 --non-interactive --json | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{for(const b of JSON.parse(s))console.log('BUILD',b.id,b.status,b.appBuildVersion,b.createdAt,b.completedAt||'',(b.error&&b.error.message)||'')})"
+      - name: Latest submissions
+        run: eas submit:list --platform ios --limit 3 --non-interactive --json 2>/dev/null | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{try{for(const x of JSON.parse(s))console.log('SUBMIT',x.id,x.status,x.createdAt,(x.error&&x.error.message)||'')}catch(e){console.log('SUBMIT list unavailable',s.slice(0,300))}})" || true
+      - name: Log tail of latest iOS build
+        run: |
+          ID=$(eas build:list --platform ios --limit 1 --non-interactive --json | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>console.log(JSON.parse(s)[0].id))")
+          eas build:view $ID --json > /tmp/b.json
+          node -e "const b=require('/tmp/b.json');for(const u of (b.logFiles||[]))console.log(u)" > /tmp/urls.txt
+          i=0; while read u; do i=$((i+1)); curl -sL "$u" -o /tmp/log$i.txt; done < /tmp/urls.txt
+          cat /tmp/log*.txt 2>/dev/null | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{const lines=s.split('\\n').map(l=>{try{const j=JSON.parse(l);return '['+(j.phase||'')+'] '+(j.msg||'')}catch(e){return l}});console.log(lines.slice(-120).join('\\n'))})"
