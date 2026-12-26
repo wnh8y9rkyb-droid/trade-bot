@@ -20,6 +20,7 @@ def main():
     # one bet per player-game and one spread per game
     key=lambda r:(r['lead'],r['ticker'].rsplit('-',1)[0] if r['lead']=='new starter' else r['ticker'].split('-')[1]);seen={key(p) for p in P}
     for r in new:
+        if r['profit']<log_snipe.MIN_PROFIT*r['pay']:print('skipped, pays too little:',r['bet']);continue
         if key(r) in seen or r['st']<time.time():continue
         seen.add(key(r));P.append(r);print('LOGGED',r['bet'],r['price'])
     log_snipe.grade(P);open(F+'.tmp','w').write(''.join(json.dumps(p)+'\n' for p in P));os.replace(F+'.tmp',F)

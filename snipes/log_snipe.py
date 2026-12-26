@@ -1,12 +1,12 @@
 """Run a scan, re-check every candidate and log the ones that hold up to ../snipes.jsonl (paper only, before the game). Also grades old ones.
 Usage: python3 log_snipe.py [hours ahead, default 6] [leagues, e.g. NFL,NBA]
-A snipe needs: a second price for the SAME bet 2+ points above the full cost (price + fee), every outside price agreeing, price 15% to 85%,
+A snipe needs: a second price for the SAME bet 2+ points above the full cost (price + fee), every outside price agreeing, price 15% or more, profit after fees at least half of what is paid,
 buy/sell gap 5 points or less, at least $20 for sale at that price, still there on a second look, and no player listed out. Losers are never removed."""
 import json,os,re,sys,time,datetime as D
 from zoneinfo import ZoneInfo
 import scan
 from scan import get,web,fee,nn,LG,PROP
-F=os.environ.get('SNIPES') or os.path.join(scan.H,'..','snipes.jsonl');GAPS=os.path.join(scan.H,'gaps.jsonl');STAKE=5.
+F=os.environ.get('SNIPES') or os.path.join(scan.H,'..','snipes.jsonl');GAPS=os.path.join(scan.H,'gaps.jsonl');STAKE=5.;MIN_PROFIT=.5   # user rule 2026-12-26: never a bet that wins pennies; profit after fees must be at least half of what is paid
 def load():return [json.loads(l) for l in open(F) if l.strip()] if os.path.exists(F) else []
 def save(P):
     open(F+'.tmp','w').write(''.join(json.dumps(p)+'\n' for p in P));os.replace(F+'.tmp',F)
@@ -36,6 +36,7 @@ def main():
         elif c['k'] in PROP.get(c['lg'],{}) and out.get(pl) in('Out','Doubtful','Injured Reserve'):why='player listed '+out[pl]
         elif c['k'] in PROP.get(c['lg'],{}) and c['side']=='yes' and p<.40:why='player over priced under 40%, a group that lost 5-6% in testing'
         elif not .15<=p<=.85 or a-b>.05:why='price or buy/sell gap outside limits'
+        elif 1/need-1<MIN_PROFIT:why='pays too little'
         elif min(src)<need or sum(src)/len(src)-need<.02:why='gone on second look'
         elif p*sz<20:why=f'only ${p*sz:.0f} for sale'
         elif c['ts']<time.time():why='game started'
