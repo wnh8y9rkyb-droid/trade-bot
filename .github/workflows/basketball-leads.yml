@@ -2,7 +2,7 @@ name: Basketball leads (paper only)
 
 on:
   schedule:
-    - cron: "4,14,24,34,44,54 16-23,0-4 * * *"   # every 10 min, about 9 AM to 10 PM Denver: both leads need prices close to tipoff
+    - cron: "4,14,24,34,44,54 16-23,0-4 * * *"   # every 10 min, about 9 AM to 10 PM Denver; GitHub often starts these late, so a run stays until the next tipoff
   workflow_dispatch: {}
 
 permissions:
@@ -15,7 +15,7 @@ concurrency:
 jobs:
   leads:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 125
     steps:
       - uses: actions/checkout@v4
         with:
@@ -26,6 +26,7 @@ jobs:
       - name: Check NBA new starters and women's college spreads (reads public data, places no bets)
         run: python3 snipes/leads.py
       - name: Save results
+        if: always()
         run: |
           git config user.name "paper-bot"
           git config user.email "paper-bot@users.noreply.github.com"
