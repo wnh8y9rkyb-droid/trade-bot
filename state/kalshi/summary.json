@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-26T23:56:18+00:00",
+ "updated": "2026-12-27T00:01:50+00:00",
  "bankroll": 400.0,
  "balance": 156.08,
  "pnl": -243.92,
@@ -26,8 +26,8 @@
   "pnl": -1.26,
   "why": "min 12: chart says no worth 0.50, ask 0.35; bought min 13 at 0.17, held to end (first signal of 3 coins, 2% of $61.87)"
  },
- "bets_today_utc": 74,
- "pnl_today_utc": -26.33,
+ "bets_today_utc": 0,
+ "pnl_today_utc": 0,
  "strategies": {
   "ALL:CVLX3": {
    "bets": 118,
@@ -86,10 +86,10 @@
   "b": 1.834
  },
  "notes": [
-  "KXBTC15M: no new settled windows",
-  "KXETH15M: no new settled windows",
-  "KXSOL15M: no new settled windows",
-  "market statuses seen: {}",
+  "KXBTC15M: 1 windows",
+  "KXETH15M: 1 windows",
+  "KXSOL15M: 1 windows",
+  "market statuses seen: {'/markets:finalized': 3}",
   "learning: kept {'a': -0.0552, 'b': 1.834} (new fit not better on unseen windows)"
  ]
 }
