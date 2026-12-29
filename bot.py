@@ -77,7 +77,10 @@ def stock_bars(symbol, tf):
     """Hourly stock bars, regular-hours hours only (9:00-15:00 New York bar starts), completed only."""
     from zoneinfo import ZoneInfo
     ny = ZoneInfo("America/New_York")
-    start = (datetime.now(timezone.utc) - timedelta(days=6 if tf == "5Min" else 220)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    # 2026-12-28 guard: 6 days of 5-minute bars was not enough after the Christmas holiday + weekend
+    # (only ~197 regular-hours bars < the 210 needed), so stock snapback skipped a whole trading day.
+    # 14 days covers any holiday stretch.
+    start = (datetime.now(timezone.utc) - timedelta(days=14 if tf == "5Min" else 220)).strftime("%Y-%m-%dT%H:%M:%SZ")
     out, token = [], None
     while True:
         q = {"symbols": symbol, "timeframe": tf, "start": start, "limit": 10000, "feed": "iex", "adjustment": "all"}
