@@ -160,16 +160,6 @@
    "why": "RSI(2) 7 on a fast chart while above its 100-bar average: quick snapback try",
    "order": "621b56ff-b3cb-4939-b510-a0975c0bd1b7"
   },
-  "Practice: 5m RSI(2) snapback (stocks/ETFs)|AMD": {
-   "qty": 0.062375,
-   "entry": 481.466,
-   "stop": 474.95671428571427,
-   "initial_stop": 474.95671428571427,
-   "opened": "2026-12-30T15:20:19+00:00",
-   "entry_bar": "2026-12-30T15:15:00Z",
-   "why": "RSI(2) 10 on a fast chart while above its 50-bar average: quick snapback try",
-   "order": "43b7e8ce-5988-4bbe-a4f6-434789bf736c"
-  },
   "Practice: 15m RSI(2) snapback (crypto)|SOL/USD": {
    "qty": 0.182690195,
    "entry": 60.07,
@@ -293,22 +283,22 @@
   "AMZN|1Day": "2026-12-29T05:00:00Z",
   "GOOGL|4Hour": "2026-12-30T12:00:00Z",
   "GOOGL|1Day": "2026-12-29T05:00:00Z",
-  "SPY|5Min|practice": "2026-12-30T16:10:00Z",
-  "QQQ|5Min|practice": "2026-12-30T16:10:00Z",
-  "IWM|5Min|practice": "2026-12-30T16:10:00Z",
+  "SPY|5Min|practice": "2026-12-30T16:15:00Z",
+  "QQQ|5Min|practice": "2026-12-30T16:15:00Z",
+  "IWM|5Min|practice": "2026-12-30T16:15:00Z",
   "DIA|5Min|practice": "2026-12-30T16:10:00Z",
-  "XLF|5Min|practice": "2026-12-30T16:10:00Z",
-  "XLE|5Min|practice": "2026-12-30T16:10:00Z",
-  "XLK|5Min|practice": "2026-12-30T16:10:00Z",
-  "XLV|5Min|practice": "2026-12-30T16:10:00Z",
-  "AAPL|5Min|practice": "2026-12-30T16:10:00Z",
-  "NVDA|5Min|practice": "2026-12-30T16:10:00Z",
-  "TSLA|5Min|practice": "2026-12-30T16:10:00Z",
-  "AMD|5Min|practice": "2026-12-30T16:10:00Z",
-  "META|5Min|practice": "2026-12-30T16:10:00Z",
-  "MSFT|5Min|practice": "2026-12-30T16:10:00Z",
-  "AMZN|5Min|practice": "2026-12-30T16:10:00Z",
-  "GOOGL|5Min|practice": "2026-12-30T16:10:00Z"
+  "XLF|5Min|practice": "2026-12-30T16:15:00Z",
+  "XLE|5Min|practice": "2026-12-30T16:15:00Z",
+  "XLK|5Min|practice": "2026-12-30T16:15:00Z",
+  "XLV|5Min|practice": "2026-12-30T16:15:00Z",
+  "AAPL|5Min|practice": "2026-12-30T16:15:00Z",
+  "NVDA|5Min|practice": "2026-12-30T16:15:00Z",
+  "TSLA|5Min|practice": "2026-12-30T16:15:00Z",
+  "AMD|5Min|practice": "2026-12-30T16:15:00Z",
+  "META|5Min|practice": "2026-12-30T16:15:00Z",
+  "MSFT|5Min|practice": "2026-12-30T16:15:00Z",
+  "AMZN|5Min|practice": "2026-12-30T16:15:00Z",
+  "GOOGL|5Min|practice": "2026-12-30T16:15:00Z"
  },
  "peak": 1021.4799999999959,
  "switch_equity": 100016.21,
@@ -354,6 +344,6 @@
   "2026-12-27": -1.53,
   "2026-12-28": -1.97,
   "2026-12-29": -1.81,
-  "2026-12-30": -0.07
+  "2026-12-30": -0.4
  }
 }
