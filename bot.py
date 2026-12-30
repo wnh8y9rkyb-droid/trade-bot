@@ -350,6 +350,7 @@ STRATEGIES = {
 # unseen-data tests; they run here only as practice, on their own $300 budget, $30 a trade, with their own daily
 # stop, and their results are kept apart (trades tagged sleeve="practice"). The user's direct instruction
 # overrides the Never-Twice guard for this paper-only sleeve (noted in the Notion Mistakes Register).
+MARKET_CLOSE_AT = None   # set each run from Alpaca /v2/clock next_close while the market is open
 PRACTICE_BUDGET = 700.0   # 2026-12-10: user swapped budgets (practice $700, proven $300)
 PRACTICE_SIZE = 30.0
 PRACTICE_DAY_STOP = -35.0   # no new practice trades after the sleeve loses $35 in a day
@@ -361,8 +362,13 @@ def activity_rsi2(trend_n, eod):
         late = False
         if eod:
             from zoneinfo import ZoneInfo
-            lt = datetime.fromisoformat(b[-1]["t"].replace("Z", "+00:00")).astimezone(ZoneInfo("America/New_York"))
+            bt = datetime.fromisoformat(b[-1]["t"].replace("Z", "+00:00"))
+            lt = bt.astimezone(ZoneInfo("America/New_York"))
             late = (lt.hour, lt.minute) >= (15, 40)
+            # 2026-12-29 guard: on half days (Dec 24 closed 1 PM ET) the 15:40 rule never fired and 6 stock
+            # practice trades were held over Christmas. Use Alpaca's real close time: flat 20 min before it.
+            if MARKET_CLOSE_AT is not None:
+                late = late or bt >= MARKET_CLOSE_AT - timedelta(minutes=20)
         return (r < 10 and c[-1] > tr and not late, r > 70 or late, max(2 * atr(b), 0.01 * c[-1]),
                 f"RSI(2) {r:.0f} on a fast chart while above its {trend_n}-bar average: quick snapback try",
                 "flat before the close" if late else f"RSI(2) bounced to {r:.0f}: snapback done")
@@ -544,6 +550,11 @@ def main():
     jobs += [(s_, t_, PRACTICE_STRATEGIES) for s_ in SYMBOLS for t_ in ("1Hour", "4Hour")]
     jobs += [(s_, "15Min", PRACTICE_STRATEGIES) for s_ in ACTIVITY_COINS]
     if clock["is_open"]:
+        global MARKET_CLOSE_AT
+        try:
+            MARKET_CLOSE_AT = datetime.fromisoformat(clock["next_close"].replace("Z", "+00:00"))
+        except Exception:
+            MARKET_CLOSE_AT = None
         jobs += [(s_, t_, STOCK_STRATEGIES) for s_ in STOCKS for t_ in ("1Hour", "4Hour", "1Day")]
         jobs += [(s_, "5Min", PRACTICE_STRATEGIES) for s_ in ACTIVITY_STOCKS]
     for sym, tf, book in jobs:
