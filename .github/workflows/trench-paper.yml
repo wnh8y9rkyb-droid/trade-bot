@@ -1,0 +1,45 @@
+name: Trench coin paper scalper (pretend money)
+
+on:
+  schedule:
+    - cron: "10 1,7,13,19 * * *"   # four 3-hour sessions a day
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: trench-paper            # separate from the Alpaca/Kalshi bot, never blocks it
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 210
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Record new coins for 3 hours (public data, no keys)
+        run: python3 -I trench/recorder.py "$RUNNER_TEMP/rec.jsonl" 180
+      - uses: actions/upload-artifact@v4
+        with:
+          name: recording-${{ github.run_id }}
+          path: ${{ runner.temp }}/rec.jsonl
+          retention-days: 30
+      - name: Pretend trades
+        run: |
+          git pull -q origin main
+          python3 trench/paper.py "$RUNNER_TEMP/rec.jsonl" state/trench
+      - name: Save results
+        run: |
+          git config user.name "paper-bot"
+          git config user.email "paper-bot@users.noreply.github.com"
+          git add state/trench
+          git diff --cached --quiet && exit 0
+          git commit -m "trench paper $(date -u +%Y-%m-%dT%H:%MZ)"
+          for i in 1 2 3 4 5; do git pull --rebase origin main && git push && exit 0; sleep 10; done
+          exit 1
