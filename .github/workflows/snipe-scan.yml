@@ -1,0 +1,41 @@
+name: Snipe scan (paper only)
+
+on:
+  schedule:
+    - cron: "11,41 14-23,0-4 * * *"   # every 30 min, about 7 AM to 10 PM Denver
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: snipe-scan
+  cancel-in-progress: false
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compare Kalshi with Polymarket and DraftKings (reads public prices, places no bets)
+        env:
+          SNIPES: snipes/snipes.jsonl
+        run: python3 snipes/log_snipe.py 12
+      - name: Save results
+        run: |
+          git config user.name "paper-bot"
+          git config user.email "paper-bot@users.noreply.github.com"
+          git add snipes/snipes.jsonl snipes/gaps.jsonl
+          git diff --cached --quiet && exit 0
+          git commit -m "snipe scan $(date -u +%Y-%m-%dT%H:%MZ)"
+          for i in 1 2 3 4; do
+            git pull --rebase origin main && git push && exit 0
+            git rebase --abort 2>/dev/null; sleep $((i * 3))
+          done
+          exit 1
