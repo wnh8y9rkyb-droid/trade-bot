@@ -24,7 +24,7 @@ def run(files):
     S, A = load(files); out = []
     for name, rule in RULES.items():
         for m, s in S.items():
-            i = next((i for i in range(len(s)) if rule(s, i, A.get(m) if A.get(m, {}).get("t", 9e18) <= s[i]["t"] else None)), None)
+            i = next((i for i in range(len(s) - 1) if s[i + 1]["t"] - s[i]["t"] <= 45 and rule(s, i, A.get(m) if A.get(m, {}).get("t", 9e18) <= s[i]["t"] else None)), None)
             z = trade(s, i, **EXIT) if i is not None else None
             if z: out.append(dict(rule=name, coin=s[i]["n"], mint=m, t=round(z[1]), entry_mc=round(s[i + 1]["mc"]), ret=round(z[0], 4), pnl=round(z[0] * SIZE, 2)))
     return sorted(out, key=lambda x: x["t"])

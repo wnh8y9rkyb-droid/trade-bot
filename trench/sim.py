@@ -15,7 +15,17 @@ def load(fs):
     S={m:[o for o in s if o["d"] in("pumpfun","pumpswap")] for m,s in S.items() if m.endswith("pump")} # real pump.fun launches only
     S={m:s for m,s in S.items() if s}
     for m in S: S[m].sort(key=lambda o:o["t"])
-    return S,A
+    return {m:fresh(s) for m,s in S.items()},A
+def fresh(s):
+    """DexScreener sometimes serves an OLD cached answer after a newer one (a fake crash, then a fake pump). Drop those."""
+    out=[];mx=0;seen={}
+    for o in s:
+        n=o["b1"]+o["s1"]; key=(o["pa"],o["mc"],o["b1"],o["s1"])
+        if o["t"]-o["c"]<3600 and n<mx: continue
+        if key in seen and seen[key]!=len(out)-1: continue
+        mx=max(mx,n) if o["t"]-o["c"]<3600 else 0
+        out.append(o); seen[key]=len(out)-1
+    return out
 def side(o):
     q=(o["liq"] or 0)/2 if o["d"]!="pumpfun" else math.sqrt(max(o["mc"]/58,28)*32.19)*58
     return .022+.06/SIZE+min(SIZE/max(q,1),.9)
